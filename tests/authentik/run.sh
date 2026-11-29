@@ -15,6 +15,9 @@
 #   - setup-ssh.sh add-key, list-keys, remove-key with the real tasks; the SSH outpost has a new key within a minute
 #     (its provider saved, no restart); an LDAP bind as SSSD does it (password;code) still works, with Authentik
 #     taking X-Forwarded-For from Caddy only.
+# And the extended family (tests/authentik/gifts_check.py): waiting for approval opens neither Gifts nor Home, approved
+# or invited opens Gifts and no other app, Google never matches an existing account by address, the invitation flow
+# asks no password and is single use, setup-ssh.sh invite/pending/approve.
 # Needs docker, openssl, ssh-keygen and the internet (the images). CI: .github/workflows/authentik.yml.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/../.."
@@ -81,14 +84,15 @@ cleanup() {
 }
 trap cleanup EXIT
 
-# The example instance with fresh secrets, only the SSH component chosen
+# The example instance with fresh secrets, the SSH component and Gifts chosen (Gifts only for Authentik: its blueprints,
+# the made-up Google client of full.env; Keepsake itself doesn't start)
 cd "$work/repo"
 rnd() { openssl rand -hex 24; }
 python3 - .env "$src/tests/fixtures/full.env" "$(rnd)" "$(rnd)" <<'PY'
 import re, sys
 out, base, secret, pg = sys.argv[1:]
 text = open(base).read()
-values = {"COMPONENTS": "core,mesh,ssh-sso", "COMPOSE_PROFILES": "ssh-sso", "AK_SECRET_KEY": secret, "AK_PG_PASS": pg,
+values = {"COMPONENTS": "core,mesh,ssh-sso,gifts", "COMPOSE_PROFILES": "ssh-sso", "AK_SECRET_KEY": secret, "AK_PG_PASS": pg,
           "SSH_LDAP_BIND_PASSWORD": "", "AK_LDAP_SSH_OUTPOST_TOKEN": ""}
 for k, v in values.items():
     text, n = re.subn(rf"^{k}=.*$", f"{k}={v}", text, flags=re.M)
@@ -145,4 +149,8 @@ docker compose exec -T authentik-worker cat /tmp/creds.json > "$work/creds.json"
 printf 'FROM %s\nRUN apk add --no-cache openldap-clients\n' "$PY_IMAGE" | docker build -q -t homelab-aktest-ldapc:1 - >/dev/null
 
 echo "· the cases"
-LDAP_CLIENT_IMAGE=homelab-aktest-ldapc:1 python3 "$src/tests/authentik/check.py" "$work"
+rc=0
+LDAP_CLIENT_IMAGE=homelab-aktest-ldapc:1 python3 "$src/tests/authentik/check.py" "$work" || rc=1
+echo "· the extended family (Gifts)"
+python3 "$src/tests/authentik/gifts_check.py" "$work" || rc=1
+exit $rc

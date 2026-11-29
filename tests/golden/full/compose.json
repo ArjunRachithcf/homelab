@@ -272,7 +272,9 @@
         "AUTHENTIK_POSTGRESQL__NAME": "authentik",
         "AUTHENTIK_POSTGRESQL__PASSWORD": "golden-ak-pg-pass",
         "AUTHENTIK_POSTGRESQL__USER": "authentik",
-        "AUTHENTIK_SECRET_KEY": "golden-ak-secret-key"
+        "AUTHENTIK_SECRET_KEY": "golden-ak-secret-key",
+        "HOMELAB_SIGNUPS_NTFY_TOKEN": "tk_goldengiftsntfytoken",
+        "HOMELAB_SIGNUPS_NTFY_TOPIC": "signups"
       },
       "image": "ghcr.io/goauthentik/server:2026.8.3",
       "networks": {},
@@ -322,7 +324,9 @@
         "AUTHENTIK_POSTGRESQL__NAME": "authentik",
         "AUTHENTIK_POSTGRESQL__PASSWORD": "golden-ak-pg-pass",
         "AUTHENTIK_POSTGRESQL__USER": "authentik",
-        "AUTHENTIK_SECRET_KEY": "golden-ak-secret-key"
+        "AUTHENTIK_SECRET_KEY": "golden-ak-secret-key",
+        "HOMELAB_SIGNUPS_NTFY_TOKEN": "tk_goldengiftsntfytoken",
+        "HOMELAB_SIGNUPS_NTFY_TOPIC": "signups"
       },
       "image": "ghcr.io/goauthentik/server:2026.8.3",
       "networks": {},
@@ -631,6 +635,7 @@
         "BAZARR_AUTH": "aG9tZWxhYjpnb2xkZW4tYmF6YXJyLXBhc3N3b3Jk",
         "BRAND": "Example",
         "BRAND_SLUG": "example",
+        "CONTACT_EMAIL": "family@example.org",
         "DOMAIN": "example.com",
         "DOMAIN_ALIAS": "example.org",
         "INFOMANIAK_API_TOKEN": "CHANGE_ME",
@@ -1590,6 +1595,59 @@
           "read_only": true,
           "source": "/srv/media/Books",
           "target": "/books",
+          "type": "bind"
+        }
+      ]
+    },
+    "keepsake": {
+      "cap_drop": [
+        "ALL"
+      ],
+      "environment": {
+        "KEEPSAKE_DATA_DIR": "/data",
+        "KEEPSAKE_EDGE_IDENTITY": "homerslab-v1",
+        "KEEPSAKE_EGRESS": "on",
+        "KEEPSAKE_KEYS_DIR": "/keys",
+        "KEEPSAKE_MODE": "homerslab",
+        "KEEPSAKE_ORIGIN": "https://gifts.example.com:9443",
+        "KEEPSAKE_SEALING_KEY_FILE": "/keys/sealing.key",
+        "KEEPSAKE_SHOP_HOSTS": "",
+        "KEEPSAKE_TRUSTED_PROXY": "172.21.1.11",
+        "KEEPSAKE_TZ": "Europe/Zurich",
+        "KEEPSAKE_VAPID_KEY_FILE": "/keys/vapid.key"
+      },
+      "image": "homelab-keepsake:59b13f856a0656eb3b883347f543154a145776b2",
+      "mem_limit": "268435456",
+      "memswap_limit": "268435456",
+      "networks": {},
+      "pids_limit": 64,
+      "profiles": [
+        "gifts"
+      ],
+      "pull_policy": "never",
+      "read_only": true,
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp"
+      ],
+      "user": "1000:1000",
+      "volumes": [
+        {
+          "source": "keepsake-data",
+          "target": "/data",
+          "type": "volume",
+          "volume": {}
+        },
+        {
+          "bind": {
+            "selinux": "Z"
+          },
+          "read_only": true,
+          "source": "$REPO/keepsake/keys",
+          "target": "/keys",
           "type": "bind"
         }
       ]
@@ -2875,71 +2933,6 @@
           "volume": {}
         }
       ]
-    },
-    "wishlist": {
-      "entrypoint": [
-        "sh",
-        "/usr/src/app/homelab-start.sh"
-      ],
-      "environment": {
-        "DEFAULT_CURRENCY": "CHF",
-        "HOME": "/tmp",
-        "OIDC_CLIENT_ID": "wishlist",
-        "OIDC_CLIENT_SECRET": "golden-wishlist-oidc-client-secret",
-        "OIDC_DISCOVERY_URL": "https://auth.example.com:9443/application/o/wishlist/",
-        "OIDC_PROVIDER_NAME": "Example",
-        "ORIGIN": "https://gifts.example.com:9443",
-        "TOKEN_TIME": "72",
-        "XDG_CONFIG_HOME": "/tmp",
-        "XDG_DATA_HOME": "/tmp"
-      },
-      "image": "homelab-wishlist:0.69.0-claims",
-      "networks": {},
-      "profiles": [
-        "gifts"
-      ],
-      "pull_policy": "never",
-      "read_only": true,
-      "restart": "unless-stopped",
-      "security_opt": [
-        "no-new-privileges:true"
-      ],
-      "tmpfs": [
-        "/tmp"
-      ],
-      "user": "1000:1000",
-      "volumes": [
-        {
-          "source": "wishlist-data",
-          "target": "/usr/src/app/data",
-          "type": "volume",
-          "volume": {}
-        },
-        {
-          "source": "wishlist-uploads",
-          "target": "/usr/src/app/uploads",
-          "type": "volume",
-          "volume": {}
-        },
-        {
-          "bind": {
-            "selinux": "z"
-          },
-          "read_only": true,
-          "source": "$REPO/wishlist/start.sh",
-          "target": "/usr/src/app/homelab-start.sh",
-          "type": "bind"
-        },
-        {
-          "bind": {
-            "selinux": "z"
-          },
-          "read_only": true,
-          "source": "$REPO/wishlist/settings.ts",
-          "target": "/usr/src/app/prisma/homelab-settings.ts",
-          "type": "bind"
-        }
-      ]
     }
   },
   "volumes": {
@@ -3045,6 +3038,9 @@
     "kavita-config": {
       "name": "homelab_kavita-config"
     },
+    "keepsake-data": {
+      "name": "homelab_keepsake-data"
+    },
     "lidarr-config": {
       "name": "homelab_lidarr-config"
     },
@@ -3125,12 +3121,6 @@
     },
     "termix-data": {
       "name": "homelab_termix-data"
-    },
-    "wishlist-data": {
-      "name": "homelab_wishlist-data"
-    },
-    "wishlist-uploads": {
-      "name": "homelab_wishlist-uploads"
     }
   },
   "x-authentik-env": {
@@ -3147,7 +3137,9 @@
     "AUTHENTIK_POSTGRESQL__NAME": "authentik",
     "AUTHENTIK_POSTGRESQL__PASSWORD": "golden-ak-pg-pass",
     "AUTHENTIK_POSTGRESQL__USER": "authentik",
-    "AUTHENTIK_SECRET_KEY": "golden-ak-secret-key"
+    "AUTHENTIK_SECRET_KEY": "golden-ak-secret-key",
+    "HOMELAB_SIGNUPS_NTFY_TOKEN": "tk_goldengiftsntfytoken",
+    "HOMELAB_SIGNUPS_NTFY_TOPIC": "signups"
   },
   "x-hardening": {
     "security_opt": [

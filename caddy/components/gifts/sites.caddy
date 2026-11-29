@@ -22,24 +22,27 @@
 			reverse_proxy keepsake:8080
 		}
 		handle {
-			# (forward_auth) with the uid as well: Keepsake's person id is Authentik's stable uid, never the username
-			request_header -X-Authentik-*
-			reverse_proxy /outpost.goauthentik.io/* authentik-server:9000
-			forward_auth authentik-server:9000 {
-				uri /outpost.goauthentik.io/auth/caddy
-				copy_headers X-Authentik-Uid X-Authentik-Name X-Authentik-Username X-Authentik-Groups
+			# In this order (a handle block alone would sort them: the headers set before Authentik answered)
+			route {
+				# (forward_auth) with the uid as well: Keepsake's person id is Authentik's stable uid, never the username
+				request_header -X-Authentik-*
+				reverse_proxy /outpost.goauthentik.io/* authentik-server:9000
+				forward_auth authentik-server:9000 {
+					uri /outpost.goauthentik.io/auth/caddy
+					copy_headers X-Authentik-Uid X-Authentik-Name X-Authentik-Username X-Authentik-Groups
+				}
+				# The role from the groups (Authentik joins them with |): whole names only, so "kids-friends" or
+				# "authentik Admins 2" match nothing; an admin who is also a kid is an admin
+				map {http.request.header.X-Authentik-Groups} {keepsake_role} {
+					"~(^|\|)authentik Admins(\||$)" admin
+					"~(^|\|)kids(\||$)" kid
+					default adult
+				}
+				request_header X-HomersLab-Person {http.request.header.X-Authentik-Uid}
+				request_header X-HomersLab-Name {http.request.header.X-Authentik-Name}
+				request_header X-HomersLab-Role {keepsake_role}
+				reverse_proxy keepsake:8080
 			}
-			# The role from the groups (Authentik joins them with |): whole names only, so "kids-friends" or
-			# "authentik Admins 2" match nothing; an admin who is also a kid is an admin
-			map {http.request.header.X-Authentik-Groups} {keepsake_role} {
-				"~(^|\|)authentik Admins(\||$)" admin
-				"~(^|\|)kids(\||$)" kid
-				default adult
-			}
-			request_header X-HomersLab-Person {http.request.header.X-Authentik-Uid}
-			request_header X-HomersLab-Name {http.request.header.X-Authentik-Name}
-			request_header X-HomersLab-Role {keepsake_role}
-			reverse_proxy keepsake:8080
 		}
 	}
 }
@@ -49,7 +52,7 @@ gifts.{$DOMAIN}:{$PUBLIC_PORT} {
 	import keepsake
 }
 
-# One origin (passkeys and Keepsake's Origin check are bound to it): every other name redirects there
+# One origin (Keepsake's Origin check and its push subscriptions are bound to it): every other name redirects there
 gifts.{$DOMAIN}, gifts.{$DOMAIN_ALIAS}, gifts.{$DOMAIN_ALIAS}:{$PUBLIC_PORT} {
 	import headers
 	import canonical gifts

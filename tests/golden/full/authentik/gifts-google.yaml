@@ -1,0 +1,31 @@
+version: 1
+metadata:
+  name: homelab - Gifts, Google sign-in
+  labels:
+    blueprints.goauthentik.io/instantiate: "false"
+entries:
+  - model: authentik_sources_oauth.oauthsourcepropertymapping
+    id: google-username
+    identifiers:
+      name: Google (extended family) username
+    attrs:
+      expression: |
+        return {"username": info.get("email"), "email": info.get("email"), "name": info.get("name") or info.get("email")}
+  - model: authentik_sources_oauth.oauthsource
+    identifiers:
+      slug: google
+    attrs:
+      name: Google
+      provider_type: google
+      enabled: true
+      consumer_key: !Env GOOGLE_CLIENT_ID
+      consumer_secret: !Env GOOGLE_CLIENT_SECRET
+      additional_scopes: openid
+      user_matching_mode: email_deny
+      group_matching_mode: identifier
+      user_property_mappings:
+        - !KeyOf google-username
+      authentication_flow: !Find [authentik_flows.flow, [slug, extended-family-source-login]]
+      enrollment_flow: !Find [authentik_flows.flow, [slug, extended-family-source-enrollment]]
+      user_path_template: goauthentik.io/sources/%(slug)s
+      policy_engine_mode: any

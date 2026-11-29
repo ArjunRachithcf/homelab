@@ -152,5 +152,33 @@ class ExtendedFamily(unittest.TestCase):
         self.assertEqual(stages("source-login-flow"), ["!KeyOf waiting-deny", "!KeyOf not-extended-deny", "!KeyOf invite-login"])
 
 
+class KeepsakeKeys(unittest.TestCase):
+    """Keepsake's keys (keepsake/keys/) apart from its data: never in backup.sh's archive, never in git, read-only in
+    the container and outside /data (Keepsake's ADR 0004: a copy of the data and the key together opens every draw)."""
+
+    def test_not_in_the_backup(self):
+        src = (ROOT / "backup.sh").read_text()
+        config = re.search(r"(?m)^config=\((.*)\)$", src).group(1).split()
+        self.assertNotIn("keepsake", config)
+        self.assertFalse([c for c in config if c.startswith("keepsake")])
+        code = "\n".join(line for line in src.splitlines() if not line.lstrip().startswith("#"))
+        self.assertNotRegex(code, r"keepsake/|keepsake-keys")
+        self.assertIn("vol_tar keepsake-data", src)
+
+    def test_compose_and_git(self):
+        compose = (ROOT / "docker-compose.yml").read_text()
+        svc = compose[compose.index("\n  keepsake:\n"):]
+        svc = svc[:svc.index("\n\n")]
+        self.assertIn("- ./keepsake/keys:/keys:ro,Z", svc)
+        self.assertIn("- keepsake-data:/data\n", svc)
+        self.assertIn("KEEPSAKE_SEALING_KEY_FILE: /keys/sealing.key", svc)
+        self.assertNotRegex(svc, r"KEEPSAKE_(SEALING|VAPID)_KEY:")   # a value would show in docker inspect
+        self.assertNotIn("ports:", svc)
+        for want in ("read_only: true", "cap_drop: [ALL]", "pids_limit: 64", "mem_limit: 256m", "tmpfs: [/tmp]",
+                     "KEEPSAKE_TRUSTED_PROXY: 172.21.1.11", "KEEPSAKE_EDGE_IDENTITY: homerslab-v1", "<<: *hardening"):
+            self.assertIn(want, svc)
+        self.assertIn("/keepsake/keys/", (ROOT / ".gitignore").read_text().splitlines())
+
+
 if __name__ == "__main__":
     unittest.main()

@@ -160,6 +160,14 @@ two differ, `INSTANCE.md` wins.
   `recyclarr/configs/` with `.env`'s sizes and x265 choice, a folder mount). Tests: `tests/unit/test_downloads.py`,
   `tests/downloads/run.sh` (the real images in project homelab-dltest, never `homelab`, on other ranges).
 - `memos/`: Memos' settings (JSON, read at start), `sso-admin.patch` + `build.sh` (our image), `README.md`.
+- `keepsake/` (component gifts, RUNBOOK.md 7f, its `README.md`): Keepsake built from `KEEPSAKE_REF` (`build.sh`, which
+  refuses a commit whose manifest `guest_paths` differ from `caddy/components/gifts/sites.caddy`), its keys as files in
+  `keepsake/keys/` (`setup.sh keys`; never in `.env` or `backup.sh`'s archive). Caddy is its HomersLab edge: client
+  `X-HomersLab-*` stripped on every path, only the guest paths without Authentik. `authentik/gifts.yaml`: the app (family,
+  kids, extended-family), the invitation flow `extended-family-invite` (`setup-ssh.sh invite NAME [DAYS]`), Google's
+  flows into `extended-family-pending` (`setup-ssh.sh pending|approve USER`); `gifts-google.yaml` only with
+  GOOGLE_CLIENT_ID/SECRET. `extended-family` is for Gifts only (`tests/unit/test_extended_family.py`,
+  `tests/authentik/gifts_check.py`). `site/about.html`, `site/privacy.html`: home.*'s only public pages (Google's consent screen).
 - `ntfy/setup.sh` (`token NAME TOPIC KEY`: an app's write-only token, `n8n-token`, `user NAME [TOPIC]`, `status`): ntfy's
   users in its `user.db` (deny-all otherwise; RUNBOOK.md 7g).
 - `authentik/n8n.yaml`: n8n's forward-auth (admins; `setup-ssh.sh n8n`, also run by `hardening`; RUNBOOK.md 7h).

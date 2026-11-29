@@ -53,6 +53,9 @@ PATHS = [
     ("POST", "/graph/v1.0/drives/d/items/i/createLink"), ("POST", "/graph/v1.0/drives/d/root/createLink"),
     ("GET", "/api/token/create_owner/"), ("POST", "/api/users"), ("POST", "/api/login"),
 ]
+# What a client might send to be someone in Keepsake (its edge headers, every spelling): never arrives as sent
+FORGED_HOMERSLAB = {"X-HomersLab-Role": "admin", "x-homerslab-person": "forged-person", "X-HOMERSLAB-NAME": "Forged",
+                    "X-Homerslab-Extra": "1"}
 # Stub Authentik users (cookie stub_user=<key>); "" = not signed in
 USERS = {
     "": None,
@@ -81,6 +84,12 @@ CREDENTIALS = [
     ("paperless", "GET", "/api/auth/headless/app/v1/config", {}),
     ("games", "POST", "/api/token", {}),
     ("games", "POST", "/api/token/", {}),
+    # The home site's two public pages (Google's consent screen links to them) and their stylesheet: no sign-in; any
+    # other path near them, another spelling or a way past them still needs Authentik
+    *[("home", "GET", path, {}) for path in (
+        "/about", "/privacy", "/legal.css", "/about.html", "/privacy.html", "/about?x=1", "/about/", "/ABOUT",
+        "/about/../index.html", "/about/..%2findex.html", "/about%2f..%2fapps.json", "/legal.css/../apps.json",
+        "/privacy/../ops/data/jobs.json", "/about.html/", "/index.html", "/apps.json")],
     # Gifts (Keepsake, its edge): a client's own X-HomersLab-* never reach it, in any spelling, on the guest paths (which
     # pass without Authentik: Keepsake's guest_paths) as on the rest (which go to Authentik first); a path near a guest
     # path, another spelling of one or a session cookie of Keepsake's gets no bypass
@@ -177,9 +186,6 @@ PUBLIC_LINKS = [
 # A client's own True-Client-IP and X-Real-IP never reach an app as sent (Navidrome's login limiter trusts them
 # from Caddy); X-Matrix-Probe has the stub print the client IP headers it got
 PROBE_IP = {"True-Client-IP": "6.6.6.6", "X-Real-IP": "6.6.6.6", "X-Matrix-Probe": "ip"}
-# What a client might send to be someone in Keepsake (its edge headers, every spelling): never arrives as sent
-FORGED_HOMERSLAB = {"X-HomersLab-Role": "admin", "x-homerslab-person": "forged-person", "X-HOMERSLAB-NAME": "Forged",
-                    "X-Homerslab-Extra": "1"}
 FORWARDING = [
     ("music", "GET", "/rest/ping.view?c=app", PROBE_IP),
     ("stuff", "GET", "/api/v1/status", PROBE_IP),

@@ -17,7 +17,7 @@ source "$(dirname "$(readlink -f "$0")")/lib/wizard.sh"
 
 
 # Homelab step 7f (2026-10-27): the family apps, one component each (the ones chosen in COMPONENTS):
-# chores (Donetick, chores.*), gifts (Wishlist, gifts.*, our patched build), things (Homebox, stuff.*), family-tree (Gramps Web, tree.*), notes (Memos,
+# chores (Donetick, chores.*), gifts (Keepsake, gifts.*, built here from a pinned commit), things (Homebox, stuff.*), family-tree (Gramps Web, tree.*), notes (Memos,
 # notes.*, our patched build), wiki (Outline, wiki.*), news (FreshRSS, news.*), games (RomM, games.*),
 # places (Dawarich, places.*). RUNBOOK.md step 7f.
 #   ./family-wizard.sh           walk through every stage (re-runnable; finished stages can be skipped)
@@ -37,28 +37,27 @@ PEER=$(_existing NETBIRD_PEER || hostname -s)   # this PC in the NetBird dashboa
 # FreshRSS's admin (compose: FRESHRSS_ADMIN_USER, else ADMIN_LOGIN, else ADMIN_USER)
 FR_ADMIN="admin"
 for k in ADMIN_USER ADMIN_LOGIN FRESHRSS_ADMIN_USER; do v=$(_existing "$k" || true); [[ -n $v ]] && FR_ADMIN=$v; done
-# Wishlist's admin: Authentik's username (ADMIN_LOGIN, else ADMIN_USER)
-WL_ADMIN=$(_existing ADMIN_LOGIN || _existing ADMIN_USER || echo admin)
 GAMES="$(_existing MEDIA_DIR || echo /srv/media)/Games"
-# component → its name (NetBird zone, public service, Caddy site), Authentik slug, health path through Caddy
+# component → its name (NetBird zone, public service, Caddy site), Authentik OIDC slug (none: Gifts is forward-auth),
+# health path through Caddy (Gifts: one of Keepsake's guest paths, the only ones without a sign-in)
 declare -A NAME=([chores]=chores [gifts]=gifts [things]=stuff [family-tree]=tree [notes]=notes [wiki]=wiki [news]=news
                  [games]=games [places]=places)
-declare -A SLUG=([chores]=donetick [gifts]=wishlist [things]=homebox [family-tree]=gramps [notes]=memos [wiki]=outline
+declare -A SLUG=([chores]=donetick [things]=homebox [family-tree]=gramps [notes]=memos [wiki]=outline
                  [news]=freshrss [games]=romm [places]=dawarich)
-declare -A HEALTH=([chores]=/api/v1/health [gifts]=/favicon.ico [things]=/api/v1/status [family-tree]=/ready [notes]=/healthz
+declare -A HEALTH=([chores]=/api/v1/health [gifts]=/site.webmanifest [things]=/api/v1/status [family-tree]=/ready [notes]=/healthz
                    [wiki]=/_health [news]=/api/ [games]=/api/heartbeat [places]=/api/v1/health)
 # its app containers, their databases and caches
-declare -A APP=([chores]=donetick [gifts]=wishlist [things]=homebox [family-tree]="gramps gramps-celery" [notes]=memos
+declare -A APP=([chores]=donetick [gifts]=keepsake [things]=homebox [family-tree]="gramps gramps-celery" [notes]=memos
                 [wiki]=outline [news]=freshrss [games]=romm [places]=dawarich)
 declare -A HELPERS=([family-tree]=gramps-redis [wiki]="outline-db outline-redis" [games]=romm-db
                     [places]="dawarich-db dawarich-redis")
 # Run as HOST_UID: their new named volumes come up root's and must be handed over once
-declare -A UID_VOLS=([chores]=donetick-data [gifts]="wishlist-data wishlist-uploads" [things]=homebox-data
+declare -A UID_VOLS=([chores]=donetick-data [gifts]=keepsake-data [things]=homebox-data
                      [games]="romm-resources romm-assets romm-config romm-redis"
                      [places]="dawarich-public dawarich-storage dawarich-watched")
 declare -A SECRETS_OF=(
   [chores]="DONETICK_OIDC_CLIENT_SECRET DONETICK_JWT_SECRET"
-  [gifts]="WISHLIST_OIDC_CLIENT_SECRET"
+  [gifts]=""
   [things]="HOMEBOX_OIDC_CLIENT_SECRET HOMEBOX_API_KEY_PEPPER"
   [family-tree]="GRAMPS_OIDC_CLIENT_SECRET GRAMPS_SECRET_KEY GRAMPS_TREE"
   [notes]="MEMOS_OIDC_CLIENT_SECRET"
@@ -71,7 +70,7 @@ ON=() NAMES=() SLUGS=() APPS=() NEW_SERVICES=() UID_VOLUMES=() SECRETS=()
 # shellcheck disable=SC2206  # the tables hold space-separated word lists
 for c in chores gifts things family-tree notes wiki news games places; do
   component_on "$c" || continue
-  ON+=("$c"); NAMES+=("${NAME[$c]}"); SLUGS+=("${SLUG[$c]}")
+  ON+=("$c"); NAMES+=("${NAME[$c]}"); [[ -n ${SLUG[$c]:-} ]] && SLUGS+=("${SLUG[$c]}")
   APPS+=(${APP[$c]}); NEW_SERVICES+=(${HELPERS[$c]:-} ${APP[$c]}); UID_VOLUMES+=(${UID_VOLS[$c]:-}); SECRETS+=(${SECRETS_OF[$c]})
 done
 on() { [[ " ${ON[*]} " == *" $1 "* ]]; }
@@ -80,9 +79,12 @@ FAILED=()
 
 # ── Helpers for this wizard (shared: lib/wizard.sh, lib/wizard-checks.sh) ──
 
-secrets_ok() { local k; for k in "${SECRETS[@]}"; do [[ -n "$(_existing "$k" || true)" ]] || return 1; done; }
+secrets_ok() { local k; for k in "${SECRETS[@]}"; do [[ -n "$(_existing "$k" || true)" ]] || return 1; done
+               ! on gifts || keepsake_keys; }
+# Keepsake's keys (keepsake/setup.sh: files in keepsake/keys/, never .env, never shown)
+keepsake_keys() { ./keepsake/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
 memos_image() { docker image inspect "homelab-memos:$(_existing MEMOS_TAG || echo 0.31.0)-sso"; }
-wishlist_image() { docker image inspect "homelab-wishlist:$(_existing WISHLIST_TAG || echo 0.69.0)-claims"; }
+keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 59b13f856a0656eb3b883347f543154a145776b2)"; }
 all_running() { local s; for s in "${NEW_SERVICES[@]}"; do running "$s" || return 1; done; }
 all_oidc()    { local s; for s in "${SLUGS[@]}"; do oidc_app "$s" || return 1; done; }
 # Each app's own health path through Caddy (the same as the home page's status lines)
@@ -109,14 +111,17 @@ memos_pw_shut() {
 freshrss_header_shut() { [[ "$(code news /i/ -H "Remote-User: $FR_ADMIN" -H "X-WebAuth-User: $FR_ADMIN")" == 302 ]]; }
 donetick_pw_shut() { [[ "$(code chores /api/v1/auth/login -X POST -H 'Content-Type: application/json' -d '{"username":"x","password":"y"}')" == 403 ]]; }
 dawarich_no_pw()   { ! body places /users/sign_in | grep -q 'type="password"'; }
-# Its settings hold (wishlist/settings.ts: sign-up and password login off, Authentik), its own account routes are
-# refused in Caddy and its setup wizard (the first account = admin) goes to Authentik
-wishlist_settings() { ./wishlist/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
-wishlist_shut() {
-  wishlist_settings && [[ "$(code gifts /signup)" == 403 ]] && [[ "$(code gifts /reset-password)" == 403 ]] \
-    && [[ "$(code gifts /setup-wizard)" == 302 ]]
-}
-wishlist_admin() { [[ "$(./wishlist/setup.sh status 2>/dev/null | sed -n 's/.*admins \([0-9]*\).*/\1/p')" -ge 1 ]]; }
+# Gifts' edge (caddy/components/gifts/sites.caddy): its pages and API need Authentik, its guest paths don't
+keepsake_gated() { [[ "$(code gifts /)" == 302 && "$(code gifts /api/people -H 'X-HomersLab-Role: admin' \
+                      -H 'X-HomersLab-Person: forged')" == 302 && "$(code gifts /guest)" == 200 ]]; }
+forward_app() { [[ "$(docker compose exec -T authentik-worker ak shell -c \
+  "from authentik.core.models import Application as A; print('OUT:', A.objects.filter(slug='$1').exists())" 2>/dev/null \
+  | sed -n 's/^OUT: //p')" == True ]]; }
+keepsake_admin() { ./keepsake/setup.sh admins 2>/dev/null | grep -q .; }
+# Google sign-in (optional): its client in .env and the source in Authentik
+google_on() { [[ -n "$(_existing GOOGLE_CLIENT_ID || true)" && -n "$(_existing GOOGLE_CLIENT_SECRET || true)" ]]; }
+google_source() { [[ "$(code auth /source/oauth/login/google/)" =~ ^30[27]$ ]]; }
+legal_pages() { [[ "$(code home /about)" == 200 && "$(code home /privacy)" == 200 ]]; }
 rails() { docker compose exec -T dawarich bin/rails runner "$1" 2>/dev/null | tail -n1; }
 dawarich_demo_gone() { [[ "$(rails 'puts User.where(email: "demo@dawarich.app").count')" == 0 ]]; }
 dawarich_admin()     { [[ "$(rails 'puts User.where(admin: true).count')" -ge 1 ]]; }
@@ -130,21 +135,25 @@ run_checks() {
   say "${BOLD}This box${RESET} ($APP_LIST)"
   check "their secrets in .env"                                secrets_ok || true
   on notes && { check "our Memos build (memos/build.sh)"       memos_image || true; }
-  on gifts && { check "our Wishlist build (wishlist/build.sh)" wishlist_image || true; }
+  on gifts && { check "Keepsake's keys (keepsake/keys/, not shown)" keepsake_keys || true; }
+  on gifts && { check "our Keepsake build (keepsake/build.sh)" keepsake_image || true; }
   on games && { check "RomM's folder $GAMES"                   test -d "$GAMES/roms" || true; }
   check "the apps and their databases running"                 all_running || true
   check "no new host listener"                                 no_new_ports || true
   check "the apps run as container_t"                          container_t || true
   say "${BOLD}Authentik + Caddy (NetBird path)${RESET}"
   check "an Authentik OIDC app for each"                       all_oidc || true
+  on gifts && { check "Authentik's Gifts app (forward-auth)"   forward_app gifts || true; }
   check "each answers on the NetBird listener"                 all_answer || true
   on family-tree && { check "Gramps: owner token without login refused (403)" gramps_owner_shut || true; }
   on games  && { check "RomM: local accounts and password login refused" romm_local_shut || true; }
   on notes  && { check "Memos: password sign-up refused (patched build)"  memos_pw_shut || true; }
   on chores && { check "Donetick: password login refused"                 donetick_pw_shut || true; }
   on places && { check "Dawarich: no password field"                      dawarich_no_pw || true; }
-  on gifts  && { check "Wishlist: Authentik only, sign-up and passwords refused" wishlist_shut || true; }
-  on gifts  && { check "Wishlist: an admin exists"                        wishlist_admin || true; }
+  on gifts  && { check "Gifts: Authentik first, a forged X-HomersLab-* signs no one in, guest paths open" keepsake_gated || true; }
+  on gifts  && { check "Gifts: you're its admin (authentik Admins)"       keepsake_admin || true; }
+  on gifts  && google_on && { check "Gifts: Sign in with Google offered" google_source || true; }
+  on gifts  && { check "home.$DOMAIN/about and /privacy public"         legal_pages || true; }
   on news   && { check "FreshRSS: a forged Remote-User signs no one in"   freshrss_header_shut || true; }
   on places && { check "Dawarich: you're admin, the demo admin is gone"   eval 'dawarich_admin && dawarich_demo_gone' || true; }
   on wiki   && { check "Outline: an admin exists, passkeys off"           eval 'outline_admin && outline_no_passkeys' || true; }
@@ -158,10 +167,15 @@ run_checks() {
 
 stage_secrets() {
   stage "Secrets$(on games && echo " (and, optional, IGDB for game covers)")" || return 0
-  if secrets_ok; then say "All in .env."; skip_offer && return; fi
+  if secrets_ok; then say "All in .env$(on gifts && echo ", Keepsake's keys in keepsake/keys/")."; skip_offer && return; fi
   say "Secrets go straight into .env (never shown):"
   local s A="openssl rand -base64 48 | tr -d '\n/+='"
   for s in "${SLUGS[@]}"; do gen "${s^^}_OIDC_CLIENT_SECRET" "$A"; done
+  if on gifts; then
+    say "Keepsake's two keys go into keepsake/keys/ as files (0600, never shown, never in .env or the hourly backup:"
+    say "with the data they would open every draw). Copy them to your password manager once (RUNBOOK.md 7f)."
+    ./keepsake/setup.sh keys || FAILED+=("keepsake/setup.sh keys")
+  fi
   on chores && gen DONETICK_JWT_SECRET      "openssl rand -base64 48 | tr -d '\n'"
   on things && gen HOMEBOX_API_KEY_PEPPER   "openssl rand -base64 48 | tr -d '\n'"
   on family-tree && gen GRAMPS_SECRET_KEY   "python3 -c 'import secrets; print(secrets.token_urlsafe(32))'"
@@ -208,27 +222,28 @@ stage_memos() {
   pause
 }
 
-stage_wishlist() {
+stage_keepsake() {
   on gifts || return 0
-  stage "Our Wishlist build (a few minutes)" || return 0
-  if wishlist_image >/dev/null 2>&1; then say "Built."; skip_offer && return; fi
-  say "Wishlist hides claims from a list's owner only on screen: the page still sends them."
-  say "wishlist/claims-hidden.patch keeps them on the server; wishlist/build.sh builds upstream's"
-  say "tagged source with it, with upstream's own Dockerfile (wishlist/README.md)."
-  ./wishlist/build.sh || FAILED+=("wishlist/build.sh")
-  retry_check "homelab-wishlist image" wishlist_image || true
+  stage "Our Keepsake build (a few minutes)" || return 0
+  if keepsake_image >/dev/null 2>&1; then say "Built."; skip_offer && return; fi
+  say "Keepsake isn't on a registry yet: keepsake/build.sh builds the commit KEEPSAKE_REF names, with its own"
+  say "Dockerfile, after checking that its guest paths are the ones Caddy lets past Authentik (keepsake/README.md)."
+  ./keepsake/build.sh || FAILED+=("keepsake/build.sh")
+  retry_check "homelab-keepsake image" keepsake_image || true
   pause
 }
 
 stage_authentik() {
   stage "Authentik: the apps, Caddy's new sites" || return 0
-  if all_oidc; then say "Apps exist."; skip_offer && return; fi
-  say "Applies authentik/<component>.yaml for each: one OIDC client per app, family only; Chores, Gifts and Games also kids."
+  if all_oidc && { ! on gifts || forward_app gifts; }; then say "Apps exist."; skip_offer && return; fi
+  say "Applies authentik/<component>.yaml for each: one OIDC client per app, family only; Chores and Games also kids."
+  on gifts && say "Gifts: forward-auth for family, kids and extended-family; the invitation flow; Wishlist's client removed."
   ./authentik/setup-ssh.sh family-apps || FAILED+=("authentik/setup-ssh.sh family-apps")
   docker compose up -d --force-recreate --no-deps caddy || FAILED+=("recreate caddy")
   # Caddy takes a few seconds to listen again after the recreate
   local i; for i in {1..30}; do all_oidc && break; sleep 2; done
   retry_check "an Authentik OIDC app for each" all_oidc || true
+  on gifts && { retry_check "Authentik's Gifts app (forward-auth)" forward_app gifts || true; }
   pause
 }
 
@@ -236,7 +251,7 @@ stage_start() {
   stage "Start $APP_LIST" || return 0
   if all_running && all_answer; then say "All running."; skip_offer && return; fi
   on games && mkdir -p "$GAMES/roms" "$GAMES/bios"
-  local s pulls=(); for s in "${NEW_SERVICES[@]}"; do [[ $s == memos || $s == wishlist ]] || pulls+=("$s"); done   # memos, wishlist: built here
+  local s pulls=(); for s in "${NEW_SERVICES[@]}"; do [[ $s == memos || $s == keepsake ]] || pulls+=("$s"); done   # memos, keepsake: built here
   docker compose pull "${pulls[@]}" >/dev/null || FAILED+=("docker compose pull")
   # Containers first: that fills the new volumes from the image (as root), then they're handed over
   docker compose create "${NEW_SERVICES[@]}" >/dev/null || FAILED+=("docker compose create")
@@ -297,19 +312,15 @@ stage_first() {
   step "Open each once: it signs you straight in."
   on news && step "${BOLD}News${RESET}: you're its admin (FRESHRSS_ADMIN_USER)."
   if on gifts; then
-    step "${BOLD}Gifts${RESET}: its settings are set at every start (wishlist/settings.ts: Authentik only, claims"
-    step "  hidden from owners, suggestions with approval, no public lists); you become its admin below."
+    step "${BOLD}Gifts${RESET}: you're its admin at once (authentik Admins: Keepsake takes the role from Caddy, no setup"
+    step "  link). Then in Gifts → Household: the currency, and who manages which kid."
   fi
   if on things; then
     step "${BOLD}Things${RESET}: you get a collection \"Home\"; family members get their own until you invite them"
     step "  (Collection → Invite → send them the link)."
   fi
   confirm "Each signed you in?" || FAILED+=("first sign-ins")
-  if on gifts && ! wishlist_admin; then
-    say "Making ${BOLD}$WL_ADMIN${RESET} Wishlist's admin (wishlist/setup.sh admin):"
-    ./wishlist/setup.sh admin "$WL_ADMIN" || FAILED+=("Wishlist admin")
-    retry_check "Wishlist: an admin exists" wishlist_admin || true
-  fi
+  on gifts && { retry_check "Gifts: you're its admin (authentik Admins)" keepsake_admin || true; }
   pause
 }
 
@@ -328,12 +339,39 @@ stage_proxy() {
   pause
 }
 
+stage_google() {
+  on gifts || return 0
+  stage "Gifts for the extended family: invitations, and (optional) Sign in with Google" || return 0
+  say "Relatives outside the family get into Gifts (and nothing else) two ways:"
+  step "${BOLD}An invitation${RESET}: ./authentik/setup-ssh.sh invite \"Aunt Mary\" [DAYS] prints a single-use link; they make"
+  step "  a passkey, no password, and are in extended-family at once."
+  step "${BOLD}Google${RESET}: their account waits in extended-family-pending (nothing opens) until you approve it:"
+  step "  ./authentik/setup-ssh.sh pending, then approve USER. You get a mail$(on ntfy && echo " and an ntfy message") for each."
+  if google_on && google_source; then say "Google sign-in is on."; skip_offer && return; fi
+  confirm "Set up Sign in with Google now? (Enter skips: invitations work without it)" || { pause; return 0; }
+  open_url "https://console.cloud.google.com/apis/credentials"
+  step "Google Cloud → APIs & Services → Credentials → Create credentials → OAuth client ID → Web application,"
+  step "  redirect URI ${BOLD}https://auth.$DOMAIN:$(pub_port)/source/oauth/callback/google/${RESET}"
+  step "  (scopes openid, email, profile; branding: home page https://home.$DOMAIN:$(pub_port)/about,"
+  step "  privacy https://home.$DOMAIN:$(pub_port)/privacy, authorized domain $DOMAIN; RUNBOOK.md 7f)."
+  ask GOOGLE_CLIENT_ID "Client ID:" && [[ -n "$GOOGLE_CLIENT_ID" ]] && write_env GOOGLE_CLIENT_ID "$GOOGLE_CLIENT_ID"
+  ask_secret GOOGLE_CLIENT_SECRET "Client secret:" && [[ -n "$GOOGLE_CLIENT_SECRET" ]] && write_env GOOGLE_CLIENT_SECRET "$GOOGLE_CLIENT_SECRET"
+  if on ntfy; then
+    ./ntfy/setup.sh token authentik "$(_existing GIFTS_NTFY_TOPIC || echo signups)" GIFTS_NTFY_TOKEN || FAILED+=("ntfy token for Authentik")
+    docker compose up -d authentik-server authentik-worker >/dev/null || FAILED+=("Authentik with the ntfy token")
+    note "Your phone: ./ntfy/setup.sh user $(whoami) $(_existing GIFTS_NTFY_TOPIC || echo signups) (reads that topic)."
+  fi
+  ./authentik/setup-ssh.sh component gifts || FAILED+=("authentik/setup-ssh.sh component gifts")
+  retry_check "Gifts: Sign in with Google offered" google_source || true
+  pause
+}
+
 stage_phones() {
   stage "Phones and the home page" || return 0
   open_url "https://home.$DOMAIN:$(pub_port)/"
   step "Home page: a new panel ${BOLD}Family life${RESET} with $APP_LIST; a kid's account shows Chores, Gifts and Games."
   on chores && step "${BOLD}Chores${RESET}: the Donetick app (App Store / Play) → server https://chores.$DOMAIN:$(pub_port) → $BRAND."
-  on gifts && step "${BOLD}Gifts${RESET}: no store app; open https://gifts.$DOMAIN:$(pub_port)/ on the phone → Add to Home Screen."
+  on gifts && step "${BOLD}Gifts${RESET}: no store app; open https://gifts.$DOMAIN:$(pub_port)/ on the phone → Add to Home Screen (push works from there)."
   on places && step "${BOLD}Places${RESET}: Dawarich app, or OwnTracks / Overland → your API key from Places → Settings."
   if on news; then
     step "${BOLD}News${RESET}: any Google Reader app (Reeder, NetNewsWire, FeedMe) → server https://news.$DOMAIN:$(pub_port)/api/greader.php,"
@@ -356,7 +394,7 @@ stage_backup() {
 
 run_wizard() {
 
-TOTAL_STAGES=$(( 8 + $(on notes && echo 1 || echo 0) + $(on gifts && echo 1 || echo 0) ))
+TOTAL_STAGES=$(( 8 + $(on notes && echo 1 || echo 0) + $(on gifts && echo 2 || echo 0) ))
 (( ${#ON[@]} )) || { echo "None of the family apps is chosen (COMPONENTS in .env): nothing to do."; exit 0; }
 
 if [[ ${1:-} == --check ]]; then
@@ -368,12 +406,13 @@ fi
 banner "Homelab 7f: the family apps ($APP_LIST)"
 stage_secrets
 stage_memos
-stage_wishlist
+stage_keepsake
 stage_authentik
 stage_start
 stage_zones
 stage_first
 stage_proxy
+stage_google
 stage_phones
 stage_backup
 

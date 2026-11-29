@@ -1,0 +1,12 @@
+{% autoescape off %}{{ member.name }} waits for approval
+
+Someone signed up for __BRAND__'s gifts with Google. The account is in extended-family-pending: it opens nothing and cannot sign in until you let it in.
+
+Name:     {{ member.name }}
+Username: {{ member.username }}
+Email:    {{ member.email }}
+
+To let them in: ./authentik/setup-ssh.sh approve {{ member.username }}, or move them from extended-family-pending to extended-family in the admin interface. Someone you don't know: delete the account.
+
+Their page in the admin interface (over NetBird): {{ member.admin_url }}
+{% endautoescape %}
