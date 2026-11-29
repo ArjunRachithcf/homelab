@@ -1,0 +1,35 @@
+{{- /* site/about.html: public (no sign-in; Caddyfile `(home)`), what this server is. Google's consent screen links
+     here (RUNBOOK.md 7f "Extended family"). BRAND, DOMAIN from .env via Caddy's environment. */ -}}
+{{- $brand := env "BRAND" -}}
+{{- $domain := env "DOMAIN" -}}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>About {{ $brand | html }}</title>
+<meta name="description" content="{{ $brand | html }}: a private home server for one family.">
+<link rel="stylesheet" href="/legal.css">
+<link rel="icon" href="/favicon.png">
+</head>
+<body>
+<main>
+  <img class="logo light" src="/logo-light.png" alt="{{ $brand | html }}">
+  <img class="logo dark" src="/logo-dark.png" alt="">
+  <h1>About {{ $brand | html }}</h1>
+  <p class="sub">{{ $domain | html }}</p>
+  <section class="card">
+    <h2>A private home server for one family</h2>
+    <p>{{ $brand | html }} is a server in one family's home. It holds the family's own photos, documents and apps,
+      and only the family and the people they invite can sign in.</p>
+    <p>There is nothing to sign up for here, and nothing is sold.</p>
+  </section>
+  <section class="card">
+    <h2>Sign in with Google</h2>
+    <p>Relatives and friends the family invites may sign in with their Google account to see the family's gift
+      lists. Someone in the family lets each new account in by hand; until then it opens nothing.</p>
+  </section>
+  <footer><a href="/privacy">Privacy</a><a href="/">Sign in</a></footer>
+</main>
+</body>
+</html>

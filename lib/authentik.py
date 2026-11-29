@@ -10,6 +10,10 @@ sign-in (run through ./authentik/setup-ssh.sh, as yourself, docker group). Idemp
   setup-ssh.sh files         the chosen ones of reading, files, share (RUNBOOK.md 7e)
   setup-ssh.sh family-apps   the chosen ones of Chores, Gifts, Things, Family tree, Notes, Wiki, News, Games, Places (7f)
   setup-ssh.sh kid USER      USER into group kids, out of paperless-users (RUNBOOK.md 7e)
+  setup-ssh.sh invite NAME [DAYS]  an invitation for NAME to Gifts (extended family; single use, DAYS days, default 14):
+                             prints the link (RUNBOOK.md 7f "Extended family")
+  setup-ssh.sh pending       who signed up with Google and waits for approval
+  setup-ssh.sh approve USER  USER from extended-family-pending into extended-family (Gifts)
   setup-ssh.sh members GROUP the active users of GROUP, one username a line (Seerr's permissions, downloads-wizard.sh)
   setup-ssh.sh app           the family app's browser sign-in (family-app.yaml, RUNBOOK.md "Family app")
   setup-ssh.sh terminal      = component terminal: Termix's OIDC app, admins only (RUNBOOK.md 7e)
@@ -170,6 +174,11 @@ def component(c: str, skip_missing: bool = False) -> None:
     extra = comps[c].get("authentik", {})
     if extra.get("outpost"):
         say("on_outpost", providers=extra["outpost"])
+    # Each only with its secrets in .env (a sign-in source without its client: not made at all)
+    for bp in extra.get("optional_blueprints", []):
+        apply_blueprint(f"authentik/{bp}", skip_missing=bp.removesuffix(".yaml"))
+    if extra.get("sources"):
+        say("on_identification", sources=extra["sources"])
     if extra.get("admin_groups"):
         say("join_groups", name=admin(), groups=extra["admin_groups"])
 
@@ -318,6 +327,21 @@ def main(argv: list[str]) -> int:
                 print("usage: setup-ssh.sh kid USERNAME", file=sys.stderr)
                 return 2
             say("kid", name=rest[0])
+        elif cmd == "invite":
+            days = rest[1] if len(rest) > 1 else "14"
+            if not rest or not rest[0].strip() or not days.isdigit() or not 1 <= int(days) <= 90:
+                print("usage: setup-ssh.sh invite NAME [DAYS: 1-90, default 14]", file=sys.stderr)
+                return 2
+            e = env()
+            say("invite", name=rest[0], days=int(days),
+                base=f"https://auth.{e.get('DOMAIN', '')}:{e.get('NETBIRD_PROXY_PORT') or '9443'}")
+        elif cmd == "approve":
+            if len(rest) != 1:
+                print("usage: setup-ssh.sh approve USERNAME", file=sys.stderr)
+                return 2
+            say("approve", name=rest[0])
+        elif cmd == "pending":
+            say("pending")
         elif cmd == "members":
             if len(rest) != 1:
                 print("usage: setup-ssh.sh members GROUP", file=sys.stderr)

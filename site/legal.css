@@ -1,0 +1,30 @@
+/* site/legal.css: the two public pages (about.html, privacy.html), the home page's look (site/index.html), light and
+   dark. Served without a sign-in (Caddyfile `(home)`), like the logos. */
+:root {
+  --ground: #f5f5f7; --card: #ffffff; --sep: rgba(60,60,67,.16); --text: #1d1d1f; --muted: #6e6e73; --accent: #1b6e66;
+  --radius: 18px; --shadow: 0 1px 2px rgba(0,0,0,.04), 0 4px 16px rgba(0,0,0,.04);
+  color-scheme: light dark;
+}
+@media (prefers-color-scheme: dark) {
+  :root { --ground: #000000; --card: #1c1c1e; --sep: rgba(84,84,88,.6); --text: #f5f5f7; --muted: #98989d; --accent: #5fb3a9;
+          --shadow: none; }
+}
+* { box-sizing: border-box; }
+html { -webkit-text-size-adjust: 100%; }
+body {
+  margin: 0; background: var(--ground); color: var(--text);
+  font: 17px/1.5 -apple-system, BlinkMacSystemFont, "SF Pro Text", "Inter", system-ui, sans-serif;
+}
+main { max-width: 680px; margin: 0 auto; padding: 40px 16px 64px; }
+.logo { display: block; height: 36px; width: auto; margin: 0 0 28px; }
+.logo.dark { display: none; }
+@media (prefers-color-scheme: dark) { .logo.light { display: none; } .logo.dark { display: block; } }
+h1 { font-size: 34px; line-height: 1.15; letter-spacing: -.02em; margin: 0 0 8px; }
+.sub { color: var(--muted); margin: 0 0 28px; }
+.card { background: var(--card); border-radius: var(--radius); box-shadow: var(--shadow); padding: 20px 20px 4px; margin: 0 0 20px; }
+h2 { font-size: 20px; margin: 0 0 8px; }
+p, ul { margin: 0 0 16px; }
+ul { padding-left: 20px; }
+a { color: var(--accent); }
+footer { color: var(--muted); font-size: 14px; margin-top: 28px; }
+footer a { margin-right: 16px; }

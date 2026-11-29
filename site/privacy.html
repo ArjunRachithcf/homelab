@@ -1,0 +1,44 @@
+{{- /* site/privacy.html: public (no sign-in; Caddyfile `(home)`), the privacy policy Google's consent screen links to
+     (RUNBOOK.md 7f "Extended family"). BRAND, DOMAIN and CONTACT_EMAIL (else NOTIFY_TO) from .env via Caddy's
+     environment. */ -}}
+{{- $brand := env "BRAND" -}}
+{{- $domain := env "DOMAIN" -}}
+{{- $contact := env "CONTACT_EMAIL" -}}
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Privacy at {{ $brand | html }}</title>
+<meta name="description" content="What {{ $brand | html }} keeps when you sign in with Google, and how to have it deleted.">
+<link rel="stylesheet" href="/legal.css">
+<link rel="icon" href="/favicon.png">
+</head>
+<body>
+<main>
+  <img class="logo light" src="/logo-light.png" alt="{{ $brand | html }}">
+  <img class="logo dark" src="/logo-dark.png" alt="">
+  <h1>Privacy</h1>
+  <p class="sub">{{ $brand | html }}, {{ $domain | html }}</p>
+  <section class="card">
+    <h2>What Google gives us</h2>
+    <p>When you sign in with Google, Google tells this server your name, your email address and your profile picture,
+      and nothing else: no contacts, no files, no mail.</p>
+  </section>
+  <section class="card">
+    <h2>Where it is kept</h2>
+    <p>Only in the family's sign-in service (Authentik) on this server, in the family's home. It is not shared with
+      anyone, not sold, and not used for anything but signing you in. No advertising, no tracking, no analytics.</p>
+    <p>What you then add to the gift lists stays on this server too.</p>
+  </section>
+  <section class="card">
+    <h2>Having it deleted</h2>
+    <p>Write to {{ if $contact }}<a href="mailto:{{ $contact | html }}">{{ $contact | html }}</a>{{ else }}the family who invited you{{ end }}
+      and ask for your account to be deleted: your account, your name, your address and what you added go, and the
+      server forgets your Google sign-in. You can also remove this server's access in your Google account
+      (Security → Your connections to third-party apps &amp; services).</p>
+  </section>
+  <footer><a href="/about">About</a><a href="/">Sign in</a></footer>
+</main>
+</body>
+</html>

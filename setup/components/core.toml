@@ -125,6 +125,9 @@ required = true
 help = "Where the homelab's own mails go: failed jobs, drift, the outside heartbeat"
 type = "email"
 required = true
+[options.CONTACT_EMAIL]
+help = "The address the public privacy page (home.<domain>/privacy) gives for deletion requests; empty: NOTIFY_TO"
+type = "email"
 [options.BRAND]
 help = "How pages, mails and apps name this homelab (e.g. Smith)"
 type = "text"
