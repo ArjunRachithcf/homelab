@@ -766,7 +766,7 @@ services:
   keepsake:
     profiles: [gifts]
     <<: *hardening
-    image: homelab-keepsake:${KEEPSAKE_REF:-59b13f856a0656eb3b883347f543154a145776b2}
+    image: homelab-keepsake:${KEEPSAKE_REF:-c246977580c08f9b96991d5eb09f19bd1ec92b7a}
     # Built locally, never pulled
     pull_policy: never
     restart: unless-stopped

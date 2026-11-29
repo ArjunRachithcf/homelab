@@ -142,12 +142,15 @@ class ExtendedFamily(unittest.TestCase):
         self.assertIn("continue_flow_without_invitation: false", by_id["invite-invitation"])
         self.assertIn("create_users_group: !KeyOf extended-family\n", by_id["invite-write"])
         self.assertEqual(model(by_id["invite-passkey"]), "authentik_stages_authenticator_webauthn.authenticatorwebauthnstage")
-        self.assertNotIn("password", " ".join(by_id[s.removeprefix("!KeyOf ")] for s in invite).replace("passkey", ""))
+        models = [model(by_id[s.removeprefix("!KeyOf ")]) for s in invite]
+        self.assertFalse([m for m in models if "password" in m], "a password stage in the invitation flow")
+        self.assertNotIn("password", " ".join(e for e in es if model(e) == "authentik_stages_prompt.prompt"))
         # Google: the account only in the waiting group, and no session in its enrolment
         enrol = stages("source-enrol-flow")
-        self.assertEqual(enrol, ["!KeyOf source-write", "!KeyOf source-told"])
+        self.assertEqual(enrol, ["!KeyOf address-taken-deny", "!KeyOf source-write", "!KeyOf source-told"])
         self.assertIn("create_users_group: !KeyOf extended-family-pending\n", by_id["source-write"])
         self.assertFalse(any("login" in s for s in enrol))
+        self.assertIn("email__iexact", by_id["address-taken"])
         # Signing in with Google: the two refusals come before the session
         self.assertEqual(stages("source-login-flow"), ["!KeyOf waiting-deny", "!KeyOf not-extended-deny", "!KeyOf invite-login"])
 

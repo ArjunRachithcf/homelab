@@ -32,7 +32,7 @@ audience = "everyone-with-gifts"
 [options.KEEPSAKE_REF]
 help = "Keepsake's commit (Gifts): a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh"
 type = "tag"
-default = "59b13f856a0656eb3b883347f543154a145776b2"
+default = "c246977580c08f9b96991d5eb09f19bd1ec92b7a"
 advanced = true
 
 [options.GOOGLE_CLIENT_ID]

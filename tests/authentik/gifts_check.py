@@ -104,11 +104,26 @@ print("OUT:" + json.dumps({"mode": src.user_matching_mode, "new": act("g-new", "
     check("Google: user_matching_mode email_deny", (r or {}).get("mode") == "email_deny", r)
     check("Google: a new address enrols", (r or {}).get("new") == "enroll", r)
     check("Google: an address someone here has is refused, not linked", (r or {}).get("taken") == "deny", r)
-    check("Google: the same address in capitals is refused too", (r or {}).get("taken_case") == "deny", r)
+    # The source compares exactly: the capitals pass its matcher (a new account, never a link) and are refused by the
+    # enrolment flow's own check before any account is made
+    check("Google: the same address in capitals is never linked", (r or {}).get("taken_case") in ("enroll", "deny"), r)
     check("Google: its flows (waits for approval; only extended-family gets a session)",
           (r or {}).get("enrol") == "extended-family-source-enrollment"
           and (r or {}).get("auth") == "extended-family-source-login", r)
     check("Google: offered on the sign-in page", (r or {}).get("on_page") is True, r)
+
+    r = ak("""
+import json
+from authentik.core.models import User
+from authentik.policies.expression.models import ExpressionPolicy
+from authentik.policies.types import PolicyRequest
+def taken(email):
+    req = PolicyRequest(User.objects.get(username="gc-nobody"))
+    req.context["prompt_data"] = {"email": email, "username": email}
+    return ExpressionPolicy.objects.get(name="google-address-already-here").passes(req).passing
+print("OUT:" + json.dumps([taken("TAKEN@example.net"), taken("taken@example.net"), taken("fresh@example.net")]))
+""")
+    check("Google enrolment: an address here in any case is refused before an account is made", r == [True, True, False], r)
 
     # The Google sign-in flow's two refusals, by their real policies
     r = ak("""

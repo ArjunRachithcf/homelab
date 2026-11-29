@@ -150,6 +150,18 @@ entries:
       name: extended-family-invite-login
     attrs:
       session_duration: hours=12
+  - model: authentik_policies_expression.expressionpolicy
+    id: no-password
+    identifiers:
+      name: extended-family-no-password
+    attrs:
+      expression: |
+        u = request.context.get("pending_user")
+        if u and u.pk and u.has_usable_password():
+            u.set_unusable_password()
+            u.save(update_fields=["password"])
+        return True
+
   - model: authentik_flows.flowstagebinding
     identifiers:
       target: !KeyOf invite-flow
@@ -166,10 +178,19 @@ entries:
       stage: !KeyOf invite-write
       order: 30
   - model: authentik_flows.flowstagebinding
+    id: invite-passkey-binding
     identifiers:
       target: !KeyOf invite-flow
       stage: !KeyOf invite-passkey
       order: 40
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf no-password
+      target: !KeyOf invite-passkey-binding
+      order: 0
   - model: authentik_flows.flowstagebinding
     identifiers:
       target: !KeyOf invite-flow
@@ -233,6 +254,9 @@ entries:
         try:
             u = request.context.get("pending_user")
             if u and u.pk:
+                if u.has_usable_password():
+                    u.set_unusable_password()
+                    u.save(update_fields=["password"])
                 to = [a.email for a in User.objects.filter(
                     is_active=True, groups__name="authentik Admins").exclude(email="")]
                 member = {
@@ -256,6 +280,38 @@ entries:
         except Exception as exc:
             ak_logger.warning("extended-family-pending-notify failed", exc=exc)
         return True
+  - model: authentik_stages_deny.denystage
+    id: address-taken-deny
+    identifiers:
+      name: extended-family-address-taken
+    attrs:
+      deny_message: This address already has an account here. Sign in with that account instead.
+  - model: authentik_policies_expression.expressionpolicy
+    id: address-taken
+    identifiers:
+      name: google-address-already-here
+    attrs:
+      expression: |
+        from authentik.core.models import User
+        data = request.context.get("prompt_data", {}) or {}
+        email = (data.get("email") or "").strip()
+        name = (data.get("username") or "").strip()
+        return (not email or User.objects.filter(email__iexact=email).exists()
+                or (name and User.objects.filter(username__iexact=name).exists()))
+  - model: authentik_flows.flowstagebinding
+    id: source-taken-binding
+    identifiers:
+      target: !KeyOf source-enrol-flow
+      stage: !KeyOf address-taken-deny
+      order: 5
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf address-taken
+      target: !KeyOf source-taken-binding
+      order: 0
   - model: authentik_flows.flowstagebinding
     identifiers:
       target: !KeyOf source-enrol-flow

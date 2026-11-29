@@ -84,7 +84,7 @@ secrets_ok() { local k; for k in "${SECRETS[@]}"; do [[ -n "$(_existing "$k" || 
 # Keepsake's keys (keepsake/setup.sh: files in keepsake/keys/, never .env, never shown)
 keepsake_keys() { ./keepsake/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
 memos_image() { docker image inspect "homelab-memos:$(_existing MEMOS_TAG || echo 0.31.0)-sso"; }
-keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 59b13f856a0656eb3b883347f543154a145776b2)"; }
+keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo c246977580c08f9b96991d5eb09f19bd1ec92b7a)"; }
 all_running() { local s; for s in "${NEW_SERVICES[@]}"; do running "$s" || return 1; done; }
 all_oidc()    { local s; for s in "${SLUGS[@]}"; do oidc_app "$s" || return 1; done; }
 # Each app's own health path through Caddy (the same as the home page's status lines)

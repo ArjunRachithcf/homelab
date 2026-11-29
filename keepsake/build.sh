@@ -13,7 +13,7 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 REF=""; [[ -f .env ]] && REF=$(sed -n "s/^KEEPSAKE_REF=//p" .env | tail -n1 | tr -d "'\"")
-REF=${REF:-59b13f856a0656eb3b883347f543154a145776b2}
+REF=${REF:-c246977580c08f9b96991d5eb09f19bd1ec92b7a}
 [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "✗ KEEPSAKE_REF must be a full commit SHA (40 hex digits), not '$REF'" >&2; exit 1; }
 IMAGE=homelab-keepsake:$REF
 SRC=${KEEPSAKE_SRC:-$HOME/src/keepsake}

@@ -279,7 +279,7 @@ Wishes, celebrations and draws for the family; whoever a gift is for never learn
 
 | Setting | | What it is |
 |---|---|---|
-| `KEEPSAKE_REF` | default `59b13f856a0656eb3b883347f543154a145776b2` | Keepsake's commit (Gifts): a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh |
+| `KEEPSAKE_REF` | default `c246977580c08f9b96991d5eb09f19bd1ec92b7a` | Keepsake's commit (Gifts): a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh |
 | `GOOGLE_CLIENT_ID` | optional | Google OAuth client ID for the extended family's "Sign in with Google" (empty: invitations only) |
 | `GOOGLE_CLIENT_SECRET` | secret, asked | Google OAuth client secret (typed into the family wizard, never generated) |
 | `GIFTS_NTFY_TOPIC` | default `signups` | ntfy topic for Google sign-ups waiting for approval (component ntfy) |
