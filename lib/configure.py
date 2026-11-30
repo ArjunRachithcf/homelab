@@ -13,7 +13,8 @@ What it writes (all gitignored, all derived; safe to run any time):
   family-app/src-tauri/tauri.conf.json      from tauri.conf.src.json (product name, bundle id)
   family-app/ui/index.html                  from family-app/ui-src/ (the welcome screen)
   caddy/enabled/{sites,status,authentik}/   the chosen components' caddy/components/<id>/*.caddy (others removed)
-  recyclarr/configs/recyclarr.yml           from recyclarr/recyclarr.src.yml (sizes and x265 from .env)
+  recyclarr/configs/recyclarr.yml           from recyclarr/recyclarr.src.yml (sizes and formats from .env)
+  recyclarr/custom-formats/*/release-group-blocked.json   DOWNLOADS_BLOCKED_GROUPS' format
 Authentik's blueprints are rendered separately, at apply time (authentik/setup-ssh.sh).
 """
 from __future__ import annotations
@@ -43,6 +44,15 @@ RECYCLARR = {
     "MOVIE": ("MOVIE_SIZE_MB_PER_MIN", "dc98083864ea246d05a42df0d05f81cc", "d1d67249d3890e49bc12e275d989a7e9"),
     "EPISODE": ("EPISODE_SIZE_MB_PER_MIN", "47435ece6b99a0b477caf360e79ba0bb", "72dae194fc92bf828f32cde7744e51a1"),
 }
+# TRaSH Guides' "Language: Not Original" per kind (the release's audio isn't the film's or series' original language)
+ORIGINAL_CF = {"MOVIE": "d6e9318c875905d6cfb5bee961afcea9", "EPISODE": "ae575f95ab639ba5d15f663bf019e3e8"}
+# This homelab's "Language: Not Only Original" (recyclarr/custom-formats/): audio besides the original, MULTi, dual
+ONLY_ORIGINAL_CF = {"MOVIE": "1d8b2f6c4e0a5f3b9c7d2e1f0a9b8c72", "EPISODE": "0c7a1e5b3d9f4e2a8b6c1d0e9f8a7b61"}
+# DOWNLOADS_BLOCKED_GROUPS' format, written by configure into recyclarr/custom-formats/<service>/ (not in git)
+BLOCKED_CF = {"MOVIE": "2e9c3a7d5f1b6a4c0d8e3f2a1b0c9d83", "EPISODE": "3f0d4b8e6a2c7b5d1e9f4a3b2c1d0e94"}
+BLOCKED_FILE = "release-group-blocked.json"
+SERVICE = {"MOVIE": "radarr", "EPISODE": "sonarr"}
+GROUP = re.compile(r"^[A-Za-z0-9][A-Za-z0-9._-]{0,39}$")
 # The 720p and 1080p qualities both guides size (their names in Radarr and Sonarr alike); remuxes keep the guide's
 SIZED = ["HDTV-720p", "WEBDL-720p", "WEBRip-720p", "Bluray-720p",
          "HDTV-1080p", "WEBDL-1080p", "WEBRip-1080p", "Bluray-1080p"]
@@ -96,11 +106,43 @@ def tiles(chosen: list[str]) -> str:
     return "\n".join(out)
 
 
+def blocked_groups(env: dict[str, str]) -> list[str]:
+    """DOWNLOADS_BLOCKED_GROUPS: release groups never to download from (comma separated, e.g. ones whose "English"
+    track is a dub)."""
+    groups = [g.strip() for g in env.get("DOWNLOADS_BLOCKED_GROUPS", "").split(",") if g.strip()]
+    for g in groups:
+        if not GROUP.match(g):
+            raise SystemExit(f"configure: DOWNLOADS_BLOCKED_GROUPS holds release group names (letters, digits, . _ -), "
+                             f"comma separated, not {g!r}")
+    return groups
+
+
+def blocked_formats(env: dict[str, str]) -> dict[Path, bytes]:
+    """The Release Group: Blocked format per service, for Recyclarr's homelab resource provider; written even with
+    no groups (a pattern that matches nothing, and recyclarr.yml doesn't name it)."""
+    import json
+    groups = blocked_groups(env)
+    pattern = "^(" + "|".join(re.escape(g) for g in groups) + ")$" if groups else "^$"
+    out = {}
+    for kind, service in SERVICE.items():
+        cf = {"trash_id": BLOCKED_CF[kind], "trash_scores": {"default": -10000},
+              "trash_description": "Written by ./homelab configure from DOWNLOADS_BLOCKED_GROUPS: release groups never to "
+                                   "download from.",
+              "name": "Release Group: Blocked", "includeCustomFormatWhenRenaming": False,
+              "specifications": [{"name": "A blocked group", "implementation": "ReleaseGroupSpecification",
+                                  "negate": False, "required": False, "fields": {"value": "(?i)" + pattern}}]}
+        out[ROOT / "recyclarr/custom-formats" / service / BLOCKED_FILE] = (json.dumps(cf, indent=2) + "\n").encode()
+    return out
+
+
 def recyclarr(env: dict[str, str]) -> dict[str, str]:
-    """recyclarr.src.yml's blocks: MIN/PREFERRED/MAX in MB per minute of runtime for SIZED, x265 (HD) scored
-    X265_SCORE instead of the guide's block; without them a comment (the guide's sizes and score)."""
+    """recyclarr.src.yml's blocks: MIN/PREFERRED/MAX in MB per minute of runtime for SIZED; the custom formats:
+    Language: Not Original and our Not Only Original at -10000 (a release without the original audio, or with any
+    other audio besides it, is refused; a file already downloaded is replaced when an original-only one turns up) and x265 (HD) scored X265_SCORE instead of the guide's block; without them a comment."""
     v = {}
     x265 = env.get("DOWNLOADS_PREFER_X265") == "true"
+    original = env.get("DOWNLOADS_ORIGINAL_LANGUAGE", "true") != "false"
+    groups = blocked_groups(env)
     for kind, (key, x265_cf, profile) in RECYCLARR.items():
         sizes = env.get(key, "")
         m = SIZES.match(sizes)
@@ -113,15 +155,24 @@ def recyclarr(env: dict[str, str]) -> dict[str, str]:
                 + [f"        - {{name: {q}, min: {m[1]}, preferred: {m[2]}, max: {m[3]}}}" for q in SIZED])
         else:
             v[f"RECYCLARR_{kind}_SIZES"] = f"      # sizes: TRaSH Guides' ({key} empty)"
+        formats = []
+        if original:
+            formats += [f"      - trash_ids: [{ORIGINAL_CF[kind]}, {ONLY_ORIGINAL_CF[kind]}]   # Language: Not Original, "
+                        "Not Only Original (DOWNLOADS_ORIGINAL_LANGUAGE)",
+                        "        assign_scores_to:",
+                        f"          - trash_id: {profile}   # the guide's score, -10000: below the profile's minimum"]
+        if groups:
+            formats += [f"      - trash_ids: [{BLOCKED_CF[kind]}]   # Release Group: Blocked (DOWNLOADS_BLOCKED_GROUPS)",
+                        "        assign_scores_to:",
+                        f"          - trash_id: {profile}   # -10000: refused, a file from one of them replaced"]
         if x265:
-            v[f"RECYCLARR_{kind}_X265"] = "\n".join([
-                "    custom_formats:   # DOWNLOADS_PREFER_X265: the guide refuses x265 at 1080p (often a re-encode)",
-                f"      - trash_ids: [{x265_cf}]   # x265 (HD)",
-                "        assign_scores_to:",
-                f"          - trash_id: {profile}",
-                f"            score: {X265_SCORE}"])
-        else:
-            v[f"RECYCLARR_{kind}_X265"] = "    # x265: as TRaSH Guides score it (DOWNLOADS_PREFER_X265 off)"
+            formats += [f"      - trash_ids: [{x265_cf}]   # x265 (HD) (DOWNLOADS_PREFER_X265: the guide refuses x265 at "
+                        "1080p, often a re-encode)",
+                        "        assign_scores_to:",
+                        f"          - trash_id: {profile}",
+                        f"            score: {X265_SCORE}"]
+        v[f"RECYCLARR_{kind}_FORMATS"] = "\n".join(["    custom_formats:"] + formats) if formats else (
+            "    # formats: as TRaSH Guides score them (DOWNLOADS_ORIGINAL_LANGUAGE and DOWNLOADS_PREFER_X265 off)")
     return v
 
 
@@ -144,6 +195,7 @@ def outputs(env: dict[str, str]) -> dict[Path, bytes]:
             rendered(src, ROOT / dst_dir.format(slug=slug) / src.name)
     for src, dst in RENDER_FILES:
         rendered(ROOT / src, ROOT / dst)
+    out.update(blocked_formats(env))
     chosen = [c for c in env.get("COMPONENTS", "").split(",") if c]
     for comp_dir in sorted((ROOT / "caddy/components").iterdir()):
         if chosen and comp_dir.name not in chosen:

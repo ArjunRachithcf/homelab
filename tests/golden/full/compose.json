@@ -2492,6 +2492,24 @@
           "source": "$REPO/recyclarr/configs",
           "target": "/config/configs",
           "type": "bind"
+        },
+        {
+          "bind": {
+            "selinux": "Z"
+          },
+          "read_only": true,
+          "source": "$REPO/recyclarr/settings.yml",
+          "target": "/config/settings.yml",
+          "type": "bind"
+        },
+        {
+          "bind": {
+            "selinux": "Z"
+          },
+          "read_only": true,
+          "source": "$REPO/recyclarr/custom-formats",
+          "target": "/config/homelab-cf",
+          "type": "bind"
         }
       ]
     },

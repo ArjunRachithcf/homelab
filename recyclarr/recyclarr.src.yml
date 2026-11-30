@@ -4,7 +4,8 @@
 # follow the guide by trash_id. Upgrades within a profile stay on (a requested film may be replaced by a better copy);
 # propers and repacks don't trigger new downloads by themselves. ./homelab configure renders it into
 # recyclarr/configs/recyclarr.yml, mounted as a folder (configure replaces the file, a single-file mount would keep
-# the old one): the sizes from MOVIE_SIZE_MB_PER_MIN and EPISODE_SIZE_MB_PER_MIN, x265 from DOWNLOADS_PREFER_X265.
+# the old one): the sizes from MOVIE_SIZE_MB_PER_MIN and EPISODE_SIZE_MB_PER_MIN, the formats from
+# DOWNLOADS_ORIGINAL_LANGUAGE (only the original audio) and DOWNLOADS_PREFER_X265.
 radarr:
   radarr:
     base_url: http://radarr:7878
@@ -18,7 +19,7 @@ __RECYCLARR_MOVIE_SIZES__
       - trash_id: d1d67249d3890e49bc12e275d989a7e9   # HD Bluray + WEB (1080p)
         reset_unmatched_scores:
           enabled: true
-__RECYCLARR_MOVIE_X265__
+__RECYCLARR_MOVIE_FORMATS__
 
 sonarr:
   sonarr:
@@ -33,4 +34,4 @@ __RECYCLARR_EPISODE_SIZES__
       - trash_id: 72dae194fc92bf828f32cde7744e51a1   # WEB-1080p
         reset_unmatched_scores:
           enabled: true
-__RECYCLARR_EPISODE_X265__
+__RECYCLARR_EPISODE_FORMATS__

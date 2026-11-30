@@ -4,7 +4,8 @@
 # follow the guide by trash_id. Upgrades within a profile stay on (a requested film may be replaced by a better copy);
 # propers and repacks don't trigger new downloads by themselves. ./homelab configure renders it into
 # recyclarr/configs/recyclarr.yml, mounted as a folder (configure replaces the file, a single-file mount would keep
-# the old one): the sizes from MOVIE_SIZE_MB_PER_MIN and EPISODE_SIZE_MB_PER_MIN, x265 from DOWNLOADS_PREFER_X265.
+# the old one): the sizes from MOVIE_SIZE_MB_PER_MIN and EPISODE_SIZE_MB_PER_MIN, the formats from
+# DOWNLOADS_ORIGINAL_LANGUAGE (only the original audio) and DOWNLOADS_PREFER_X265.
 radarr:
   radarr:
     base_url: http://radarr:7878
@@ -18,7 +19,10 @@ radarr:
       - trash_id: d1d67249d3890e49bc12e275d989a7e9   # HD Bluray + WEB (1080p)
         reset_unmatched_scores:
           enabled: true
-    # x265: as TRaSH Guides score it (DOWNLOADS_PREFER_X265 off)
+    custom_formats:
+      - trash_ids: [d6e9318c875905d6cfb5bee961afcea9, 1d8b2f6c4e0a5f3b9c7d2e1f0a9b8c72]   # Language: Not Original, Not Only Original (DOWNLOADS_ORIGINAL_LANGUAGE)
+        assign_scores_to:
+          - trash_id: d1d67249d3890e49bc12e275d989a7e9   # the guide's score, -10000: below the profile's minimum
 
 sonarr:
   sonarr:
@@ -33,4 +37,7 @@ sonarr:
       - trash_id: 72dae194fc92bf828f32cde7744e51a1   # WEB-1080p
         reset_unmatched_scores:
           enabled: true
-    # x265: as TRaSH Guides score it (DOWNLOADS_PREFER_X265 off)
+    custom_formats:
+      - trash_ids: [ae575f95ab639ba5d15f663bf019e3e8, 0c7a1e5b3d9f4e2a8b6c1d0e9f8a7b61]   # Language: Not Original, Not Only Original (DOWNLOADS_ORIGINAL_LANGUAGE)
+        assign_scores_to:
+          - trash_id: 72dae194fc92bf828f32cde7744e51a1   # the guide's score, -10000: below the profile's minimum
