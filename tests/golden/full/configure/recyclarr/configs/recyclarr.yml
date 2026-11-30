@@ -20,7 +20,7 @@ radarr:
         reset_unmatched_scores:
           enabled: true
     custom_formats:
-      - trash_ids: [d6e9318c875905d6cfb5bee961afcea9, 1d8b2f6c4e0a5f3b9c7d2e1f0a9b8c72]   # Language: Not Original, Not Only Original (DOWNLOADS_ORIGINAL_LANGUAGE)
+      - trash_ids: [d6e9318c875905d6cfb5bee961afcea9, 1d8b2f6c4e0a5f3b9c7d2e1f0a9b8c72, 5b2f6d0a8c4e9d7f3a1b6c5d4e3f2a16]   # Language: Not Original, Not Only Original, Release Title: MULTi (DOWNLOADS_ORIGINAL_LANGUAGE)
         assign_scores_to:
           - trash_id: d1d67249d3890e49bc12e275d989a7e9   # the guide's score, -10000: below the profile's minimum
 
@@ -38,6 +38,6 @@ sonarr:
         reset_unmatched_scores:
           enabled: true
     custom_formats:
-      - trash_ids: [ae575f95ab639ba5d15f663bf019e3e8, 0c7a1e5b3d9f4e2a8b6c1d0e9f8a7b61]   # Language: Not Original, Not Only Original (DOWNLOADS_ORIGINAL_LANGUAGE)
+      - trash_ids: [ae575f95ab639ba5d15f663bf019e3e8, 0c7a1e5b3d9f4e2a8b6c1d0e9f8a7b61, 4a1e5c9f7b3d8c6e2f0a5b4c3d2e1f05]   # Language: Not Original, Not Only Original, Release Title: MULTi (DOWNLOADS_ORIGINAL_LANGUAGE)
         assign_scores_to:
           - trash_id: 72dae194fc92bf828f32cde7744e51a1   # the guide's score, -10000: below the profile's minimum
