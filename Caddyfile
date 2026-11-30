@@ -202,6 +202,13 @@ http:// {
 		# heartbeat.sh's file: index.html and apps.json read it from disk; admins-only detail stays there
 		@heartbeat path /status/heartbeat.json
 		respond @heartbeat 404
+		# The apps' up/down checks: the family's (and its admins and operators) only, not the extended family (Gifts
+		# alone: no list of the other apps, nor which are down)
+		@status_others {
+			path /status/*
+			not header_regexp X-Authentik-Groups "(^|\|)(family|kids|authentik Admins|operators)(\||$)"
+		}
+		respond @status_others 403
 		import status auth authentik-server:9000 /-/health/live/
 		import status ops ops:8080 /ops/data/console.json
 		# The chosen components' status checks (caddy/components/<id>/status.caddy, ./homelab configure)

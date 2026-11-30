@@ -1603,6 +1603,7 @@
       "cap_drop": [
         "ALL"
       ],
+      "cpus": 0.25,
       "environment": {
         "KEEPSAKE_DATA_DIR": "/data",
         "KEEPSAKE_EDGE_IDENTITY": "homerslab-v1",

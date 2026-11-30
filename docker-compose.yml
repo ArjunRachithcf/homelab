@@ -777,6 +777,8 @@ services:
     mem_limit: 256m
     memswap_limit: 256m
     pids_limit: 64
+    # The manifest's resources (memory 256Mi, cpu 0.25)
+    cpus: 0.25
     environment:
       KEEPSAKE_MODE: homerslab
       KEEPSAKE_ORIGIN: https://gifts.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}

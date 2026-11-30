@@ -14123,7 +14123,7 @@ gifts.example.com:8444 GET /api/guestx [X-Matrix-Probe: homerslab] [X-HomersLab-
 gifts.example.com:8444 GET /api/health [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 gifts.example.com:8444 GET /api/people [X-Matrix-Probe: homerslab] [Cookie: __Host-keepsake_session=x] user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 gifts.example.com:8444 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-gifts.example.com:8444 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=adkid → 200 - UPSTREAM keepsake:8080 GET /api/people xau=alex xag=kids|authentik Admins|family homerslab=name:Alex Example,person:uid-alex,role:admin xauid=uid-alex
+gifts.example.com:8444 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=adkid → 200 - UPSTREAM keepsake:8080 GET /api/people xau=aki xag=kids|authentik Admins|family homerslab=name:Aki Example,person:uid-aki,role:admin xauid=uid-aki
 gifts.example.com:8444 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=admin → 200 - UPSTREAM keepsake:8080 GET /api/people xau=alex xag=authentik Admins|family|paperless-users|budget homerslab=name:Alex Example,person:uid-alex,role:admin xauid=uid-alex
 gifts.example.com:8444 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=admins2 → 200 - UPSTREAM keepsake:8080 GET /api/people xau=ada xag=authentik Admins 2|family homerslab=name:Ada Example,person:uid-ada,role:adult xauid=uid-ada
 gifts.example.com:8444 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=anna → 200 - UPSTREAM keepsake:8080 GET /api/people xau=anna xag=family|paperless-users homerslab=name:Anna Example,person:uid-anna,role:adult xauid=uid-anna
@@ -14374,7 +14374,7 @@ gifts.example.com:9443 GET /api/guestx [X-Matrix-Probe: homerslab] [X-HomersLab-
 gifts.example.com:9443 GET /api/health [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 gifts.example.com:9443 GET /api/people [X-Matrix-Probe: homerslab] [Cookie: __Host-keepsake_session=x] user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 gifts.example.com:9443 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-gifts.example.com:9443 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=adkid → 200 - UPSTREAM keepsake:8080 GET /api/people xau=alex xag=kids|authentik Admins|family homerslab=name:Alex Example,person:uid-alex,role:admin xauid=uid-alex
+gifts.example.com:9443 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=adkid → 200 - UPSTREAM keepsake:8080 GET /api/people xau=aki xag=kids|authentik Admins|family homerslab=name:Aki Example,person:uid-aki,role:admin xauid=uid-aki
 gifts.example.com:9443 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=admin → 200 - UPSTREAM keepsake:8080 GET /api/people xau=alex xag=authentik Admins|family|paperless-users|budget homerslab=name:Alex Example,person:uid-alex,role:admin xauid=uid-alex
 gifts.example.com:9443 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=admins2 → 200 - UPSTREAM keepsake:8080 GET /api/people xau=ada xag=authentik Admins 2|family homerslab=name:Ada Example,person:uid-ada,role:adult xauid=uid-ada
 gifts.example.com:9443 GET /api/people [X-Matrix-Probe: homerslab] [X-HomersLab-Role: admin] [x-homerslab-person: forged-person] [X-HOMERSLAB-NAME: Forged] [X-Homerslab-Extra: 1] user=anna → 200 - UPSTREAM keepsake:8080 GET /api/people xau=anna xag=family|paperless-users homerslab=name:Anna Example,person:uid-anna,role:adult xauid=uid-anna
@@ -17247,6 +17247,7 @@ ha.example.org:9443 POST /ops/run/run-backup user=op → 302 https://ha.example.
 home.example.com:443 GET / user=- → 302 https://home.example.com:9443/ -
 home.example.com:443 GET / user=admin → 302 https://home.example.com:9443/ -
 home.example.com:443 GET / user=anna → 302 https://home.example.com:9443/ -
+home.example.com:443 GET / user=ext → 302 https://home.example.com:9443/ -
 home.example.com:443 GET / user=kim → 302 https://home.example.com:9443/ -
 home.example.com:443 GET / user=nog → 302 https://home.example.com:9443/ -
 home.example.com:443 GET / user=op → 302 https://home.example.com:9443/ -
@@ -17257,7 +17258,9 @@ home.example.com:443 GET /.well-known/openid-configuration user=kim → 302 http
 home.example.com:443 GET /.well-known/openid-configuration user=nog → 302 https://home.example.com:9443/.well-known/openid-configuration -
 home.example.com:443 GET /.well-known/openid-configuration user=op → 302 https://home.example.com:9443/.well-known/openid-configuration -
 home.example.com:443 GET /ABOUT user=- → 302 https://home.example.com:9443/ABOUT -
+home.example.com:443 GET /STATUS/gifts user=ext → 302 https://home.example.com:9443/STATUS/gifts -
 home.example.com:443 GET /about user=- → 302 https://home.example.com:9443/about -
+home.example.com:443 GET /about user=ext → 302 https://home.example.com:9443/about -
 home.example.com:443 GET /about%2f..%2fapps.json user=- → 302 https://home.example.com:9443/about%2f..%2fapps.json -
 home.example.com:443 GET /about.html user=- → 302 https://home.example.com:9443/about.html -
 home.example.com:443 GET /about.html/ user=- → 302 https://home.example.com:9443/about.html/ -
@@ -17281,6 +17284,7 @@ home.example.com:443 GET /apps.json user=- → 302 https://home.example.com:9443
 home.example.com:443 GET /apps.json user=- → 302 https://home.example.com:9443/apps.json -
 home.example.com:443 GET /apps.json user=admin → 302 https://home.example.com:9443/apps.json -
 home.example.com:443 GET /apps.json user=anna → 302 https://home.example.com:9443/apps.json -
+home.example.com:443 GET /apps.json user=ext → 302 https://home.example.com:9443/apps.json -
 home.example.com:443 GET /apps.json user=kim → 302 https://home.example.com:9443/apps.json -
 home.example.com:443 GET /apps.json user=nog → 302 https://home.example.com:9443/apps.json -
 home.example.com:443 GET /apps.json user=op → 302 https://home.example.com:9443/apps.json -
@@ -17293,6 +17297,7 @@ home.example.com:443 GET /brand/fonts/inter.woff2 user=op → 302 https://home.e
 home.example.com:443 GET /console/ user=- → 302 https://home.example.com:9443/console/ -
 home.example.com:443 GET /console/ user=admin → 302 https://home.example.com:9443/console/ -
 home.example.com:443 GET /console/ user=anna → 302 https://home.example.com:9443/console/ -
+home.example.com:443 GET /console/ user=ext → 302 https://home.example.com:9443/console/ -
 home.example.com:443 GET /console/ user=kim → 302 https://home.example.com:9443/console/ -
 home.example.com:443 GET /console/ user=nog → 302 https://home.example.com:9443/console/ -
 home.example.com:443 GET /console/ user=op → 302 https://home.example.com:9443/console/ -
@@ -17344,11 +17349,13 @@ home.example.com:443 GET /manifest.webmanifest user=op → 302 https://home.exam
 home.example.com:443 GET /ops/data/jobs.json user=- → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.com:443 GET /ops/data/jobs.json user=admin → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.com:443 GET /ops/data/jobs.json user=anna → 302 https://home.example.com:9443/ops/data/jobs.json -
+home.example.com:443 GET /ops/data/jobs.json user=ext → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.com:443 GET /ops/data/jobs.json user=kim → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.com:443 GET /ops/data/jobs.json user=nog → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.com:443 GET /ops/data/jobs.json user=op → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.com:443 GET /ops/keys [X-Matrix-Probe: mesh] [X-Homelab-Mesh: 1] user=sshadm → 302 https://home.example.com:9443/ops/keys -
 home.example.com:443 GET /ops/keys user=anna → 302 https://home.example.com:9443/ops/keys -
+home.example.com:443 GET /ops/keys user=ext → 302 https://home.example.com:9443/ops/keys -
 home.example.com:443 GET /ops/keys user=op → 302 https://home.example.com:9443/ops/keys -
 home.example.com:443 GET /ops/keys/ user=admin → 302 https://home.example.com:9443/ops/keys/ -
 home.example.com:443 GET /outpost.goauthentik.io/start user=- → 302 https://home.example.com:9443/outpost.goauthentik.io/start -
@@ -17384,15 +17391,25 @@ home.example.com:443 GET /s/abc user=anna → 302 https://home.example.com:9443/
 home.example.com:443 GET /s/abc user=kim → 302 https://home.example.com:9443/s/abc -
 home.example.com:443 GET /s/abc user=nog → 302 https://home.example.com:9443/s/abc -
 home.example.com:443 GET /s/abc user=op → 302 https://home.example.com:9443/s/abc -
+home.example.com:443 GET /status/auth user=anna → 302 https://home.example.com:9443/status/auth -
+home.example.com:443 GET /status/auth user=ext → 302 https://home.example.com:9443/status/auth -
+home.example.com:443 GET /status/auth user=kim → 302 https://home.example.com:9443/status/auth -
+home.example.com:443 GET /status/auth user=op → 302 https://home.example.com:9443/status/auth -
+home.example.com:443 GET /status/gifts user=anna → 302 https://home.example.com:9443/status/gifts -
+home.example.com:443 GET /status/gifts user=ext → 302 https://home.example.com:9443/status/gifts -
+home.example.com:443 GET /status/gifts user=kim → 302 https://home.example.com:9443/status/gifts -
+home.example.com:443 GET /status/gifts user=op → 302 https://home.example.com:9443/status/gifts -
 home.example.com:443 GET /status/heartbeat.json user=- → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.com:443 GET /status/heartbeat.json user=admin → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.com:443 GET /status/heartbeat.json user=anna → 302 https://home.example.com:9443/status/heartbeat.json -
+home.example.com:443 GET /status/heartbeat.json user=ext → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.com:443 GET /status/heartbeat.json user=kim → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.com:443 GET /status/heartbeat.json user=nog → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.com:443 GET /status/heartbeat.json user=op → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.com:443 GET /status/ops user=- → 302 https://home.example.com:9443/status/ops -
 home.example.com:443 GET /status/ops user=admin → 302 https://home.example.com:9443/status/ops -
 home.example.com:443 GET /status/ops user=anna → 302 https://home.example.com:9443/status/ops -
+home.example.com:443 GET /status/ops user=ext → 302 https://home.example.com:9443/status/ops -
 home.example.com:443 GET /status/ops user=kim → 302 https://home.example.com:9443/status/ops -
 home.example.com:443 GET /status/ops user=nog → 302 https://home.example.com:9443/status/ops -
 home.example.com:443 GET /status/ops user=op → 302 https://home.example.com:9443/status/ops -
@@ -17454,6 +17471,7 @@ home.example.com:443 POST /ops/keys/refresh user=sshadm → 302 https://home.exa
 home.example.com:443 POST /ops/run/backup user=- → 302 https://home.example.com:9443/ops/run/backup -
 home.example.com:443 POST /ops/run/backup user=admin → 302 https://home.example.com:9443/ops/run/backup -
 home.example.com:443 POST /ops/run/backup user=anna → 302 https://home.example.com:9443/ops/run/backup -
+home.example.com:443 POST /ops/run/backup user=ext → 302 https://home.example.com:9443/ops/run/backup -
 home.example.com:443 POST /ops/run/backup user=kim → 302 https://home.example.com:9443/ops/run/backup -
 home.example.com:443 POST /ops/run/backup user=nog → 302 https://home.example.com:9443/ops/run/backup -
 home.example.com:443 POST /ops/run/backup user=op → 302 https://home.example.com:9443/ops/run/backup -
@@ -17466,6 +17484,7 @@ home.example.com:443 POST /ops/run/clean-bins user=op → 302 https://home.examp
 home.example.com:443 POST /ops/run/restart-paperless user=- → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.com:443 POST /ops/run/restart-paperless user=admin → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.com:443 POST /ops/run/restart-paperless user=anna → 302 https://home.example.com:9443/ops/run/restart-paperless -
+home.example.com:443 POST /ops/run/restart-paperless user=ext → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.com:443 POST /ops/run/restart-paperless user=kim → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.com:443 POST /ops/run/restart-paperless user=nog → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.com:443 POST /ops/run/restart-paperless user=op → 302 https://home.example.com:9443/ops/run/restart-paperless -
@@ -17688,6 +17707,7 @@ home.example.com:80 POST /ops/run/run-backup user=op → 308 https://home.exampl
 home.example.com:8444 GET / user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET / user=admin → 200 - text/html sha=df191531238a
 home.example.com:8444 GET / user=anna → 200 - text/html sha=389d35c47a07
+home.example.com:8444 GET / user=ext → 200 - text/html sha=5dbcc180697c
 home.example.com:8444 GET / user=kim → 200 - text/html sha=540139c96bb9
 home.example.com:8444 GET / user=nog → 200 - text/html sha=3bcbb9f4f5fa
 home.example.com:8444 GET / user=op → 200 - text/html sha=ff502eb1c1ac
@@ -17698,7 +17718,9 @@ home.example.com:8444 GET /.well-known/openid-configuration user=kim → 404 - -
 home.example.com:8444 GET /.well-known/openid-configuration user=nog → 404 - -
 home.example.com:8444 GET /.well-known/openid-configuration user=op → 404 - -
 home.example.com:8444 GET /ABOUT user=- → 404 - -
+home.example.com:8444 GET /STATUS/gifts user=ext → 403 - -
 home.example.com:8444 GET /about user=- → 200 - text/html sha=27f6a5699184
+home.example.com:8444 GET /about user=ext → 200 - text/html sha=27f6a5699184
 home.example.com:8444 GET /about%2f..%2fapps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /about.html user=- → 200 - text/html sha=27f6a5699184
 home.example.com:8444 GET /about.html/ user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
@@ -17720,11 +17742,12 @@ home.example.com:8444 GET /api/token/create_owner/ user=nog → 404 - -
 home.example.com:8444 GET /api/token/create_owner/ user=op → 404 - -
 home.example.com:8444 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-home.example.com:8444 GET /apps.json user=admin → 200 - application/json sha=9ce17077c1bf
-home.example.com:8444 GET /apps.json user=anna → 200 - application/json sha=bf2864def136
-home.example.com:8444 GET /apps.json user=kim → 200 - application/json sha=f763c7ae653a
-home.example.com:8444 GET /apps.json user=nog → 200 - application/json sha=03b5cd631472
-home.example.com:8444 GET /apps.json user=op → 200 - application/json sha=5d808a56e375
+home.example.com:8444 GET /apps.json user=admin → 200 - application/json sha=194964dd532d
+home.example.com:8444 GET /apps.json user=anna → 200 - application/json sha=3755e7fac6e1
+home.example.com:8444 GET /apps.json user=ext → 200 - application/json sha=3f3243196514
+home.example.com:8444 GET /apps.json user=kim → 200 - application/json sha=9274abfab183
+home.example.com:8444 GET /apps.json user=nog → 200 - application/json sha=b4d730e63ece
+home.example.com:8444 GET /apps.json user=op → 200 - application/json sha=3f5e32af6dce
 home.example.com:8444 GET /brand/fonts/inter.woff2 user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /brand/fonts/inter.woff2 user=admin → 404 - -
 home.example.com:8444 GET /brand/fonts/inter.woff2 user=anna → 404 - -
@@ -17734,6 +17757,7 @@ home.example.com:8444 GET /brand/fonts/inter.woff2 user=op → 404 - -
 home.example.com:8444 GET /console/ user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /console/ user=admin → 200 - text/html sha=e30458442f0f
 home.example.com:8444 GET /console/ user=anna → 403 - -
+home.example.com:8444 GET /console/ user=ext → 403 - -
 home.example.com:8444 GET /console/ user=kim → 403 - -
 home.example.com:8444 GET /console/ user=nog → 403 - -
 home.example.com:8444 GET /console/ user=op → 200 - text/html sha=e30458442f0f
@@ -17785,12 +17809,14 @@ home.example.com:8444 GET /manifest.webmanifest user=op → 200 - ? sha=c73df391
 home.example.com:8444 GET /ops/data/jobs.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /ops/data/jobs.json user=admin → 200 - UPSTREAM ops:8080 GET /ops/data/jobs.json xau=alex xag=authentik Admins|family|paperless-users|budget
 home.example.com:8444 GET /ops/data/jobs.json user=anna → 403 - -
+home.example.com:8444 GET /ops/data/jobs.json user=ext → 403 - -
 home.example.com:8444 GET /ops/data/jobs.json user=kim → 403 - -
 home.example.com:8444 GET /ops/data/jobs.json user=nog → 403 - -
 home.example.com:8444 GET /ops/data/jobs.json user=op → 200 - UPSTREAM ops:8080 GET /ops/data/jobs.json xau=olga xag=family|operators
 home.example.com:8444 GET /ops/keys [X-Matrix-Probe: mesh] [X-Homelab-Mesh: 1] user=sshadm → 200 - UPSTREAM ops:8080 GET /ops/keys xau=sam xag=authentik Admins|ssh-admins|family x-homelab-mesh=-
 home.example.com:8444 GET /ops/keys [X-Matrix-Probe: mesh] [from 100.64.1.2] user=sshadm → 200 - UPSTREAM ops:8080 GET /ops/keys xau=sam xag=authentik Admins|ssh-admins|family x-homelab-mesh=1
 home.example.com:8444 GET /ops/keys user=anna → 403 - -
+home.example.com:8444 GET /ops/keys user=ext → 403 - -
 home.example.com:8444 GET /ops/keys user=op → 403 - -
 home.example.com:8444 GET /ops/keys/ user=admin → 403 - -
 home.example.com:8444 GET /outpost.goauthentik.io/start user=- → 200 - UPSTREAM authentik-server:9000 GET /outpost.goauthentik.io/start xau=- xag=-
@@ -17826,23 +17852,33 @@ home.example.com:8444 GET /s/abc user=anna → 404 - -
 home.example.com:8444 GET /s/abc user=kim → 404 - -
 home.example.com:8444 GET /s/abc user=nog → 404 - -
 home.example.com:8444 GET /s/abc user=op → 404 - -
+home.example.com:8444 GET /status/auth user=anna → 204 - -
+home.example.com:8444 GET /status/auth user=ext → 403 - -
+home.example.com:8444 GET /status/auth user=kim → 204 - -
+home.example.com:8444 GET /status/auth user=op → 204 - -
+home.example.com:8444 GET /status/gifts user=anna → 204 - -
+home.example.com:8444 GET /status/gifts user=ext → 403 - -
+home.example.com:8444 GET /status/gifts user=kim → 204 - -
+home.example.com:8444 GET /status/gifts user=op → 204 - -
 home.example.com:8444 GET /status/heartbeat.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /status/heartbeat.json user=admin → 404 - -
 home.example.com:8444 GET /status/heartbeat.json user=anna → 404 - -
+home.example.com:8444 GET /status/heartbeat.json user=ext → 404 - -
 home.example.com:8444 GET /status/heartbeat.json user=kim → 404 - -
 home.example.com:8444 GET /status/heartbeat.json user=nog → 404 - -
 home.example.com:8444 GET /status/heartbeat.json user=op → 404 - -
 home.example.com:8444 GET /status/ops user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /status/ops user=admin → 204 - -
 home.example.com:8444 GET /status/ops user=anna → 204 - -
+home.example.com:8444 GET /status/ops user=ext → 403 - -
 home.example.com:8444 GET /status/ops user=kim → 204 - -
-home.example.com:8444 GET /status/ops user=nog → 204 - -
+home.example.com:8444 GET /status/ops user=nog → 403 - -
 home.example.com:8444 GET /status/ops user=op → 204 - -
 home.example.com:8444 GET /status/paperless user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /status/paperless user=admin → 204 - -
 home.example.com:8444 GET /status/paperless user=anna → 204 - -
 home.example.com:8444 GET /status/paperless user=kim → 204 - -
-home.example.com:8444 GET /status/paperless user=nog → 204 - -
+home.example.com:8444 GET /status/paperless user=nog → 403 - -
 home.example.com:8444 GET /status/paperless user=op → 204 - -
 home.example.com:8444 GET /web/ user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /web/ user=admin → 404 - -
@@ -17896,6 +17932,7 @@ home.example.com:8444 POST /ops/keys/refresh user=sshadm → 200 - UPSTREAM ops:
 home.example.com:8444 POST /ops/run/backup user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 POST /ops/run/backup user=admin → 200 - UPSTREAM ops:8080 POST /ops/run/backup xau=alex xag=authentik Admins|family|paperless-users|budget
 home.example.com:8444 POST /ops/run/backup user=anna → 403 - text/plain sha=0ddc976b94f7
+home.example.com:8444 POST /ops/run/backup user=ext → 403 - text/plain sha=0ddc976b94f7
 home.example.com:8444 POST /ops/run/backup user=kim → 403 - text/plain sha=0ddc976b94f7
 home.example.com:8444 POST /ops/run/backup user=nog → 403 - text/plain sha=0ddc976b94f7
 home.example.com:8444 POST /ops/run/backup user=op → 403 - text/plain sha=0ddc976b94f7
@@ -17908,6 +17945,7 @@ home.example.com:8444 POST /ops/run/clean-bins user=op → 403 - text/plain sha=
 home.example.com:8444 POST /ops/run/restart-paperless user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 POST /ops/run/restart-paperless user=admin → 403 - text/plain sha=5a491bb4d93e
 home.example.com:8444 POST /ops/run/restart-paperless user=anna → 403 - text/plain sha=5a491bb4d93e
+home.example.com:8444 POST /ops/run/restart-paperless user=ext → 403 - text/plain sha=5a491bb4d93e
 home.example.com:8444 POST /ops/run/restart-paperless user=kim → 403 - text/plain sha=5a491bb4d93e
 home.example.com:8444 POST /ops/run/restart-paperless user=nog → 403 - text/plain sha=5a491bb4d93e
 home.example.com:8444 POST /ops/run/restart-paperless user=op → 403 - text/plain sha=5a491bb4d93e
@@ -17921,6 +17959,7 @@ home.example.com:8444-noproxy GET / user=- → ERR ConnectionResetError
 home.example.com:9443 GET / user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET / user=admin → 200 - text/html sha=df191531238a
 home.example.com:9443 GET / user=anna → 200 - text/html sha=389d35c47a07
+home.example.com:9443 GET / user=ext → 200 - text/html sha=5dbcc180697c
 home.example.com:9443 GET / user=kim → 200 - text/html sha=540139c96bb9
 home.example.com:9443 GET / user=nog → 200 - text/html sha=3bcbb9f4f5fa
 home.example.com:9443 GET / user=op → 200 - text/html sha=ff502eb1c1ac
@@ -17931,7 +17970,9 @@ home.example.com:9443 GET /.well-known/openid-configuration user=kim → 404 - -
 home.example.com:9443 GET /.well-known/openid-configuration user=nog → 404 - -
 home.example.com:9443 GET /.well-known/openid-configuration user=op → 404 - -
 home.example.com:9443 GET /ABOUT user=- → 404 - -
+home.example.com:9443 GET /STATUS/gifts user=ext → 403 - -
 home.example.com:9443 GET /about user=- → 200 - text/html sha=27f6a5699184
+home.example.com:9443 GET /about user=ext → 200 - text/html sha=27f6a5699184
 home.example.com:9443 GET /about%2f..%2fapps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /about.html user=- → 200 - text/html sha=27f6a5699184
 home.example.com:9443 GET /about.html/ user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
@@ -17953,11 +17994,12 @@ home.example.com:9443 GET /api/token/create_owner/ user=nog → 404 - -
 home.example.com:9443 GET /api/token/create_owner/ user=op → 404 - -
 home.example.com:9443 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-home.example.com:9443 GET /apps.json user=admin → 200 - application/json sha=9ce17077c1bf
-home.example.com:9443 GET /apps.json user=anna → 200 - application/json sha=bf2864def136
-home.example.com:9443 GET /apps.json user=kim → 200 - application/json sha=f763c7ae653a
-home.example.com:9443 GET /apps.json user=nog → 200 - application/json sha=03b5cd631472
-home.example.com:9443 GET /apps.json user=op → 200 - application/json sha=5d808a56e375
+home.example.com:9443 GET /apps.json user=admin → 200 - application/json sha=194964dd532d
+home.example.com:9443 GET /apps.json user=anna → 200 - application/json sha=3755e7fac6e1
+home.example.com:9443 GET /apps.json user=ext → 200 - application/json sha=3f3243196514
+home.example.com:9443 GET /apps.json user=kim → 200 - application/json sha=9274abfab183
+home.example.com:9443 GET /apps.json user=nog → 200 - application/json sha=b4d730e63ece
+home.example.com:9443 GET /apps.json user=op → 200 - application/json sha=3f5e32af6dce
 home.example.com:9443 GET /brand/fonts/inter.woff2 user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /brand/fonts/inter.woff2 user=admin → 404 - -
 home.example.com:9443 GET /brand/fonts/inter.woff2 user=anna → 404 - -
@@ -17967,6 +18009,7 @@ home.example.com:9443 GET /brand/fonts/inter.woff2 user=op → 404 - -
 home.example.com:9443 GET /console/ user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /console/ user=admin → 200 - text/html sha=e30458442f0f
 home.example.com:9443 GET /console/ user=anna → 403 - -
+home.example.com:9443 GET /console/ user=ext → 403 - -
 home.example.com:9443 GET /console/ user=kim → 403 - -
 home.example.com:9443 GET /console/ user=nog → 403 - -
 home.example.com:9443 GET /console/ user=op → 200 - text/html sha=e30458442f0f
@@ -18018,11 +18061,13 @@ home.example.com:9443 GET /manifest.webmanifest user=op → 200 - ? sha=c73df391
 home.example.com:9443 GET /ops/data/jobs.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /ops/data/jobs.json user=admin → 200 - UPSTREAM ops:8080 GET /ops/data/jobs.json xau=alex xag=authentik Admins|family|paperless-users|budget
 home.example.com:9443 GET /ops/data/jobs.json user=anna → 403 - -
+home.example.com:9443 GET /ops/data/jobs.json user=ext → 403 - -
 home.example.com:9443 GET /ops/data/jobs.json user=kim → 403 - -
 home.example.com:9443 GET /ops/data/jobs.json user=nog → 403 - -
 home.example.com:9443 GET /ops/data/jobs.json user=op → 200 - UPSTREAM ops:8080 GET /ops/data/jobs.json xau=olga xag=family|operators
 home.example.com:9443 GET /ops/keys [X-Matrix-Probe: mesh] [X-Homelab-Mesh: 1] user=sshadm → 200 - UPSTREAM ops:8080 GET /ops/keys xau=sam xag=authentik Admins|ssh-admins|family x-homelab-mesh=-
 home.example.com:9443 GET /ops/keys user=anna → 403 - -
+home.example.com:9443 GET /ops/keys user=ext → 403 - -
 home.example.com:9443 GET /ops/keys user=op → 403 - -
 home.example.com:9443 GET /ops/keys/ user=admin → 403 - -
 home.example.com:9443 GET /outpost.goauthentik.io/start user=- → 200 - UPSTREAM authentik-server:9000 GET /outpost.goauthentik.io/start xau=- xag=-
@@ -18058,23 +18103,33 @@ home.example.com:9443 GET /s/abc user=anna → 404 - -
 home.example.com:9443 GET /s/abc user=kim → 404 - -
 home.example.com:9443 GET /s/abc user=nog → 404 - -
 home.example.com:9443 GET /s/abc user=op → 404 - -
+home.example.com:9443 GET /status/auth user=anna → 204 - -
+home.example.com:9443 GET /status/auth user=ext → 403 - -
+home.example.com:9443 GET /status/auth user=kim → 204 - -
+home.example.com:9443 GET /status/auth user=op → 204 - -
+home.example.com:9443 GET /status/gifts user=anna → 204 - -
+home.example.com:9443 GET /status/gifts user=ext → 403 - -
+home.example.com:9443 GET /status/gifts user=kim → 204 - -
+home.example.com:9443 GET /status/gifts user=op → 204 - -
 home.example.com:9443 GET /status/heartbeat.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /status/heartbeat.json user=admin → 404 - -
 home.example.com:9443 GET /status/heartbeat.json user=anna → 404 - -
+home.example.com:9443 GET /status/heartbeat.json user=ext → 404 - -
 home.example.com:9443 GET /status/heartbeat.json user=kim → 404 - -
 home.example.com:9443 GET /status/heartbeat.json user=nog → 404 - -
 home.example.com:9443 GET /status/heartbeat.json user=op → 404 - -
 home.example.com:9443 GET /status/ops user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /status/ops user=admin → 204 - -
 home.example.com:9443 GET /status/ops user=anna → 204 - -
+home.example.com:9443 GET /status/ops user=ext → 403 - -
 home.example.com:9443 GET /status/ops user=kim → 204 - -
-home.example.com:9443 GET /status/ops user=nog → 204 - -
+home.example.com:9443 GET /status/ops user=nog → 403 - -
 home.example.com:9443 GET /status/ops user=op → 204 - -
 home.example.com:9443 GET /status/paperless user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /status/paperless user=admin → 204 - -
 home.example.com:9443 GET /status/paperless user=anna → 204 - -
 home.example.com:9443 GET /status/paperless user=kim → 204 - -
-home.example.com:9443 GET /status/paperless user=nog → 204 - -
+home.example.com:9443 GET /status/paperless user=nog → 403 - -
 home.example.com:9443 GET /status/paperless user=op → 204 - -
 home.example.com:9443 GET /web/ user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /web/ user=admin → 404 - -
@@ -18128,6 +18183,7 @@ home.example.com:9443 POST /ops/keys/refresh user=sshadm → 200 - UPSTREAM ops:
 home.example.com:9443 POST /ops/run/backup user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 POST /ops/run/backup user=admin → 200 - UPSTREAM ops:8080 POST /ops/run/backup xau=alex xag=authentik Admins|family|paperless-users|budget
 home.example.com:9443 POST /ops/run/backup user=anna → 403 - text/plain sha=0ddc976b94f7
+home.example.com:9443 POST /ops/run/backup user=ext → 403 - text/plain sha=0ddc976b94f7
 home.example.com:9443 POST /ops/run/backup user=kim → 403 - text/plain sha=0ddc976b94f7
 home.example.com:9443 POST /ops/run/backup user=nog → 403 - text/plain sha=0ddc976b94f7
 home.example.com:9443 POST /ops/run/backup user=op → 403 - text/plain sha=0ddc976b94f7
@@ -18140,6 +18196,7 @@ home.example.com:9443 POST /ops/run/clean-bins user=op → 403 - text/plain sha=
 home.example.com:9443 POST /ops/run/restart-paperless user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 POST /ops/run/restart-paperless user=admin → 403 - text/plain sha=5a491bb4d93e
 home.example.com:9443 POST /ops/run/restart-paperless user=anna → 403 - text/plain sha=5a491bb4d93e
+home.example.com:9443 POST /ops/run/restart-paperless user=ext → 403 - text/plain sha=5a491bb4d93e
 home.example.com:9443 POST /ops/run/restart-paperless user=kim → 403 - text/plain sha=5a491bb4d93e
 home.example.com:9443 POST /ops/run/restart-paperless user=nog → 403 - text/plain sha=5a491bb4d93e
 home.example.com:9443 POST /ops/run/restart-paperless user=op → 403 - text/plain sha=5a491bb4d93e
@@ -18152,6 +18209,7 @@ home.example.com:9443 POST /ops/run/run-backup user=op → 403 - text/plain sha=
 home.example.org:443 GET / user=- → 302 https://home.example.com:9443/ -
 home.example.org:443 GET / user=admin → 302 https://home.example.com:9443/ -
 home.example.org:443 GET / user=anna → 302 https://home.example.com:9443/ -
+home.example.org:443 GET / user=ext → 302 https://home.example.com:9443/ -
 home.example.org:443 GET / user=kim → 302 https://home.example.com:9443/ -
 home.example.org:443 GET / user=nog → 302 https://home.example.com:9443/ -
 home.example.org:443 GET / user=op → 302 https://home.example.com:9443/ -
@@ -18162,7 +18220,9 @@ home.example.org:443 GET /.well-known/openid-configuration user=kim → 302 http
 home.example.org:443 GET /.well-known/openid-configuration user=nog → 302 https://home.example.com:9443/.well-known/openid-configuration -
 home.example.org:443 GET /.well-known/openid-configuration user=op → 302 https://home.example.com:9443/.well-known/openid-configuration -
 home.example.org:443 GET /ABOUT user=- → 302 https://home.example.com:9443/ABOUT -
+home.example.org:443 GET /STATUS/gifts user=ext → 302 https://home.example.com:9443/STATUS/gifts -
 home.example.org:443 GET /about user=- → 302 https://home.example.com:9443/about -
+home.example.org:443 GET /about user=ext → 302 https://home.example.com:9443/about -
 home.example.org:443 GET /about%2f..%2fapps.json user=- → 302 https://home.example.com:9443/about%2f..%2fapps.json -
 home.example.org:443 GET /about.html user=- → 302 https://home.example.com:9443/about.html -
 home.example.org:443 GET /about.html/ user=- → 302 https://home.example.com:9443/about.html/ -
@@ -18186,6 +18246,7 @@ home.example.org:443 GET /apps.json user=- → 302 https://home.example.com:9443
 home.example.org:443 GET /apps.json user=- → 302 https://home.example.com:9443/apps.json -
 home.example.org:443 GET /apps.json user=admin → 302 https://home.example.com:9443/apps.json -
 home.example.org:443 GET /apps.json user=anna → 302 https://home.example.com:9443/apps.json -
+home.example.org:443 GET /apps.json user=ext → 302 https://home.example.com:9443/apps.json -
 home.example.org:443 GET /apps.json user=kim → 302 https://home.example.com:9443/apps.json -
 home.example.org:443 GET /apps.json user=nog → 302 https://home.example.com:9443/apps.json -
 home.example.org:443 GET /apps.json user=op → 302 https://home.example.com:9443/apps.json -
@@ -18198,6 +18259,7 @@ home.example.org:443 GET /brand/fonts/inter.woff2 user=op → 302 https://home.e
 home.example.org:443 GET /console/ user=- → 302 https://home.example.com:9443/console/ -
 home.example.org:443 GET /console/ user=admin → 302 https://home.example.com:9443/console/ -
 home.example.org:443 GET /console/ user=anna → 302 https://home.example.com:9443/console/ -
+home.example.org:443 GET /console/ user=ext → 302 https://home.example.com:9443/console/ -
 home.example.org:443 GET /console/ user=kim → 302 https://home.example.com:9443/console/ -
 home.example.org:443 GET /console/ user=nog → 302 https://home.example.com:9443/console/ -
 home.example.org:443 GET /console/ user=op → 302 https://home.example.com:9443/console/ -
@@ -18249,11 +18311,13 @@ home.example.org:443 GET /manifest.webmanifest user=op → 302 https://home.exam
 home.example.org:443 GET /ops/data/jobs.json user=- → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:443 GET /ops/data/jobs.json user=admin → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:443 GET /ops/data/jobs.json user=anna → 302 https://home.example.com:9443/ops/data/jobs.json -
+home.example.org:443 GET /ops/data/jobs.json user=ext → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:443 GET /ops/data/jobs.json user=kim → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:443 GET /ops/data/jobs.json user=nog → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:443 GET /ops/data/jobs.json user=op → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:443 GET /ops/keys [X-Matrix-Probe: mesh] [X-Homelab-Mesh: 1] user=sshadm → 302 https://home.example.com:9443/ops/keys -
 home.example.org:443 GET /ops/keys user=anna → 302 https://home.example.com:9443/ops/keys -
+home.example.org:443 GET /ops/keys user=ext → 302 https://home.example.com:9443/ops/keys -
 home.example.org:443 GET /ops/keys user=op → 302 https://home.example.com:9443/ops/keys -
 home.example.org:443 GET /ops/keys/ user=admin → 302 https://home.example.com:9443/ops/keys/ -
 home.example.org:443 GET /outpost.goauthentik.io/start user=- → 302 https://home.example.com:9443/outpost.goauthentik.io/start -
@@ -18289,15 +18353,25 @@ home.example.org:443 GET /s/abc user=anna → 302 https://home.example.com:9443/
 home.example.org:443 GET /s/abc user=kim → 302 https://home.example.com:9443/s/abc -
 home.example.org:443 GET /s/abc user=nog → 302 https://home.example.com:9443/s/abc -
 home.example.org:443 GET /s/abc user=op → 302 https://home.example.com:9443/s/abc -
+home.example.org:443 GET /status/auth user=anna → 302 https://home.example.com:9443/status/auth -
+home.example.org:443 GET /status/auth user=ext → 302 https://home.example.com:9443/status/auth -
+home.example.org:443 GET /status/auth user=kim → 302 https://home.example.com:9443/status/auth -
+home.example.org:443 GET /status/auth user=op → 302 https://home.example.com:9443/status/auth -
+home.example.org:443 GET /status/gifts user=anna → 302 https://home.example.com:9443/status/gifts -
+home.example.org:443 GET /status/gifts user=ext → 302 https://home.example.com:9443/status/gifts -
+home.example.org:443 GET /status/gifts user=kim → 302 https://home.example.com:9443/status/gifts -
+home.example.org:443 GET /status/gifts user=op → 302 https://home.example.com:9443/status/gifts -
 home.example.org:443 GET /status/heartbeat.json user=- → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:443 GET /status/heartbeat.json user=admin → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:443 GET /status/heartbeat.json user=anna → 302 https://home.example.com:9443/status/heartbeat.json -
+home.example.org:443 GET /status/heartbeat.json user=ext → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:443 GET /status/heartbeat.json user=kim → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:443 GET /status/heartbeat.json user=nog → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:443 GET /status/heartbeat.json user=op → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:443 GET /status/ops user=- → 302 https://home.example.com:9443/status/ops -
 home.example.org:443 GET /status/ops user=admin → 302 https://home.example.com:9443/status/ops -
 home.example.org:443 GET /status/ops user=anna → 302 https://home.example.com:9443/status/ops -
+home.example.org:443 GET /status/ops user=ext → 302 https://home.example.com:9443/status/ops -
 home.example.org:443 GET /status/ops user=kim → 302 https://home.example.com:9443/status/ops -
 home.example.org:443 GET /status/ops user=nog → 302 https://home.example.com:9443/status/ops -
 home.example.org:443 GET /status/ops user=op → 302 https://home.example.com:9443/status/ops -
@@ -18359,6 +18433,7 @@ home.example.org:443 POST /ops/keys/refresh user=sshadm → 302 https://home.exa
 home.example.org:443 POST /ops/run/backup user=- → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:443 POST /ops/run/backup user=admin → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:443 POST /ops/run/backup user=anna → 302 https://home.example.com:9443/ops/run/backup -
+home.example.org:443 POST /ops/run/backup user=ext → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:443 POST /ops/run/backup user=kim → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:443 POST /ops/run/backup user=nog → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:443 POST /ops/run/backup user=op → 302 https://home.example.com:9443/ops/run/backup -
@@ -18371,6 +18446,7 @@ home.example.org:443 POST /ops/run/clean-bins user=op → 302 https://home.examp
 home.example.org:443 POST /ops/run/restart-paperless user=- → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:443 POST /ops/run/restart-paperless user=admin → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:443 POST /ops/run/restart-paperless user=anna → 302 https://home.example.com:9443/ops/run/restart-paperless -
+home.example.org:443 POST /ops/run/restart-paperless user=ext → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:443 POST /ops/run/restart-paperless user=kim → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:443 POST /ops/run/restart-paperless user=nog → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:443 POST /ops/run/restart-paperless user=op → 302 https://home.example.com:9443/ops/run/restart-paperless -
@@ -18593,6 +18669,7 @@ home.example.org:80 POST /ops/run/run-backup user=op → 308 https://home.exampl
 home.example.org:8444 GET / user=- → 302 https://home.example.com:9443/ -
 home.example.org:8444 GET / user=admin → 302 https://home.example.com:9443/ -
 home.example.org:8444 GET / user=anna → 302 https://home.example.com:9443/ -
+home.example.org:8444 GET / user=ext → 302 https://home.example.com:9443/ -
 home.example.org:8444 GET / user=kim → 302 https://home.example.com:9443/ -
 home.example.org:8444 GET / user=nog → 302 https://home.example.com:9443/ -
 home.example.org:8444 GET / user=op → 302 https://home.example.com:9443/ -
@@ -18603,7 +18680,9 @@ home.example.org:8444 GET /.well-known/openid-configuration user=kim → 302 htt
 home.example.org:8444 GET /.well-known/openid-configuration user=nog → 302 https://home.example.com:9443/.well-known/openid-configuration -
 home.example.org:8444 GET /.well-known/openid-configuration user=op → 302 https://home.example.com:9443/.well-known/openid-configuration -
 home.example.org:8444 GET /ABOUT user=- → 302 https://home.example.com:9443/ABOUT -
+home.example.org:8444 GET /STATUS/gifts user=ext → 302 https://home.example.com:9443/STATUS/gifts -
 home.example.org:8444 GET /about user=- → 302 https://home.example.com:9443/about -
+home.example.org:8444 GET /about user=ext → 302 https://home.example.com:9443/about -
 home.example.org:8444 GET /about%2f..%2fapps.json user=- → 302 https://home.example.com:9443/about%2f..%2fapps.json -
 home.example.org:8444 GET /about.html user=- → 302 https://home.example.com:9443/about.html -
 home.example.org:8444 GET /about.html/ user=- → 302 https://home.example.com:9443/about.html/ -
@@ -18627,6 +18706,7 @@ home.example.org:8444 GET /apps.json user=- → 302 https://home.example.com:944
 home.example.org:8444 GET /apps.json user=- → 302 https://home.example.com:9443/apps.json -
 home.example.org:8444 GET /apps.json user=admin → 302 https://home.example.com:9443/apps.json -
 home.example.org:8444 GET /apps.json user=anna → 302 https://home.example.com:9443/apps.json -
+home.example.org:8444 GET /apps.json user=ext → 302 https://home.example.com:9443/apps.json -
 home.example.org:8444 GET /apps.json user=kim → 302 https://home.example.com:9443/apps.json -
 home.example.org:8444 GET /apps.json user=nog → 302 https://home.example.com:9443/apps.json -
 home.example.org:8444 GET /apps.json user=op → 302 https://home.example.com:9443/apps.json -
@@ -18639,6 +18719,7 @@ home.example.org:8444 GET /brand/fonts/inter.woff2 user=op → 302 https://home.
 home.example.org:8444 GET /console/ user=- → 302 https://home.example.com:9443/console/ -
 home.example.org:8444 GET /console/ user=admin → 302 https://home.example.com:9443/console/ -
 home.example.org:8444 GET /console/ user=anna → 302 https://home.example.com:9443/console/ -
+home.example.org:8444 GET /console/ user=ext → 302 https://home.example.com:9443/console/ -
 home.example.org:8444 GET /console/ user=kim → 302 https://home.example.com:9443/console/ -
 home.example.org:8444 GET /console/ user=nog → 302 https://home.example.com:9443/console/ -
 home.example.org:8444 GET /console/ user=op → 302 https://home.example.com:9443/console/ -
@@ -18690,12 +18771,14 @@ home.example.org:8444 GET /manifest.webmanifest user=op → 302 https://home.exa
 home.example.org:8444 GET /ops/data/jobs.json user=- → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:8444 GET /ops/data/jobs.json user=admin → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:8444 GET /ops/data/jobs.json user=anna → 302 https://home.example.com:9443/ops/data/jobs.json -
+home.example.org:8444 GET /ops/data/jobs.json user=ext → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:8444 GET /ops/data/jobs.json user=kim → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:8444 GET /ops/data/jobs.json user=nog → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:8444 GET /ops/data/jobs.json user=op → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:8444 GET /ops/keys [X-Matrix-Probe: mesh] [X-Homelab-Mesh: 1] user=sshadm → 302 https://home.example.com:9443/ops/keys -
 home.example.org:8444 GET /ops/keys [X-Matrix-Probe: mesh] [from 100.64.1.2] user=sshadm → 302 https://home.example.com:9443/ops/keys -
 home.example.org:8444 GET /ops/keys user=anna → 302 https://home.example.com:9443/ops/keys -
+home.example.org:8444 GET /ops/keys user=ext → 302 https://home.example.com:9443/ops/keys -
 home.example.org:8444 GET /ops/keys user=op → 302 https://home.example.com:9443/ops/keys -
 home.example.org:8444 GET /ops/keys/ user=admin → 302 https://home.example.com:9443/ops/keys/ -
 home.example.org:8444 GET /outpost.goauthentik.io/start user=- → 302 https://home.example.com:9443/outpost.goauthentik.io/start -
@@ -18731,15 +18814,25 @@ home.example.org:8444 GET /s/abc user=anna → 302 https://home.example.com:9443
 home.example.org:8444 GET /s/abc user=kim → 302 https://home.example.com:9443/s/abc -
 home.example.org:8444 GET /s/abc user=nog → 302 https://home.example.com:9443/s/abc -
 home.example.org:8444 GET /s/abc user=op → 302 https://home.example.com:9443/s/abc -
+home.example.org:8444 GET /status/auth user=anna → 302 https://home.example.com:9443/status/auth -
+home.example.org:8444 GET /status/auth user=ext → 302 https://home.example.com:9443/status/auth -
+home.example.org:8444 GET /status/auth user=kim → 302 https://home.example.com:9443/status/auth -
+home.example.org:8444 GET /status/auth user=op → 302 https://home.example.com:9443/status/auth -
+home.example.org:8444 GET /status/gifts user=anna → 302 https://home.example.com:9443/status/gifts -
+home.example.org:8444 GET /status/gifts user=ext → 302 https://home.example.com:9443/status/gifts -
+home.example.org:8444 GET /status/gifts user=kim → 302 https://home.example.com:9443/status/gifts -
+home.example.org:8444 GET /status/gifts user=op → 302 https://home.example.com:9443/status/gifts -
 home.example.org:8444 GET /status/heartbeat.json user=- → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:8444 GET /status/heartbeat.json user=admin → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:8444 GET /status/heartbeat.json user=anna → 302 https://home.example.com:9443/status/heartbeat.json -
+home.example.org:8444 GET /status/heartbeat.json user=ext → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:8444 GET /status/heartbeat.json user=kim → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:8444 GET /status/heartbeat.json user=nog → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:8444 GET /status/heartbeat.json user=op → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:8444 GET /status/ops user=- → 302 https://home.example.com:9443/status/ops -
 home.example.org:8444 GET /status/ops user=admin → 302 https://home.example.com:9443/status/ops -
 home.example.org:8444 GET /status/ops user=anna → 302 https://home.example.com:9443/status/ops -
+home.example.org:8444 GET /status/ops user=ext → 302 https://home.example.com:9443/status/ops -
 home.example.org:8444 GET /status/ops user=kim → 302 https://home.example.com:9443/status/ops -
 home.example.org:8444 GET /status/ops user=nog → 302 https://home.example.com:9443/status/ops -
 home.example.org:8444 GET /status/ops user=op → 302 https://home.example.com:9443/status/ops -
@@ -18801,6 +18894,7 @@ home.example.org:8444 POST /ops/keys/refresh user=sshadm → 302 https://home.ex
 home.example.org:8444 POST /ops/run/backup user=- → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:8444 POST /ops/run/backup user=admin → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:8444 POST /ops/run/backup user=anna → 302 https://home.example.com:9443/ops/run/backup -
+home.example.org:8444 POST /ops/run/backup user=ext → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:8444 POST /ops/run/backup user=kim → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:8444 POST /ops/run/backup user=nog → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:8444 POST /ops/run/backup user=op → 302 https://home.example.com:9443/ops/run/backup -
@@ -18813,6 +18907,7 @@ home.example.org:8444 POST /ops/run/clean-bins user=op → 302 https://home.exam
 home.example.org:8444 POST /ops/run/restart-paperless user=- → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:8444 POST /ops/run/restart-paperless user=admin → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:8444 POST /ops/run/restart-paperless user=anna → 302 https://home.example.com:9443/ops/run/restart-paperless -
+home.example.org:8444 POST /ops/run/restart-paperless user=ext → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:8444 POST /ops/run/restart-paperless user=kim → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:8444 POST /ops/run/restart-paperless user=nog → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:8444 POST /ops/run/restart-paperless user=op → 302 https://home.example.com:9443/ops/run/restart-paperless -
@@ -18825,6 +18920,7 @@ home.example.org:8444 POST /ops/run/run-backup user=op → 302 https://home.exam
 home.example.org:9443 GET / user=- → 302 https://home.example.com:9443/ -
 home.example.org:9443 GET / user=admin → 302 https://home.example.com:9443/ -
 home.example.org:9443 GET / user=anna → 302 https://home.example.com:9443/ -
+home.example.org:9443 GET / user=ext → 302 https://home.example.com:9443/ -
 home.example.org:9443 GET / user=kim → 302 https://home.example.com:9443/ -
 home.example.org:9443 GET / user=nog → 302 https://home.example.com:9443/ -
 home.example.org:9443 GET / user=op → 302 https://home.example.com:9443/ -
@@ -18835,7 +18931,9 @@ home.example.org:9443 GET /.well-known/openid-configuration user=kim → 302 htt
 home.example.org:9443 GET /.well-known/openid-configuration user=nog → 302 https://home.example.com:9443/.well-known/openid-configuration -
 home.example.org:9443 GET /.well-known/openid-configuration user=op → 302 https://home.example.com:9443/.well-known/openid-configuration -
 home.example.org:9443 GET /ABOUT user=- → 302 https://home.example.com:9443/ABOUT -
+home.example.org:9443 GET /STATUS/gifts user=ext → 302 https://home.example.com:9443/STATUS/gifts -
 home.example.org:9443 GET /about user=- → 302 https://home.example.com:9443/about -
+home.example.org:9443 GET /about user=ext → 302 https://home.example.com:9443/about -
 home.example.org:9443 GET /about%2f..%2fapps.json user=- → 302 https://home.example.com:9443/about%2f..%2fapps.json -
 home.example.org:9443 GET /about.html user=- → 302 https://home.example.com:9443/about.html -
 home.example.org:9443 GET /about.html/ user=- → 302 https://home.example.com:9443/about.html/ -
@@ -18859,6 +18957,7 @@ home.example.org:9443 GET /apps.json user=- → 302 https://home.example.com:944
 home.example.org:9443 GET /apps.json user=- → 302 https://home.example.com:9443/apps.json -
 home.example.org:9443 GET /apps.json user=admin → 302 https://home.example.com:9443/apps.json -
 home.example.org:9443 GET /apps.json user=anna → 302 https://home.example.com:9443/apps.json -
+home.example.org:9443 GET /apps.json user=ext → 302 https://home.example.com:9443/apps.json -
 home.example.org:9443 GET /apps.json user=kim → 302 https://home.example.com:9443/apps.json -
 home.example.org:9443 GET /apps.json user=nog → 302 https://home.example.com:9443/apps.json -
 home.example.org:9443 GET /apps.json user=op → 302 https://home.example.com:9443/apps.json -
@@ -18871,6 +18970,7 @@ home.example.org:9443 GET /brand/fonts/inter.woff2 user=op → 302 https://home.
 home.example.org:9443 GET /console/ user=- → 302 https://home.example.com:9443/console/ -
 home.example.org:9443 GET /console/ user=admin → 302 https://home.example.com:9443/console/ -
 home.example.org:9443 GET /console/ user=anna → 302 https://home.example.com:9443/console/ -
+home.example.org:9443 GET /console/ user=ext → 302 https://home.example.com:9443/console/ -
 home.example.org:9443 GET /console/ user=kim → 302 https://home.example.com:9443/console/ -
 home.example.org:9443 GET /console/ user=nog → 302 https://home.example.com:9443/console/ -
 home.example.org:9443 GET /console/ user=op → 302 https://home.example.com:9443/console/ -
@@ -18922,11 +19022,13 @@ home.example.org:9443 GET /manifest.webmanifest user=op → 302 https://home.exa
 home.example.org:9443 GET /ops/data/jobs.json user=- → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:9443 GET /ops/data/jobs.json user=admin → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:9443 GET /ops/data/jobs.json user=anna → 302 https://home.example.com:9443/ops/data/jobs.json -
+home.example.org:9443 GET /ops/data/jobs.json user=ext → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:9443 GET /ops/data/jobs.json user=kim → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:9443 GET /ops/data/jobs.json user=nog → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:9443 GET /ops/data/jobs.json user=op → 302 https://home.example.com:9443/ops/data/jobs.json -
 home.example.org:9443 GET /ops/keys [X-Matrix-Probe: mesh] [X-Homelab-Mesh: 1] user=sshadm → 302 https://home.example.com:9443/ops/keys -
 home.example.org:9443 GET /ops/keys user=anna → 302 https://home.example.com:9443/ops/keys -
+home.example.org:9443 GET /ops/keys user=ext → 302 https://home.example.com:9443/ops/keys -
 home.example.org:9443 GET /ops/keys user=op → 302 https://home.example.com:9443/ops/keys -
 home.example.org:9443 GET /ops/keys/ user=admin → 302 https://home.example.com:9443/ops/keys/ -
 home.example.org:9443 GET /outpost.goauthentik.io/start user=- → 302 https://home.example.com:9443/outpost.goauthentik.io/start -
@@ -18962,15 +19064,25 @@ home.example.org:9443 GET /s/abc user=anna → 302 https://home.example.com:9443
 home.example.org:9443 GET /s/abc user=kim → 302 https://home.example.com:9443/s/abc -
 home.example.org:9443 GET /s/abc user=nog → 302 https://home.example.com:9443/s/abc -
 home.example.org:9443 GET /s/abc user=op → 302 https://home.example.com:9443/s/abc -
+home.example.org:9443 GET /status/auth user=anna → 302 https://home.example.com:9443/status/auth -
+home.example.org:9443 GET /status/auth user=ext → 302 https://home.example.com:9443/status/auth -
+home.example.org:9443 GET /status/auth user=kim → 302 https://home.example.com:9443/status/auth -
+home.example.org:9443 GET /status/auth user=op → 302 https://home.example.com:9443/status/auth -
+home.example.org:9443 GET /status/gifts user=anna → 302 https://home.example.com:9443/status/gifts -
+home.example.org:9443 GET /status/gifts user=ext → 302 https://home.example.com:9443/status/gifts -
+home.example.org:9443 GET /status/gifts user=kim → 302 https://home.example.com:9443/status/gifts -
+home.example.org:9443 GET /status/gifts user=op → 302 https://home.example.com:9443/status/gifts -
 home.example.org:9443 GET /status/heartbeat.json user=- → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:9443 GET /status/heartbeat.json user=admin → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:9443 GET /status/heartbeat.json user=anna → 302 https://home.example.com:9443/status/heartbeat.json -
+home.example.org:9443 GET /status/heartbeat.json user=ext → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:9443 GET /status/heartbeat.json user=kim → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:9443 GET /status/heartbeat.json user=nog → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:9443 GET /status/heartbeat.json user=op → 302 https://home.example.com:9443/status/heartbeat.json -
 home.example.org:9443 GET /status/ops user=- → 302 https://home.example.com:9443/status/ops -
 home.example.org:9443 GET /status/ops user=admin → 302 https://home.example.com:9443/status/ops -
 home.example.org:9443 GET /status/ops user=anna → 302 https://home.example.com:9443/status/ops -
+home.example.org:9443 GET /status/ops user=ext → 302 https://home.example.com:9443/status/ops -
 home.example.org:9443 GET /status/ops user=kim → 302 https://home.example.com:9443/status/ops -
 home.example.org:9443 GET /status/ops user=nog → 302 https://home.example.com:9443/status/ops -
 home.example.org:9443 GET /status/ops user=op → 302 https://home.example.com:9443/status/ops -
@@ -19032,6 +19144,7 @@ home.example.org:9443 POST /ops/keys/refresh user=sshadm → 302 https://home.ex
 home.example.org:9443 POST /ops/run/backup user=- → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:9443 POST /ops/run/backup user=admin → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:9443 POST /ops/run/backup user=anna → 302 https://home.example.com:9443/ops/run/backup -
+home.example.org:9443 POST /ops/run/backup user=ext → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:9443 POST /ops/run/backup user=kim → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:9443 POST /ops/run/backup user=nog → 302 https://home.example.com:9443/ops/run/backup -
 home.example.org:9443 POST /ops/run/backup user=op → 302 https://home.example.com:9443/ops/run/backup -
@@ -19044,6 +19157,7 @@ home.example.org:9443 POST /ops/run/clean-bins user=op → 302 https://home.exam
 home.example.org:9443 POST /ops/run/restart-paperless user=- → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:9443 POST /ops/run/restart-paperless user=admin → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:9443 POST /ops/run/restart-paperless user=anna → 302 https://home.example.com:9443/ops/run/restart-paperless -
+home.example.org:9443 POST /ops/run/restart-paperless user=ext → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:9443 POST /ops/run/restart-paperless user=kim → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:9443 POST /ops/run/restart-paperless user=nog → 302 https://home.example.com:9443/ops/run/restart-paperless -
 home.example.org:9443 POST /ops/run/restart-paperless user=op → 302 https://home.example.com:9443/ops/run/restart-paperless -

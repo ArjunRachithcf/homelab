@@ -16,12 +16,12 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
     `authentik Admins`, `kid` for `kids`, else `adult`; whole group names only).
 - **The first admin** is whoever Authentik calls admin: no setup link in HomersLab mode.
 - **The runtime**, as the manifest asks: your user, read-only root, `/tmp` on tmpfs, no capabilities, no new
-  privileges, 64 processes, 256 MB. No published port. Web Push on, "Add from a link" off (no shop listed).
+  privileges, 64 processes, 256 MB, a quarter of a CPU. No published port. Web Push on, "Add from a link" off (no shop listed).
 
 ## Building: `build.sh`
 
-`KEEPSAKE_REF` in `.env` is a full commit SHA. `./keepsake/build.sh` fetches exactly that commit into
-`~/src/keepsake`, checks the manifest's `guest_paths` against Caddy's list (if Keepsake changed them, it stops: change
+`KEEPSAKE_REF` in `.env` is a full commit SHA. `./keepsake/build.sh` fetches exactly that commit into a temporary
+folder of its own (removed afterwards), checks the manifest's `guest_paths` against Caddy's list (if Keepsake changed them, it stops: change
 `sites.caddy` first) and builds Keepsake's own Dockerfile as `homelab-keepsake:<KEEPSAKE_REF>`. Upgrading:
 a new `KEEPSAKE_REF`, `./keepsake/build.sh`, `docker compose up -d keepsake`.
 

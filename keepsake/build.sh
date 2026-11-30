@@ -6,7 +6,8 @@
 #   ./keepsake/build.sh            build homelab-keepsake:<KEEPSAKE_REF> (skips if it exists)
 #   ./keepsake/build.sh --force    build again
 #
-# 1. That one commit (a full SHA, nothing that moves: no branch, no tag), into ~/src/keepsake, checked to be it.
+# 1. That one commit (a full SHA, nothing that moves: no branch, no tag), fetched into a temporary folder this script
+#    makes (and removes after): never a folder of yours. Checked to be it.
 # 2. Tripwire: the manifest's guest_paths (contracts/homerslab-app.yaml) must be the very list Caddy lets past Authentik
 #    (caddy/components/gifts/sites.caddy); if Keepsake changed them, it stops before building: fix Caddy first.
 # 3. Keepsake's own Dockerfile (pinned Node image by digest, non-root, no writable root).
@@ -16,7 +17,6 @@ REF=""; [[ -f .env ]] && REF=$(sed -n "s/^KEEPSAKE_REF=//p" .env | tail -n1 | tr
 REF=${REF:-c246977580c08f9b96991d5eb09f19bd1ec92b7a}
 [[ $REF =~ ^[0-9a-f]{40}$ ]] || { echo "✗ KEEPSAKE_REF must be a full commit SHA (40 hex digits), not '$REF'" >&2; exit 1; }
 IMAGE=homelab-keepsake:$REF
-SRC=${KEEPSAKE_SRC:-$HOME/src/keepsake}
 REPO=${KEEPSAKE_REPO:-https://github.com/ArjunRachithcf/keepsake.git}
 
 if [[ ${1:-} != --force ]] && docker image inspect "$IMAGE" >/dev/null 2>&1; then
@@ -24,14 +24,11 @@ if [[ ${1:-} != --force ]] && docker image inspect "$IMAGE" >/dev/null 2>&1; the
 fi
 
 echo "Keepsake ${REF:0:7} source…"
-if [[ "$(git -C "$SRC" rev-parse HEAD 2>/dev/null)" != "$REF" ]]; then
-  rm -rf "$SRC"; mkdir -p "$SRC"
-  git -C "$SRC" init -q
-  git -C "$SRC" fetch -q --depth 1 "$REPO" "$REF"
-  git -C "$SRC" -c advice.detachedHead=false checkout -q FETCH_HEAD
-fi
-git -C "$SRC" reset -q --hard "$REF"
-git -C "$SRC" clean -qfdx
+SRC=$(mktemp -d "${TMPDIR:-/tmp}/keepsake-build.XXXXXX")
+trap 'rm -rf "$SRC"' EXIT
+git -C "$SRC" init -q
+git -C "$SRC" fetch -q --depth 1 "$REPO" "$REF"
+git -C "$SRC" -c advice.detachedHead=false checkout -q FETCH_HEAD
 [[ "$(git -C "$SRC" rev-parse HEAD)" == "$REF" ]] || { echo "✗ $SRC is not at $REF" >&2; exit 1; }
 
 # The manifest's guest_paths, one a line, against the Caddy matcher's list

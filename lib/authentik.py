@@ -292,7 +292,10 @@ def everything() -> None:
         pw = re.sub(r"[/+=]", "", base64.b64encode(secrets.token_bytes(36)).decode())
         env_set("SSH_LDAP_BIND_PASSWORD", pw)
         print("✓ generated SSH_LDAP_BIND_PASSWORD in .env")
-    say("rename_admin", name=admin())
+    # Authentik's name for you is ADMIN_LOGIN (family.yaml names that user exactly); ADMIN_USER, the Linux one, may
+    # differ in case only (SSSD matches case-insensitively). Renaming to ADMIN_USER made family.yaml create a second
+    # user beside it (alex and Alex), and a later lookup by either name found two.
+    say("rename_admin", name=env().get("ADMIN_LOGIN") or admin())
     make_cert()
     hardening()
     apply_blueprint("authentik/ssh-ldap.yaml")

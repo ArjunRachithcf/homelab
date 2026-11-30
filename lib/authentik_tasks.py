@@ -16,8 +16,9 @@ def out(*parts):
 def user(name):
     # Your Authentik user may differ in case from the Linux user (e.g. JaneSmith vs janesmith);
     # SSSD matches case-insensitively (case_sensitive = false in ssh/sssd.conf).
+    # The exact name first, should two differ in case only
     from authentik.core.models import User
-    return User.objects.filter(username__iexact=name).first()
+    return User.objects.filter(username=name).first() or User.objects.filter(username__iexact=name).order_by("pk").first()
 
 
 def rename_admin(name):
@@ -249,8 +250,11 @@ def on_outpost(providers):
 
 def join_groups(name, groups):
     # Added to the group's members (a blueprint would replace the list)
-    from authentik.core.models import Group, User
-    u = User.objects.get(username__iexact=name)
+    from authentik.core.models import Group
+    u = user(name)
+    if not u:
+        out("✗ no user", name)
+        return
     for g in groups:
         Group.objects.get(name=g).users.add(u)
         out("✓", u.username, "in", g)

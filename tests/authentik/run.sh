@@ -17,11 +17,16 @@
 #     taking X-Forwarded-For from Caddy only.
 # And the extended family (tests/authentik/gifts_check.py): waiting for approval opens neither Gifts nor Home, approved
 # or invited opens Gifts and no other app, Google never matches an existing account by address, the invitation flow
-# asks no password and is single use, setup-ssh.sh invite/pending/approve.
+# asks no password, refuses an address already here and is single use, setup-ssh.sh invite/pending/approve; every
+# component's blueprints applied and the extended family in none of their apps; and Google end to end against a stub
+# (stubs.py): sign-up waits (mail and ntfy to stubs, the waiting page), approval gives a session, family who kept
+# extended-family, an unverified address and a taken one are refused.
 # Needs docker, openssl, ssh-keygen and the internet (the images). CI: .github/workflows/authentik.yml.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/../.."
 src=$PWD
+# shellcheck source=../../lib/portable.sh
+source lib/portable.sh   # a python3 3.11+ (tomllib) first on PATH, whatever python3 an activated env brings
 PY_IMAGE=docker.io/library/python:3.13.9-alpine3.22
 work=$(mktemp -d)
 
@@ -40,15 +45,21 @@ chmod +x "$work/bin/docker"
 # This tree (with what isn't committed yet) in a folder of its own: lib/authentik.py writes .env and ssh/ldap-ssh.pem
 mkdir "$work/repo"
 git ls-files -co --exclude-standard -z | tar --null -T - -cf - | tar -xf - -C "$work/repo"
-cp tests/authentik/client.py "$work/client.py"
+cp tests/authentik/client.py tests/authentik/stubs.py "$work/"
 cat > "$work/override.yml" <<'EOF'
 services:
   authentik-server:
-    environment:
+    environment: &test-env
       AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS: 10.231.1.11/32
+      # Mail and ntfy to the test's stubs (gifts_check.py reads what they got)
+      AUTHENTIK_EMAIL__HOST: stubs
+      AUTHENTIK_EMAIL__PORT: "2525"
+      AUTHENTIK_EMAIL__USE_TLS: "false"
+      AUTHENTIK_EMAIL__USE_SSL: "false"
+      AUTHENTIK_EMAIL__FROM: test@example.org
+      HOMELAB_SIGNUPS_NTFY_TOKEN: tk_stubtokenforthetestonly
   authentik-worker:
-    environment:
-      AUTHENTIK_LISTEN__TRUSTED_PROXY_CIDRS: 10.231.1.11/32
+    environment: *test-env
   authentik-ldap-ssh:
     networks: !override
       internal:
@@ -59,6 +70,12 @@ services:
     command: ["sleep", "infinity"]
     volumes: ["../client.py:/client.py:ro,z"]
     networks: {internal: {ipv4_address: 10.231.1.11}}
+  # Google, ntfy and SMTP for the extended family's path (tests/authentik/stubs.py)
+  stubs:
+    image: docker.io/library/python:3.13.9-alpine3.22
+    command: ["python3", "-u", "/stubs.py"]
+    volumes: ["../stubs.py:/stubs.py:ro,z"]
+    networks: {internal: {ipv4_address: 10.231.1.13, aliases: [ntfy]}}
   # any other container
   neighbour:
     image: docker.io/library/python:3.13.9-alpine3.22
@@ -107,7 +124,7 @@ chmod 600 .env
 verified=1
 
 echo "· Authentik (first start: a few minutes)"
-docker compose up -d authentik-db authentik-server authentik-worker proxy neighbour >/dev/null 2>&1
+docker compose up -d authentik-db authentik-server authentik-worker proxy neighbour stubs >/dev/null 2>&1
 ready() { docker compose exec -T proxy python3 -c "import urllib.request as u; u.urlopen('http://authentik-server:9000/-/health/ready/', timeout=5)" >/dev/null 2>&1; }
 for _ in $(seq 1 120); do ready && break; sleep 5; done
 ready || { docker compose logs --tail 40 authentik-server authentik-worker >&2; echo "✗ Authentik never got ready" >&2; exit 1; }

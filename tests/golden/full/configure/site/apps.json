@@ -108,7 +108,7 @@
 {{- if and (not $kids) (not $extended) }}
   {{- $apps = append $apps (dict "id" "account" "name" "My account" "desc" "Password and authenticator" "url" (printf "https://auth.%s/if/user/" $u) "icon" "/mark.png" "status" "auth" "group" "account") -}}
 {{- end }}
-{{- if and (not $kids) (not $extended) }}
+{{- if not $kids }}
   {{- /* Authentik's passkey setup flow. On a signed-in computer the browser can save it to a phone (QR code) or a security key: that's how a new phone gets a passkey. */ -}}
   {{- $apps = append $apps (dict "id" "passkey" "name" "Add a passkey" "desc" "For this device or a new phone" "url" (printf "https://auth.%s/if/flow/default-authenticator-webauthn-setup/" $u) "icon" "/mark.png" "status" "auth" "group" "account") -}}
 {{- end }}
@@ -160,4 +160,4 @@
   {{- $health = dict "known" true "time" $hb.time "ok" $hb.ok "outside" $hb.outside -}}
   {{- if $admin }}{{ $_ := set $health "problems" $hb.problems }}{{ $_ := set $health "backup_time" $hb.backup_time }}{{ $_ := set $health "disks" $hb.disks }}{{ end -}}
 {{- end }}
-{{- dict "user" (dict "name" $name "username" $username "admin" $admin "operator" $operator) "layout" $layout "apps" $apps "health" $health "domain" $domain | toJson }}
+{{- dict "user" (dict "name" $name "username" $username "admin" $admin "operator" $operator "extended" $extended) "layout" $layout "apps" $apps "health" $health "domain" $domain | toJson }}

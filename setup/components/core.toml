@@ -60,7 +60,7 @@ url = "https://auth.%s/if/flow/default-authenticator-webauthn-setup/"
 icon = "/mark.png"
 status = "auth"
 group = "account"
-audience = "signed-in"
+audience = "adults-and-extended"
 comment = "Authentik's passkey setup flow. On a signed-in computer the browser can save it to a phone (QR code) or a security key: that's how a new phone gets a passkey."
 
 [[tiles]]

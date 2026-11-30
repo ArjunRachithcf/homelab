@@ -40,4 +40,4 @@ __APP_TILES__
   {{- $health = dict "known" true "time" $hb.time "ok" $hb.ok "outside" $hb.outside -}}
   {{- if $admin }}{{ $_ := set $health "problems" $hb.problems }}{{ $_ := set $health "backup_time" $hb.backup_time }}{{ $_ := set $health "disks" $hb.disks }}{{ end -}}
 {{- end }}
-{{- dict "user" (dict "name" $name "username" $username "admin" $admin "operator" $operator) "layout" $layout "apps" $apps "health" $health "domain" $domain | toJson }}
+{{- dict "user" (dict "name" $name "username" $username "admin" $admin "operator" $operator "extended" $extended) "layout" $layout "apps" $apps "health" $health "domain" $domain | toJson }}

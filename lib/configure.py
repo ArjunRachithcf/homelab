@@ -82,6 +82,8 @@ AUDIENCE = {
     "paperless": "and (or $family $kids) $paperless (not $kids)",
     "budget": "and (or $family $kids) (not $kids) $budget",
     "signed-in": "and (not $kids) (not $extended)",
+    # "Add a passkey": the extended family too (their one way to a passkey on a new device)
+    "adults-and-extended": "not $kids",
     "admin": "and $admin (not $kids)",
     "operators": "and $operator (not $kids)",
 }

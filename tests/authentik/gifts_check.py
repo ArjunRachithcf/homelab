@@ -5,6 +5,7 @@ client). Each case one line, ✓ or ✗; exits 1 when any failed.
   python3 gifts_check.py WORK
 """
 import json
+import re
 import subprocess
 import sys
 from pathlib import Path
@@ -65,25 +66,45 @@ people = json.loads(%r)
 out = {n: {s: may(s, user("gc-" + n, g)) for s in ("gifts", "home")} for n, g in people.items()}
 others = [a.slug for a in Application.objects.exclude(slug__in=["gifts", "home"])
           if may(a.slug, User.objects.get(username="gc-approved"))] if "approved" in people else None
-print("OUT:" + json.dumps({"access": out, "others_for_approved": others}))
+print("OUT:" + json.dumps({"access": out, "others_for_approved": others, "apps": Application.objects.count()}))
 """
 PEOPLE = {"pending": ["extended-family-pending"], "approved": ["extended-family"], "family": ["family"],
-          "kid": ["family", "kids"], "nobody": [], "both": ["extended-family", "extended-family-pending"]}
+          "kid": ["family", "kids"], "nobody": [], "both": ["extended-family", "extended-family-pending"],
+          "famext": ["family", "extended-family"], "admin": ["authentik Admins"], "op": ["operators"]}
 
 
 def access(people):
     return ak(ACCESS % json.dumps(people))
 
 
+def every_component():
+    """Every component chosen, their blueprints applied (setup-ssh.sh hardening): "no other app" covers them all"""
+    sys.path.insert(0, str(REPO / "lib/setup"))
+    names = sorted(p.stem for p in (REPO / "setup/components").glob("*.toml"))
+    env = (REPO / ".env").read_text()
+    env = re.sub(r"(?m)^COMPONENTS=.*$", "COMPONENTS=" + ",".join(names), env)
+    (REPO / ".env").write_text(env)
+    r = subprocess.run(["python3", "lib/authentik.py", "hardening"], cwd=REPO, text=True, capture_output=True,
+                       timeout=3600)
+    applied = r.stdout.count("✓ applied authentik/")
+    check(f"every component's blueprints applied ({applied})", r.returncode == 0 and applied >= 30,
+          (r.stdout + r.stderr)[-800:])
+
+
 def main():
+    every_component()
     r = access(PEOPLE)
     a = (r or {}).get("access", {})
     check("waiting for approval (extended-family-pending): no Gifts", a.get("pending", {}).get("gifts") is False, r)
     check("waiting for approval: no Home either", a.get("pending", {}).get("home") is False, r)
     check("approved (extended-family): Gifts and Home", a.get("approved") == {"gifts": True, "home": True}, r)
-    check("approved: no other app", (r or {}).get("others_for_approved") == [], r)
+    check(f"approved: no other app (all {(r or {}).get('apps', '?')} applications of every component)",
+          (r or {}).get("others_for_approved") == [], r)
     check("family and kids: Gifts", a.get("family", {}).get("gifts") and a.get("kid", {}).get("gifts"), r)
-    check("in no group: no Gifts", a.get("nobody", {}).get("gifts") is False, r)
+    check("in no group: neither Gifts nor Home", a.get("nobody") == {"gifts": False, "home": False}, r)
+    check("in extended-family and still waiting: no Gifts (waiting wins)", a.get("both", {}).get("gifts") is False, r)
+    check("Home: authentik Admins and operators by their own groups", a.get("admin", {}).get("home")
+          and a.get("op", {}).get("home"), r)
 
     # Google: a new address enrols (into the waiting group), an address someone here has is refused, never linked
     r = ak("""
@@ -135,13 +156,15 @@ def passes(policy, username):
     req = PolicyRequest(User.objects.get(username=username))
     req.context["pending_user"] = req.user
     return ExpressionPolicy.objects.get(name=policy).passes(req).passing
-print("OUT:" + json.dumps({u: [passes("pending-user-waits-for-approval", u), passes("pending-user-is-not-extended-family", u)]
-                           for u in ("gc-pending", "gc-approved", "gc-family", "gc-both")}))
+print("OUT:" + json.dumps({u: [passes("pending-user-waits-for-approval", u), passes("pending-user-is-not-only-extended-family", u)]
+                           for u in ("gc-pending", "gc-approved", "gc-family", "gc-both", "gc-famext", "gc-admin")}))
 """)
     check("Google sign-in: waiting → the waiting page", (r or {}).get("gc-pending") == [True, True], r)
     check("Google sign-in: approved → a session", (r or {}).get("gc-approved") == [False, False], r)
     check("Google sign-in: family who linked Google → refused", (r or {}).get("gc-family") == [False, True], r)
     check("Google sign-in: in both groups still waits", (r or {}).get("gc-both") == [True, True], r)
+    check("Google sign-in: family who kept extended-family → refused", (r or {}).get("gc-famext") == [False, True], r)
+    check("Google sign-in: an admin → refused", (r or {}).get("gc-admin") == [False, True], r)
 
     # Invitations: setup-ssh.sh invite, then the flow as a browser does it, up to the passkey
     cli = subprocess.run(["python3", "lib/authentik.py", "invite", "Aunt Mary", "3"], cwd=REPO, text=True,
@@ -193,6 +216,21 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-in
 """)
     check("invitation flow without an invitation: refused", r.get("component") != "ak-stage-prompt", r)
 
+    # An invitation with an address (or username) someone here has, in another case: refused before the account
+    cli = subprocess.run(["python3", "lib/authentik.py", "invite", "Someone Else", "1"], cwd=REPO, text=True,
+                         capture_output=True, timeout=300)
+    link = next((x for x in cli.stdout.splitlines() if "itoken=" in x), "")
+    token2 = link.rsplit("itoken=", 1)[-1].strip()
+    taken = run.replace('"name": "Aunt Mary", "username": "gc-mary",\n                                  "email": "mary@example.net"',
+                        '"name": "Dup", "username": "gc-dup", "email": "TAKEN@example.net"')
+    assert taken != run
+    r = flow(taken % (token2, token2))
+    check("invitation with an address someone here has (other case): refused",
+          (r.get("after") or {}).get("component") == "ak-stage-access-denied"
+          and "already has an account" in ((r.get("after") or {}).get("error_message") or ""), r)
+    r2 = ak('import json\nfrom authentik.core.models import User\nprint("OUT:" + json.dumps(User.objects.filter(username="gc-dup").exists()))')
+    check("... and no account made", r2 is False, r2)
+
     # approve / pending
     cli = subprocess.run(["python3", "lib/authentik.py", "pending"], cwd=REPO, text=True, capture_output=True, timeout=300)
     check("setup-ssh.sh pending lists who waits", "gc-pending" in cli.stdout and "gc-approved" not in cli.stdout,
@@ -203,8 +241,147 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-in
     check("setup-ssh.sh approve: Gifts opens for them", cli.returncode == 0
           and ((r or {}).get("access", {}).get("pending") or {}).get("gifts") is True, cli.stdout + str(r))
 
+    google_end_to_end()
     print(f"{passed} passed, {failed} failed")
     sys.exit(1 if failed else 0)
+
+
+# Signing in with Google as a browser does: Authentik's own redirect, the stub Google (tests/authentik/stubs.py) sends
+# the browser back with a code, Authentik fetches the token and the person from it, then its flow runs to the end
+GOOGLE = """
+import json, sys, urllib.parse, urllib.request
+sys.path.insert(0, "/")
+from client import Session, comp, summary
+person = json.loads(%r)
+urllib.request.urlopen("http://stubs:8000/set?" + urllib.parse.urlencode(person), timeout=10)
+s = Session()
+r = s.op.open(urllib.request.Request("http://authentik-server:9000/source/oauth/login/google/",
+                                     headers={"Accept": "text/html"}), timeout=120)
+r.read()
+u = urllib.parse.urlparse(r.geturl())
+steps, end = [], None
+if u.path.startswith("/if/flow/"):
+    slug = u.path.split("/")[3]
+    path = "/api/v3/flows/executor/%%s/?query=%%s" %% (slug, urllib.parse.quote(u.query, safe=""))
+    ch = s.req("GET", path)[1]
+    for _ in range(8):
+        steps.append(summary(ch))
+        c = comp(ch)
+        if c in ("xak-flow-redirect", "ak-stage-access-denied") or c is None:
+            break
+        ch = s.post(path, {"component": c})[1]
+    end = steps[-1] if steps else None
+me = s.req("GET", "/api/v3/core/users/me/")
+print(json.dumps({"landed": u.path, "steps": steps, "end": end, "signed_in": me[0] == 200,
+                  "as": (me[1] or {}).get("user", {}).get("username") if me[0] == 200 else None}))
+"""
+
+
+def google(**person):
+    return flow(GOOGLE % json.dumps({"verified": "1", **person}))
+
+
+def stubbed(kind):
+    r = compose("exec", "-T", "stubs", "sh", "-c", f"cat /tmp/stubs/{kind}.jsonl 2>/dev/null || true", timeout=60)
+    return [json.loads(x) for x in r.stdout.splitlines() if x.strip()]
+
+
+def google_end_to_end():
+    """The pending path end to end (the source's type swapped for the stub, below): sign-up (the account, the mail, the ntfy message, the waiting page), waiting,
+    approval, a session; and the refusals: someone also in family, an unverified address, a taken one"""
+    import time
+    admins = ak("""
+import json
+from authentik.core.models import User
+from authentik.sources.oauth.models import OAuthSource
+src = OAuthSource.objects.get(slug="google")
+# Google's own type ignores URL overrides (it would send the browser to accounts.google.com): the generic OpenID
+# Connect type with the stub's URLs stands in for it. The source's mapping, matching mode and flows are the blueprint's.
+src.provider_type = "openidconnect"
+src.authorization_url = "http://stubs:8000/authorize"
+src.access_token_url = "http://stubs:8000/token"
+src.profile_url = "http://stubs:8000/userinfo"
+src.oidc_well_known_url = ""
+src.oidc_jwks_url = ""
+src.save()
+for u in User.objects.filter(is_active=True, groups__name="authentik Admins"):
+    u.email = u.email or "admin@example.org"
+    u.save()
+print("OUT:" + json.dumps(sorted({u.email for u in User.objects.filter(is_active=True, groups__name="authentik Admins")})))
+""")
+    mails0, ntfy0 = len(stubbed("mail")), len(stubbed("ntfy"))
+    me = {"id": "g-erna", "email": "erna@example.net", "name": "Erna Example"}
+    r = google(**me)
+    end = r.get("end") or {}
+    check("Google, new: ends on the waiting page, no session",
+          end.get("component") == "xak-flow-redirect" and end.get("to") == "/if/flow/extended-family-waiting/"
+          and not r.get("signed_in"), r)
+    u = ak("""
+import json
+from authentik.core.models import User
+from authentik.sources.oauth.models import UserOAuthSourceConnection
+u = User.objects.filter(username="erna@example.net").first()
+print("OUT:" + json.dumps({"groups": sorted(g.name for g in u.ak_groups.all()) if u else None,
+    "password": bool(u and u.has_usable_password()), "email": u.email if u else None,
+    "linked": UserOAuthSourceConnection.objects.filter(source__slug="google", identifier="g-erna", user=u).exists()}))
+""")
+    check("Google, new: the account only in extended-family-pending, no password, linked to that Google id",
+          (u or {}).get("groups") == ["extended-family-pending"] and (u or {}).get("password") is False
+          and (u or {}).get("linked") is True, u)
+    mail = []
+    for _ in range(30):
+        mail = [m for m in stubbed("mail")[mails0:] if "Waiting for approval" in m.get("subject", "")]
+        if mail:
+            break
+        time.sleep(2)
+    to = {x.strip("<>") for m in mail for x in m["to"]}
+    check("Google, new: every admin gets a mail", bool(mail) and bool(admins) and set(admins) <= to,
+          stubbed("mail")[mails0:])
+    note = [n for n in stubbed("ntfy")[ntfy0:] if n["path"] == "/signups"]
+    check("Google, new: an ntfy message on topic signups, with a bearer token",
+          bool(note) and note[0]["auth"] == "Bearer" and note[0]["token_len"] > 10
+          and "approve erna@example.net" in note[0]["body"], stubbed("ntfy")[ntfy0:])
+    r = flow("""
+import json
+from client import Session, summary
+s = Session()
+s.req("GET", "/if/flow/extended-family-waiting/", raw=True)
+print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-waiting/?query=")[1])))
+""")
+    check("the waiting page says so", r.get("component") == "ak-stage-access-denied"
+          and "Waiting for approval" in (r.get("error_message") or ""), r)
+    r = google(**me)
+    check("Google, still waiting: the waiting message again, no session",
+          (r.get("end") or {}).get("component") == "ak-stage-access-denied"
+          and "Waiting for approval" in ((r.get("end") or {}).get("error_message") or "") and not r.get("signed_in"), r)
+    cli = subprocess.run(["python3", "lib/authentik.py", "approve", "erna@example.net"], cwd=REPO, text=True,
+                         capture_output=True, timeout=300)
+    r = google(**me)
+    check("Google, approved: a session as them", cli.returncode == 0 and r.get("signed_in")
+          and r.get("as") == "erna@example.net", (cli.stdout, r))
+    ak("""
+import json
+from authentik.core.models import Group, User
+Group.objects.get(name="family").users.add(User.objects.get(username="erna@example.net"))
+print("OUT:" + json.dumps(True))
+""")
+    r = google(**me)
+    check("Google, then also in family: refused, no session (their own sign-in and MFA instead)",
+          (r.get("end") or {}).get("component") == "ak-stage-access-denied" and not r.get("signed_in"), r)
+    users0 = ak('from authentik.core.models import User\nimport json\nprint("OUT:" + json.dumps(User.objects.count()))')
+    r = google(id="g-unverified", email="unverified@example.net", name="U", verified="0")
+    # the mapping hands Authentik no email, so its matcher may refuse at the callback before our deny stage runs:
+    # either way no session (and, below, no account)
+    check("Google, an address Google hasn't verified: refused", not r.get("signed_in") and (
+          ((r.get("end") or {}).get("component") == "ak-stage-access-denied"
+           and "hasn't confirmed" in ((r.get("end") or {}).get("error_message") or ""))
+          or r.get("landed") == "/source/oauth/callback/google/"), r)
+    r = google(id="g-taken-caps", email="TAKEN@example.net", name="T")
+    check("Google, an address someone here has (other case): refused",
+          (r.get("end") or {}).get("component") == "ak-stage-access-denied"
+          and "already has an account" in ((r.get("end") or {}).get("error_message") or ""), r)
+    users1 = ak('from authentik.core.models import User\nimport json\nprint("OUT:" + json.dumps(User.objects.count()))')
+    check("... and neither made an account", users0 == users1, (users0, users1))
 
 
 if __name__ == "__main__":

@@ -52,22 +52,33 @@ class ExtendedFamily(unittest.TestCase):
             groups = {g for g, neg in binds if not neg}
             ext = {g for g in groups if "extended-family" in g}
             if slug == "gifts":
-                self.assertEqual(ext, {"!KeyOf extended-family"}, "Gifts lets in extended-family")
-                self.assertTrue(any("name, family]" in g for g in groups) and any("name, kids]" in g for g in groups))
+                # mode all: in family, kids or extended-family (its policy), and not waiting (pending wins)
+                self.assertEqual(sorted(binds), [("!KeyOf extended-family-pending", True), ("policy", False)])
+            elif slug == "home":
+                # an allow-list (an account in no group gets nothing), never a negated binding
+                self.assertEqual({g.split("[name, ")[-1].rstrip("]") for g in groups},
+                                 {"family", "!KeyOf kids-group", "authentik Admins", "operators",
+                                  "!KeyOf extended-family"})
+                self.assertFalse([b for b in binds if b[1]], "home: a negated binding (mode any lets everyone in)")
             else:
                 self.assertFalse(ext, f"{f} {slug}: extended-family is for Gifts only")
-            if slug == "home":
-                # bound to nobody (any signed-in person), but never someone waiting for approval
-                self.assertIn(("!KeyOf extended-family-pending", True), binds)
-                self.assertFalse(groups, "home: no positive binding (everyone signed in)")
-            else:
                 self.assertTrue(groups or any(g == "policy" for g, n in binds),
                                 f"{f} {slug}: no binding, so anyone signed in (the extended family too) gets in")
-        # nobody binds the waiting group, except as Home's refusal
         for f in (ROOT / "authentik").glob("*.yaml"):
+            # nobody binds the waiting group except as a refusal, and no other blueprint's policy names the groups
             for e in entries(f):
                 if model(e) == "authentik_policies.policybinding" and "extended-family-pending" in (field(e, "group") or ""):
                     self.assertTrue("negate: true" in e, f"{f.name}: extended-family-pending lets someone in")
+            if f.name not in ("gifts.yaml", "gifts-google.yaml", "hardening.yaml"):
+                self.assertNotIn("extended-family", f.read_text(), f.name)
+        gifts = {field(e, "id"): e for e in entries(ROOT / "authentik/gifts.yaml") if field(e, "id")}
+        self.assertIn("policy_engine_mode: all", gifts["gifts-app"])
+        self.assertIn('("family", "kids", "extended-family")', gifts["gifts-member"])
+        # Google's session: exactly {extended-family}
+        self.assertIn('!= {"extended-family"}', gifts["is-not-extended"])
+        # hardening only skips their phone prompt
+        hard = (ROOT / "authentik/hardening.yaml").read_text()
+        self.assertEqual(hard.count("extended-family"), 1)
 
     def test_home_page_shows_them_only_gifts(self):
         # Evaluates each audience (Go template's and/or/not over the variables) for someone in extended-family only
@@ -105,7 +116,7 @@ class ExtendedFamily(unittest.TestCase):
         names = ["family", "kids", "paperless", "budget", "admin", "operator", "extended"]
         ext = dict.fromkeys(names, False) | {"extended": True}
         seen = {a for a, e in configure.AUDIENCE.items() if ev(e, ext)}
-        self.assertEqual(seen, {"everyone-with-gifts"})
+        self.assertEqual(seen, {"everyone-with-gifts", "adults-and-extended"})
         fam = dict.fromkeys(names, False) | {"family": True}
         self.assertTrue(ev(configure.AUDIENCE["everyone-with-gifts"], fam))
         # and only Gifts' tile has that audience
@@ -114,6 +125,9 @@ class ExtendedFamily(unittest.TestCase):
         with_it = [(c, t["id"]) for c, d in engine.components().items() for t in d.get("tiles", [])
                    if t["audience"] == "everyone-with-gifts"]
         self.assertEqual(with_it, [("gifts", "gifts")])
+        passkey = [(c, t["id"]) for c, d in engine.components().items() for t in d.get("tiles", [])
+                   if t["audience"] == "adults-and-extended"]
+        self.assertEqual(passkey, [("core", "passkey")])
         src = (ROOT / "site-src/apps.json").read_text()
         self.assertIn('$extended := and (has "extended-family" $groups) (not $family) (not $kids)', src)
 
@@ -137,8 +151,8 @@ class ExtendedFamily(unittest.TestCase):
         stages = lambda flow: [field(e, "stage") for e in es  # noqa: E731
                                if model(e) == "authentik_flows.flowstagebinding" and field(e, "target") == f"!KeyOf {flow}"]
         invite = stages("invite-flow")
-        self.assertEqual(invite, ["!KeyOf invite-invitation", "!KeyOf invite-prompt", "!KeyOf invite-write",
-                                  "!KeyOf invite-passkey", "!KeyOf invite-login"])
+        self.assertEqual(invite, ["!KeyOf invite-invitation", "!KeyOf invite-prompt", "!KeyOf address-taken-deny",
+                                  "!KeyOf invite-write", "!KeyOf invite-passkey", "!KeyOf invite-login"])
         self.assertIn("continue_flow_without_invitation: false", by_id["invite-invitation"])
         self.assertIn("create_users_group: !KeyOf extended-family\n", by_id["invite-write"])
         self.assertEqual(model(by_id["invite-passkey"]), "authentik_stages_authenticator_webauthn.authenticatorwebauthnstage")
@@ -147,7 +161,8 @@ class ExtendedFamily(unittest.TestCase):
         self.assertNotIn("password", " ".join(e for e in es if model(e) == "authentik_stages_prompt.prompt"))
         # Google: the account only in the waiting group, and no session in its enrolment
         enrol = stages("source-enrol-flow")
-        self.assertEqual(enrol, ["!KeyOf address-taken-deny", "!KeyOf source-write", "!KeyOf source-told"])
+        self.assertEqual(enrol, ["!KeyOf unverified-deny", "!KeyOf address-taken-deny", "!KeyOf source-write",
+                                 "!KeyOf source-told"])
         self.assertIn("create_users_group: !KeyOf extended-family-pending\n", by_id["source-write"])
         self.assertFalse(any("login" in s for s in enrol))
         self.assertIn("email__iexact", by_id["address-taken"])
@@ -177,7 +192,7 @@ class KeepsakeKeys(unittest.TestCase):
         self.assertIn("KEEPSAKE_SEALING_KEY_FILE: /keys/sealing.key", svc)
         self.assertNotRegex(svc, r"KEEPSAKE_(SEALING|VAPID)_KEY:")   # a value would show in docker inspect
         self.assertNotIn("ports:", svc)
-        for want in ("read_only: true", "cap_drop: [ALL]", "pids_limit: 64", "mem_limit: 256m", "tmpfs: [/tmp]",
+        for want in ("read_only: true", "cap_drop: [ALL]", "pids_limit: 64", "mem_limit: 256m", "cpus: 0.25", "tmpfs: [/tmp]",
                      "KEEPSAKE_TRUSTED_PROXY: 172.21.1.11", "KEEPSAKE_EDGE_IDENTITY: homerslab-v1", "<<: *hardening"):
             self.assertIn(want, svc)
         self.assertIn("/keepsake/keys/", (ROOT / ".gitignore").read_text().splitlines())

@@ -12,19 +12,29 @@ served, e.g. the rendered home page). Same output = same behaviour, whatever the
 """
 from __future__ import annotations
 
+import os
+import sys
+
+# Python 3.11+ (tomllib, through lib/configure.py): an older python3 first on PATH re-runs this with the system's
+if sys.version_info < (3, 11) and not os.environ.get("MATRIX_REEXEC"):
+    os.environ["MATRIX_REEXEC"] = "1"
+    for _py in ("/usr/bin/python3", "/usr/local/bin/python3", "/opt/homebrew/bin/python3"):
+        if os.path.exists(_py) and os.path.realpath(_py) != os.path.realpath(sys.executable):
+            os.execv(_py, [_py, *sys.argv])
+if sys.version_info < (3, 11):
+    sys.exit("matrix.py: needs python3 3.11 or later (tomllib); put one first on PATH")
+
 import argparse
 import concurrent.futures
 import hashlib
 import http.client
 import http.server
 import json
-import os
 import re
 import shutil
 import socket
 import ssl
 import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -70,7 +80,7 @@ USERS = {
 ROW_USERS = {"sshadm": ("sam", "authentik Admins|ssh-admins|family", "Sam Example"),
              # Gifts' role from the groups: whole names only
              "kidsf": ("kai", "family|kids-friends", "Kai Example"), "ext": ("erna", "extended-family", "Erna Example"),
-             "adkid": ("alex", "kids|authentik Admins|family", "Alex Example"), "admins2": ("ada", "authentik Admins 2|family", "Ada Example")}
+             "adkid": ("aki", "kids|authentik Admins|family", "Aki Example"), "admins2": ("ada", "authentik Admins 2|family", "Ada Example")}
 # Requests that sign in with something other than the cookie: (host, method, path, headers), on every TLS listener
 CREDENTIALS = [
     ("paperless", "GET", "/api/documents/", {"Authorization": "Basic YWRtaW46eA=="}),
@@ -144,6 +154,14 @@ SIGNED_IN = [
     *[("gifts", "GET", "/api/people", {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB}, u)
       for u in ("anna", "kim", "admin", "nog", "kidsf", "ext", "adkid", "admins2")],
     ("gifts", "GET", "/guest", {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB}, "anna"),
+    # The extended family on home.*: the page and its app list (Gifts' tile only), never the other apps' up/down
+    # checks, the heartbeat, the console or the admins' sheets
+    *[("home", m, path, {}, "ext") for m, path in (
+        ("GET", "/"), ("GET", "/apps.json"), ("GET", "/status/gifts"), ("GET", "/status/auth"), ("GET", "/status/ops"),
+        ("GET", "/STATUS/gifts"), ("GET", "/status/heartbeat.json"), ("GET", "/ops/data/jobs.json"), ("GET", "/ops/keys"),
+        ("GET", "/console/"), ("POST", "/ops/run/backup"), ("POST", "/ops/run/restart-paperless"), ("GET", "/about"))],
+    # and the family's own status checks still answer
+    *[("home", "GET", path, {}, u) for u in ("anna", "kim", "op") for path in ("/status/gifts", "/status/auth")],
     # Bazarr: its Basic login is Caddy's (BAZARR_AUTH), whatever the browser sends
     ("subs", "GET", "/", {"X-Matrix-Probe": "auth"}, "admin"),
     ("subs", "GET", "/api/system/status", {"X-Matrix-Probe": "auth", "Authorization": "Basic Zm9yZ2VkOmZvcmdlZA=="}, "admin"),

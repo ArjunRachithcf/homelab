@@ -197,3 +197,23 @@ entries:
     attrs:
       name: Home
       provider: !KeyOf home-provider
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, home]]
+      group: !Find [authentik_core.group, [name, family]]
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, home]]
+      group: !KeyOf kids-group
+      order: 1
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, home]]
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+      order: 2
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, home]]
+      group: !Find [authentik_core.group, [name, operators]]
+      order: 3
