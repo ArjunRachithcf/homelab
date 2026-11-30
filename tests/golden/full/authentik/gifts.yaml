@@ -19,12 +19,14 @@ entries:
       name: extended-family
     attrs:
       is_superuser: false
+      parents: []
   - model: authentik_core.group
     id: extended-family-pending
     identifiers:
       name: extended-family-pending
     attrs:
       is_superuser: false
+      parents: []
 
   - model: authentik_providers_proxy.proxyprovider
     id: gifts-provider
@@ -406,7 +408,15 @@ entries:
     attrs:
       expression: |
         u = request.context.get("pending_user")
-        return not u or set(u.ak_groups.values_list("name", flat=True)) != {"extended-family"}
+        return not u or u.is_superuser or set(u.all_groups().values_list("name", flat=True)) != {"extended-family"}
+  - model: authentik_policies_expression.expressionpolicy
+    id: is-only-extended
+    identifiers:
+      name: google-sign-in-only-extended-family
+    attrs:
+      expression: |
+        u = request.context.get("pending_user")
+        return bool(u) and not u.is_superuser and set(u.all_groups().values_list("name", flat=True)) == {"extended-family"}
   - model: authentik_flows.flowstagebinding
     id: source-login-waiting
     identifiers:
@@ -436,7 +446,16 @@ entries:
       target: !KeyOf source-login-other
       order: 0
   - model: authentik_flows.flowstagebinding
+    id: source-login-session
     identifiers:
       target: !KeyOf source-login-flow
       stage: !KeyOf invite-login
       order: 30
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf is-only-extended
+      target: !KeyOf source-login-session
+      order: 0

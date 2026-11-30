@@ -70,7 +70,8 @@ print("OUT:" + json.dumps({"access": out, "others_for_approved": others, "apps":
 """
 PEOPLE = {"pending": ["extended-family-pending"], "approved": ["extended-family"], "family": ["family"],
           "kid": ["family", "kids"], "nobody": [], "both": ["extended-family", "extended-family-pending"],
-          "famext": ["family", "extended-family"], "admin": ["authentik Admins"], "op": ["operators"]}
+          "famext": ["family", "extended-family"], "admin": ["authentik Admins"], "op": ["operators"],
+          "adminext": ["authentik Admins", "extended-family"]}
 
 
 def access(people):
@@ -146,7 +147,7 @@ print("OUT:" + json.dumps([taken("TAKEN@example.net"), taken("taken@example.net"
 """)
     check("Google enrolment: an address here in any case is refused before an account is made", r == [True, True, False], r)
 
-    # The Google sign-in flow's two refusals, by their real policies
+    # The Google sign-in flow's two refusals and its session's own rule, by their real policies
     r = ak("""
 import json
 from authentik.core.models import User
@@ -156,15 +157,19 @@ def passes(policy, username):
     req = PolicyRequest(User.objects.get(username=username))
     req.context["pending_user"] = req.user
     return ExpressionPolicy.objects.get(name=policy).passes(req).passing
-print("OUT:" + json.dumps({u: [passes("pending-user-waits-for-approval", u), passes("pending-user-is-not-only-extended-family", u)]
-                           for u in ("gc-pending", "gc-approved", "gc-family", "gc-both", "gc-famext", "gc-admin")}))
+print("OUT:" + json.dumps({u: [passes("pending-user-waits-for-approval", u), passes("pending-user-is-not-only-extended-family", u),
+                               passes("google-sign-in-only-extended-family", u)]
+                           for u in ("gc-pending", "gc-approved", "gc-family", "gc-both", "gc-famext", "gc-admin",
+                                     "gc-adminext")}))
 """)
-    check("Google sign-in: waiting → the waiting page", (r or {}).get("gc-pending") == [True, True], r)
-    check("Google sign-in: approved → a session", (r or {}).get("gc-approved") == [False, False], r)
-    check("Google sign-in: family who linked Google → refused", (r or {}).get("gc-family") == [False, True], r)
-    check("Google sign-in: in both groups still waits", (r or {}).get("gc-both") == [True, True], r)
-    check("Google sign-in: family who kept extended-family → refused", (r or {}).get("gc-famext") == [False, True], r)
-    check("Google sign-in: an admin → refused", (r or {}).get("gc-admin") == [False, True], r)
+    no = [False, True, False]
+    check("Google sign-in: waiting → the waiting page", (r or {}).get("gc-pending") == [True, True, False], r)
+    check("Google sign-in: approved → a session", (r or {}).get("gc-approved") == [False, False, True], r)
+    check("Google sign-in: family who linked Google → refused", (r or {}).get("gc-family") == no, r)
+    check("Google sign-in: in both groups still waits", (r or {}).get("gc-both") == [True, True, False], r)
+    check("Google sign-in: family who kept extended-family → refused", (r or {}).get("gc-famext") == no, r)
+    check("Google sign-in: an admin → refused", (r or {}).get("gc-admin") == no, r)
+    check("Google sign-in: an admin also in extended-family → refused", (r or {}).get("gc-adminext") == no, r)
 
     # Invitations: setup-ssh.sh invite, then the flow as a browser does it, up to the passkey
     cli = subprocess.run(["python3", "lib/authentik.py", "invite", "Aunt Mary", "3"], cwd=REPO, text=True,
@@ -286,13 +291,7 @@ def stubbed(kind):
     return [json.loads(x) for x in r.stdout.splitlines() if x.strip()]
 
 
-def google_end_to_end():
-    """The pending path end to end (the source's type swapped for the stub, below): sign-up (the account, the mail, the ntfy message, the waiting page), waiting,
-    approval, a session; and the refusals: someone also in family, an unverified address, a taken one"""
-    import time
-    admins = ak("""
-import json
-from authentik.core.models import User
+STUB_SOURCE = """
 from authentik.sources.oauth.models import OAuthSource
 src = OAuthSource.objects.get(slug="google")
 # Google's own type ignores URL overrides (it would send the browser to accounts.google.com): the generic OpenID
@@ -304,6 +303,29 @@ src.profile_url = "http://stubs:8000/userinfo"
 src.oidc_well_known_url = ""
 src.oidc_jwks_url = ""
 src.save()
+"""
+
+
+def reapply():
+    """setup-ssh.sh component gifts (what hardening does for it), then the source pointed at the stub again"""
+    cli = subprocess.run(["python3", "lib/authentik.py", "component", "gifts"], cwd=REPO, text=True,
+                         capture_output=True, timeout=600)
+    ak(STUB_SOURCE + 'import json\nprint("OUT:" + json.dumps(True))')
+    return cli
+
+
+def refused(r):
+    """No session, and the flow was reached (not Authentik's OAuth error page: the stub answered)"""
+    return not r.get("signed_in") and r.get("landed") != "/signin/oauth/error"
+
+
+def google_end_to_end():
+    """The pending path end to end (the source's type swapped for the stub, below): sign-up (the account, the mail, the ntfy message, the waiting page), waiting,
+    approval, a session; and the refusals: someone also in family, an unverified address, a taken one"""
+    import time
+    admins = ak(STUB_SOURCE + """
+import json
+from authentik.core.models import User
 for u in User.objects.filter(is_active=True, groups__name="authentik Admins"):
     u.email = u.email or "admin@example.org"
     u.save()
@@ -359,6 +381,50 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-wa
     r = google(**me)
     check("Google, approved: a session as them", cli.returncode == 0 and r.get("signed_in")
           and r.get("as") == "erna@example.net", (cli.stdout, r))
+    # Inherited groups count: extended-family given a parent (family) → Google refuses
+    ak("""
+import json
+from authentik.core.models import Group
+Group.objects.get(name="extended-family").parents.set([Group.objects.get(name="family")])
+print("OUT:" + json.dumps(True))
+""")
+    r = google(**me)
+    check("Google, extended-family given family as its parent: refused, no session", refused(r), r)
+    # Fails closed: the session's own rule erroring → no session (a deny stage would just drop out)
+    ak("""
+import json
+from authentik.core.models import Group
+from authentik.policies.expression.models import ExpressionPolicy
+Group.objects.get(name="extended-family").parents.clear()
+p = ExpressionPolicy.objects.get(name="google-sign-in-only-extended-family")
+p.expression = 'raise Exception("broken on purpose (the test)")'
+p.save()
+print("OUT:" + json.dumps(True))
+""")
+    r = google(**me)
+    check("Google, the session's rule raising an error: refused, no session", refused(r), r)
+    ak("""
+import json
+from authentik.core.models import Group
+Group.objects.get(name="extended-family").parents.set([Group.objects.get(name="family")])
+Group.objects.filter(name="extended-family-pending").update(is_superuser=True)
+print("OUT:" + json.dumps(True))
+""")
+    cli = reapply()
+    r = ak("""
+import json
+from authentik.core.models import Group
+from authentik.policies.expression.models import ExpressionPolicy
+g = {n: Group.objects.get(name=n) for n in ("extended-family", "extended-family-pending")}
+print("OUT:" + json.dumps({"parents": [p.name for x in g.values() for p in x.parents.all()],
+    "superuser": [x.is_superuser for x in g.values()],
+    "raises": "raise" in ExpressionPolicy.objects.get(name="google-sign-in-only-extended-family").expression}))
+""")
+    check("setup-ssh.sh component gifts (and so hardening) puts the groups and the rule back",
+          cli.returncode == 0 and r == {"parents": [], "superuser": [False, False], "raises": False},
+          (r, (cli.stdout + cli.stderr)[-400:]))
+    r = google(**me)
+    check("... and Google gives a session again", r.get("signed_in") and r.get("as") == "erna@example.net", r)
     ak("""
 import json
 from authentik.core.models import Group, User
@@ -368,6 +434,18 @@ print("OUT:" + json.dumps(True))
     r = google(**me)
     check("Google, then also in family: refused, no session (their own sign-in and MFA instead)",
           (r.get("end") or {}).get("component") == "ak-stage-access-denied" and not r.get("signed_in"), r)
+    ak("""
+import json
+from authentik.policies.expression.models import ExpressionPolicy
+p = ExpressionPolicy.objects.get(name="pending-user-is-not-only-extended-family")
+p.expression = 'raise Exception("broken on purpose (the test)")'
+p.save()
+print("OUT:" + json.dumps(True))
+""")
+    r = google(**me)
+    check("Google, also in family and the refusal's own policy erroring: still no session", refused(r), r)
+    cli = reapply()
+    check("... its policy put back", cli.returncode == 0, (cli.stdout + cli.stderr)[-400:])
     users0 = ak('from authentik.core.models import User\nimport json\nprint("OUT:" + json.dumps(User.objects.count()))')
     r = google(id="g-unverified", email="unverified@example.net", name="U", verified="0")
     # the mapping hands Authentik no email, so its matcher may refuse at the callback before our deny stage runs:

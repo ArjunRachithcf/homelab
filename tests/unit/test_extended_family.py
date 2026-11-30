@@ -75,7 +75,20 @@ class ExtendedFamily(unittest.TestCase):
         self.assertIn("policy_engine_mode: all", gifts["gifts-app"])
         self.assertIn('("family", "kids", "extended-family")', gifts["gifts-member"])
         # Google's session: exactly {extended-family}
+        # all its groups (inherited too), never a superuser; and the session itself bound to the positive rule, so a
+        # policy that errors refuses (a deny stage gated by a failing policy would drop out)
+        self.assertIn('u.is_superuser or set(u.all_groups()', gifts["is-not-extended"])
         self.assertIn('!= {"extended-family"}', gifts["is-not-extended"])
+        self.assertIn('not u.is_superuser and set(u.all_groups()', gifts["is-only-extended"])
+        self.assertIn('== {"extended-family"}', gifts["is-only-extended"])
+        login = [e for e in entries(ROOT / "authentik/gifts.yaml") if model(e) == "authentik_policies.policybinding"
+                 and field(e, "target") == "!KeyOf source-login-session"]
+        self.assertEqual([field(e, "policy") for e in login], ["!KeyOf is-only-extended"])
+        self.assertIn("re_evaluate_policies: true", gifts["source-login-session"])
+        # the two groups: no parent, never superuser (hardening puts them back)
+        for g in ("extended-family", "extended-family-pending"):
+            self.assertIn("is_superuser: false\n", gifts[g])
+            self.assertIn("parents: []\n", gifts[g])
         # hardening only skips their phone prompt
         hard = (ROOT / "authentik/hardening.yaml").read_text()
         self.assertEqual(hard.count("extended-family"), 1)
