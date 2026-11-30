@@ -1,0 +1,30 @@
+{
+  "trash_id": "0c7a1e5b3d9f4e2a8b6c1d0e9f8a7b61",
+  "trash_scores": {
+    "default": -10000
+  },
+  "trash_description": "This homelab's own (not TRaSH Guides'): a release with audio besides the original language, e.g. an Italian + English or MULTi release of an English series, whose first audio track is often the dub. With the default score it is refused, and a file already downloaded is replaced once an original-only release turns up.",
+  "name": "Language: Not Only Original",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "A language besides the original",
+      "implementation": "LanguageSpecification",
+      "negate": false,
+      "required": false,
+      "fields": {
+        "value": -2,
+        "exceptLanguage": true
+      }
+    },
+    {
+      "name": "MULTi or dual audio in the title",
+      "implementation": "ReleaseTitleSpecification",
+      "negate": false,
+      "required": false,
+      "fields": {
+        "value": "(?i)\\b(MULTi|DUAL[ ._-]?AUDIO)(\\b|\\d)"
+      }
+    }
+  ]
+}

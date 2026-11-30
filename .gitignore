@@ -42,6 +42,7 @@ authentik/mail-logo.png
 /family-app/ui/index.html
 /caddy/enabled/
 /recyclarr/configs/
+/recyclarr/custom-formats/*/release-group-blocked.json
 
 # Python bytecode (lib/, ansible/lookup_plugins/)
 __pycache__/

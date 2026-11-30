@@ -598,6 +598,8 @@ Ask for a film or a series and it arrives in Movies or TV Shows (through Downloa
 | `SONARR_TAG` | default `4.0.20.3014-ls3` | Sonarr version (LinuxServer's image) |
 | `MOVIE_SIZE_MB_PER_MIN` | default `` | Films' sizes as MIN/PREFERRED/MAX in MB per minute of runtime, for the 720p and 1080p qualities (10/40/70: a 2-hour film 1.2/4.8/8.4 GB); empty: TRaSH Guides' sizes |
 | `EPISODE_SIZE_MB_PER_MIN` | default `` | Episodes' sizes the same way (7/20/35: a 45-minute episode 0.3/0.9/1.6 GB); empty: TRaSH Guides' sizes |
+| `DOWNLOADS_ORIGINAL_LANGUAGE` | default `true` | Only the original audio: a release without it, or with other audio besides it (Italian + English, MULTi, dual audio), is refused, and a file already downloaded is replaced when an original-only release turns up (TRaSH Guides' Language: Not Original, recyclarr/custom-formats' Not Only Original) |
+| `DOWNLOADS_BLOCKED_GROUPS` | default `` | Release groups never to download from, comma separated (e.g. one whose "English" track is really a dub); a file already downloaded from one is replaced |
 | `DOWNLOADS_PREFER_X265` | default `false` | Prefer x265 (HEVC) at 1080p: smaller files, but often re-encodes, which TRaSH Guides' profiles refuse otherwise |
 | `RECYCLARR_TAG` | default `8.8.1` | Recyclarr version |
 | `RADARR_API_KEY` | secret, generated | Radarr's API key |

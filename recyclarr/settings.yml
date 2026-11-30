@@ -1,0 +1,16 @@
+# yaml-language-server: $schema=https://schemas.recyclarr.dev/v8/settings-schema.json
+# recyclarr/settings.yml (component movies-tv): Recyclarr's settings, mounted read-only at /config/settings.yml.
+# This homelab's own custom formats (recyclarr/custom-formats/<service>/*.json, TRaSH Guides' JSON shape), synced
+# like the guide's by trash_id: Language: Not Only Original (DOWNLOADS_ORIGINAL_LANGUAGE in recyclarr.src.yml) and
+# Release Group: Blocked (release-group-blocked.json, written by ./homelab configure from DOWNLOADS_BLOCKED_GROUPS).
+# A single-file mount: after changing this file, recreate the container
+# (docker compose up -d --force-recreate --no-deps recyclarr).
+resource_providers:
+  - name: homelab-sonarr
+    type: custom-formats
+    service: sonarr
+    path: /config/homelab-cf/sonarr
+  - name: homelab-radarr
+    type: custom-formats
+    service: radarr
+    path: /config/homelab-cf/radarr

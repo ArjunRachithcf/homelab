@@ -1416,6 +1416,9 @@ services:
       # its config, rendered by ./homelab configure: a folder, so the container sees each new copy (Recyclarr reads
       # every file in configs/)
       - ./recyclarr/configs:/config/configs:ro,Z
+      # its settings (this homelab's custom formats as a resource provider) and those formats
+      - ./recyclarr/settings.yml:/config/settings.yml:ro,Z
+      - ./recyclarr/custom-formats:/config/homelab-cf:ro,Z
     networks: [arr]
 
   # Byparr (component byparr): search sites behind Cloudflare's checks, for Prowlarr (its FlareSolverr proxy, only

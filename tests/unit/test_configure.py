@@ -45,12 +45,29 @@ class Recyclarr(unittest.TestCase):
         return configure.outputs(env)[ROOT / "recyclarr/configs/recyclarr.yml"].decode()
 
     def test_the_guides_own_without_choices(self):
-        text = self.config()
+        text = self.config(DOWNLOADS_ORIGINAL_LANGUAGE="false")
         self.assertIn("# sizes: TRaSH Guides' (MOVIE_SIZE_MB_PER_MIN empty)", text)
         self.assertIn("# sizes: TRaSH Guides' (EPISODE_SIZE_MB_PER_MIN empty)", text)
         self.assertNotIn("qualities:", text)
         self.assertNotIn("custom_formats:", text)
         self.assertNotIn("__", text)
+
+    def test_original_language_by_default(self):
+        # on unless set to false (an .env from before the option keeps it on): Not Original at the guide's -10000
+        for extra in ({}, {"DOWNLOADS_ORIGINAL_LANGUAGE": "true"}):
+            env = render.read_env(ROOT / "tests/fixtures/full.env") | extra
+            env.pop("DOWNLOADS_ORIGINAL_LANGUAGE", None) if not extra else None
+            text = configure.outputs(env)[ROOT / "recyclarr/configs/recyclarr.yml"].decode()
+            radarr, sonarr = text.split("\nsonarr:\n")
+            for section, kind, profile in ((radarr, "MOVIE", "d1d67249d3890e49bc12e275d989a7e9"),
+                                           (sonarr, "EPISODE", "72dae194fc92bf828f32cde7744e51a1")):
+                self.assertEqual(section.count("    custom_formats:"), 1)
+                self.assertIn(f"      - trash_ids: [{configure.ORIGINAL_CF[kind]}, {configure.ONLY_ORIGINAL_CF[kind]}]   "
+                              "# Language: Not Original", section)
+                block = section[section.index(configure.ORIGINAL_CF[kind]):]
+                self.assertIn(f"          - trash_id: {profile}   #", block)
+                self.assertNotIn("score:", block.split("\n      - ")[0])   # the guide's own score
+                self.assertLess(section.index("    quality_profiles:"), section.index("    custom_formats:"))
 
     def test_sizes_and_x265_in_each_section(self):
         text = self.config(MOVIE_SIZE_MB_PER_MIN="10/40/70", EPISODE_SIZE_MB_PER_MIN="7/20/35", DOWNLOADS_PREFER_X265="true")
@@ -66,8 +83,49 @@ class Recyclarr(unittest.TestCase):
             self.assertLess(section.index("quality_definition:"), section.index("      qualities:"))
             self.assertLess(section.index("      qualities:"), section.index("    media_management:"))
             self.assertIn(f"      - trash_ids: [{cf}]   # x265 (HD)", section)
+            self.assertEqual(section.count("    custom_formats:"), 1)   # one key with both formats
             self.assertIn(f"          - trash_id: {profile}\n            score: {configure.X265_SCORE}", section)
             self.assertLess(section.index("    quality_profiles:"), section.index("    custom_formats:"))
+
+    def test_our_formats_exist_for_their_ids(self):
+        # each id configure syncs from recyclarr/custom-formats is one file there, for that service, and settings.yml
+        # gives Recyclarr that folder
+        import json
+        for kind, service in (("MOVIE", "radarr"), ("EPISODE", "sonarr")):
+            found = [json.loads(f.read_text()) for f in (ROOT / "recyclarr/custom-formats" / service).glob("*.json")]
+            ours = [c for c in found if c["trash_id"] == configure.ONLY_ORIGINAL_CF[kind]]
+            self.assertEqual(len(ours), 1, service)
+            self.assertEqual(ours[0]["trash_scores"]["default"], -10000)
+            spec = ours[0]["specifications"][0]
+            self.assertEqual((spec["implementation"], spec["fields"]), ("LanguageSpecification", {"value": -2, "exceptLanguage": True}))
+            self.assertNotIn(configure.ONLY_ORIGINAL_CF[kind], {c["trash_id"] for c in found} - {ours[0]["trash_id"]})
+        settings = (ROOT / "recyclarr/settings.yml").read_text()
+        for service in ("sonarr", "radarr"):
+            self.assertIn(f"    service: {service}\n    path: /config/homelab-cf/{service}", settings)
+        compose = (ROOT / "docker-compose.yml").read_text()
+        self.assertIn("./recyclarr/custom-formats:/config/homelab-cf:ro,Z", compose)
+        self.assertIn("./recyclarr/settings.yml:/config/settings.yml:ro,Z", compose)
+
+    def test_blocked_groups(self):
+        import json
+        env = render.read_env(ROOT / "tests/fixtures/full.env")
+        # none: the files exist (Recyclarr's provider reads the folder) and match nothing; recyclarr.yml doesn't name them
+        out = configure.outputs(env)
+        for kind, service in configure.SERVICE.items():
+            cf = json.loads(out[ROOT / "recyclarr/custom-formats" / service / configure.BLOCKED_FILE])
+            self.assertEqual(cf["trash_id"], configure.BLOCKED_CF[kind])
+            self.assertEqual(cf["specifications"][0]["fields"]["value"], "(?i)^$")
+            self.assertNotIn(configure.BLOCKED_CF[kind], out[ROOT / "recyclarr/configs/recyclarr.yml"].decode())
+        out = configure.outputs(env | {"DOWNLOADS_BLOCKED_GROUPS": " TBK, Some.Group "})
+        text = out[ROOT / "recyclarr/configs/recyclarr.yml"].decode()
+        for kind, service in configure.SERVICE.items():
+            cf = json.loads(out[ROOT / "recyclarr/custom-formats" / service / configure.BLOCKED_FILE])
+            self.assertEqual(cf["specifications"][0]["fields"]["value"], r"(?i)^(TBK|Some\.Group)$")
+            self.assertEqual(cf["specifications"][0]["implementation"], "ReleaseGroupSpecification")
+            self.assertIn(f"      - trash_ids: [{configure.BLOCKED_CF[kind]}]   # Release Group: Blocked", text)
+        for bad in ("TBK|.*", "a b", "(x)", "x" * 41):
+            with self.subTest(bad), self.assertRaises(SystemExit):
+                configure.outputs(env | {"DOWNLOADS_BLOCKED_GROUPS": bad})
 
     def test_sizes_must_rise(self):
         for bad in ("40/10/70", "10/40", "big", "10/40/70/90"):

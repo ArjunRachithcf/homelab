@@ -62,6 +62,16 @@ help = "Episodes' sizes the same way (7/20/35: a 45-minute episode 0.3/0.9/1.6 G
 type = "sizes"
 default = ""
 advanced = true
+[options.DOWNLOADS_ORIGINAL_LANGUAGE]
+help = "Only the original audio: a release without it, or with other audio besides it (Italian + English, MULTi, dual audio), is refused, and a file already downloaded is replaced when an original-only release turns up (TRaSH Guides' Language: Not Original, recyclarr/custom-formats' Not Only Original)"
+type = "bool"
+default = "true"
+advanced = true
+[options.DOWNLOADS_BLOCKED_GROUPS]
+help = "Release groups never to download from, comma separated (e.g. one whose \"English\" track is really a dub); a file already downloaded from one is replaced"
+type = "text"
+default = ""
+advanced = true
 [options.DOWNLOADS_PREFER_X265]
 help = "Prefer x265 (HEVC) at 1080p: smaller files, but often re-encodes, which TRaSH Guides' profiles refuse otherwise"
 type = "bool"
