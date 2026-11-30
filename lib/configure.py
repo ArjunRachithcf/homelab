@@ -46,8 +46,11 @@ RECYCLARR = {
 }
 # TRaSH Guides' "Language: Not Original" per kind (the release's audio isn't the film's or series' original language)
 ORIGINAL_CF = {"MOVIE": "d6e9318c875905d6cfb5bee961afcea9", "EPISODE": "ae575f95ab639ba5d15f663bf019e3e8"}
-# This homelab's "Language: Not Only Original" (recyclarr/custom-formats/): audio besides the original, MULTi, dual
+# This homelab's own (recyclarr/custom-formats/): "Language: Not Only Original" (audio besides the original) and
+# "Release Title: MULTi" (MULTi or dual audio in the title). Two formats, not one with both conditions: Radarr and
+# Sonarr match a format only when each kind of condition in it matches (that one would mean "and")
 ONLY_ORIGINAL_CF = {"MOVIE": "1d8b2f6c4e0a5f3b9c7d2e1f0a9b8c72", "EPISODE": "0c7a1e5b3d9f4e2a8b6c1d0e9f8a7b61"}
+MULTI_CF = {"MOVIE": "5b2f6d0a8c4e9d7f3a1b6c5d4e3f2a16", "EPISODE": "4a1e5c9f7b3d8c6e2f0a5b4c3d2e1f05"}
 # DOWNLOADS_BLOCKED_GROUPS' format, written by configure into recyclarr/custom-formats/<service>/ (not in git)
 BLOCKED_CF = {"MOVIE": "2e9c3a7d5f1b6a4c0d8e3f2a1b0c9d83", "EPISODE": "3f0d4b8e6a2c7b5d1e9f4a3b2c1d0e94"}
 BLOCKED_FILE = "release-group-blocked.json"
@@ -157,8 +160,8 @@ def recyclarr(env: dict[str, str]) -> dict[str, str]:
             v[f"RECYCLARR_{kind}_SIZES"] = f"      # sizes: TRaSH Guides' ({key} empty)"
         formats = []
         if original:
-            formats += [f"      - trash_ids: [{ORIGINAL_CF[kind]}, {ONLY_ORIGINAL_CF[kind]}]   # Language: Not Original, "
-                        "Not Only Original (DOWNLOADS_ORIGINAL_LANGUAGE)",
+            formats += [f"      - trash_ids: [{ORIGINAL_CF[kind]}, {ONLY_ORIGINAL_CF[kind]}, {MULTI_CF[kind]}]   # Language: "
+                        "Not Original, Not Only Original, Release Title: MULTi (DOWNLOADS_ORIGINAL_LANGUAGE)",
                         "        assign_scores_to:",
                         f"          - trash_id: {profile}   # the guide's score, -10000: below the profile's minimum"]
         if groups:

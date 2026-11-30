@@ -62,8 +62,8 @@ class Recyclarr(unittest.TestCase):
             for section, kind, profile in ((radarr, "MOVIE", "d1d67249d3890e49bc12e275d989a7e9"),
                                            (sonarr, "EPISODE", "72dae194fc92bf828f32cde7744e51a1")):
                 self.assertEqual(section.count("    custom_formats:"), 1)
-                self.assertIn(f"      - trash_ids: [{configure.ORIGINAL_CF[kind]}, {configure.ONLY_ORIGINAL_CF[kind]}]   "
-                              "# Language: Not Original", section)
+                self.assertIn(f"      - trash_ids: [{configure.ORIGINAL_CF[kind]}, {configure.ONLY_ORIGINAL_CF[kind]}, "
+                              f"{configure.MULTI_CF[kind]}]   # Language: Not Original", section)
                 block = section[section.index(configure.ORIGINAL_CF[kind]):]
                 self.assertIn(f"          - trash_id: {profile}   #", block)
                 self.assertNotIn("score:", block.split("\n      - ")[0])   # the guide's own score
@@ -98,7 +98,14 @@ class Recyclarr(unittest.TestCase):
             self.assertEqual(ours[0]["trash_scores"]["default"], -10000)
             spec = ours[0]["specifications"][0]
             self.assertEqual((spec["implementation"], spec["fields"]), ("LanguageSpecification", {"value": -2, "exceptLanguage": True}))
-            self.assertNotIn(configure.ONLY_ORIGINAL_CF[kind], {c["trash_id"] for c in found} - {ours[0]["trash_id"]})
+            multi = [c for c in found if c["trash_id"] == configure.MULTI_CF[kind]]
+            self.assertEqual(len(multi), 1, service)
+            self.assertEqual(multi[0]["trash_scores"]["default"], -10000)
+            # one kind of condition per format: Radarr and Sonarr AND the kinds together
+            for c in found:
+                self.assertEqual(len({x["implementation"] for x in c["specifications"]}), 1, c["name"])
+            self.assertEqual([x["implementation"] for x in multi[0]["specifications"]], ["ReleaseTitleSpecification"])
+            self.assertEqual(len({c["trash_id"] for c in found}), len(found))
         settings = (ROOT / "recyclarr/settings.yml").read_text()
         for service in ("sonarr", "radarr"):
             self.assertIn(f"    service: {service}\n    path: /config/homelab-cf/{service}", settings)

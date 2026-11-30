@@ -1,0 +1,20 @@
+{
+  "trash_id": "4a1e5c9f7b3d8c6e2f0a5b4c3d2e1f05",
+  "trash_scores": {
+    "default": -10000
+  },
+  "trash_description": "This homelab's own (not TRaSH Guides'): MULTi or dual audio in the release's title, which often names no languages (Language: Not Only Original's partner). Refused at the default score.",
+  "name": "Release Title: MULTi",
+  "includeCustomFormatWhenRenaming": false,
+  "specifications": [
+    {
+      "name": "MULTi or dual audio in the title",
+      "implementation": "ReleaseTitleSpecification",
+      "negate": false,
+      "required": false,
+      "fields": {
+        "value": "(?i)\\b(MULTi|DUAL[ ._-]?AUDIO)(\\b|\\d)"
+      }
+    }
+  ]
+}
