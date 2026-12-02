@@ -29,6 +29,11 @@ advanced = true
 help = "Model for Paperless (pull it first: docker compose exec ollama ollama pull <model>)"
 type = "text"
 default = "gemma4:12b"
+[options.PAPERLESS_VISION_OCR]
+help = "Scans Paperless can't read (ID cards, passports) are transcribed by the same model, then get their AI title and tags"
+type = "bool"
+default = "true"
+advanced = true
 [options.PAPERLESS_AI_EMBEDDING_MODEL]
 help = "Embedding model for Paperless's search"
 type = "text"

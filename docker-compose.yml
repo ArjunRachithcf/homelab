@@ -412,6 +412,10 @@ services:
       PAPERLESS_AI_LLM_EMBEDDING_MODEL: ${PAPERLESS_AI_EMBEDDING_MODEL:-bge-m3}
       # First call loads the model into VRAM
       PAPERLESS_AI_LLM_REQUEST_TIMEOUT: "300"
+      # Scans Tesseract can't read (ID cards, passports, a phone app's broken text layer): the same model transcribes
+      # them after they are stored, then the AI workflow runs on that text (paperless/vision-ocr.py)
+      PAPERLESS_POST_CONSUME_SCRIPT: /usr/src/paperless/scripts/vision-ocr.py
+      PAPERLESS_VISION_OCR: ${PAPERLESS_VISION_OCR:-true}
       # Office files and e-mails: Tika reads their text, Gotenberg makes the PDF Paperless archives
       # (as Paperless' own docker-compose.postgres-tika.yml; both on paperless-convert only)
       PAPERLESS_TIKA_ENABLED: "true"
@@ -422,6 +426,7 @@ services:
       - paperless-media:/usr/src/paperless/media
       - ./consume:/usr/src/paperless/consume:Z
       - ./export:/usr/src/paperless/export:Z
+      - ./paperless/vision-ocr.py:/usr/src/paperless/scripts/vision-ocr.py:ro,Z
     networks: [internal, paperless-convert]
 
   # Office files and e-mails into PDFs for Paperless. Its own flags as Paperless ships them (no JavaScript,

@@ -2144,6 +2144,7 @@
         "PAPERLESS_CSRF_TRUSTED_ORIGINS": "https://paperless.example.com,https://paperless.example.org,https://paperless.example.com:9443,https://paperless.example.org:9443",
         "PAPERLESS_DISABLE_REGULAR_LOGIN": "false",
         "PAPERLESS_OCR_LANGUAGE": "deu+fra+eng",
+        "PAPERLESS_POST_CONSUME_SCRIPT": "/usr/src/paperless/scripts/vision-ocr.py",
         "PAPERLESS_REDIRECT_LOGIN_TO_SSO": "false",
         "PAPERLESS_REDIS": "redis://paperless-redis:6379",
         "PAPERLESS_SECRET_KEY": "golden-paperless-secret-key",
@@ -2155,6 +2156,7 @@
         "PAPERLESS_TIKA_GOTENBERG_ENDPOINT": "http://paperless-gotenberg:3000",
         "PAPERLESS_TIME_ZONE": "Europe/Zurich",
         "PAPERLESS_URL": "https://paperless.example.com",
+        "PAPERLESS_VISION_OCR": "true",
         "USERMAP_GID": "1000",
         "USERMAP_UID": "1000"
       },
@@ -2194,6 +2196,15 @@
           },
           "source": "$REPO/export",
           "target": "/usr/src/paperless/export",
+          "type": "bind"
+        },
+        {
+          "bind": {
+            "selinux": "Z"
+          },
+          "read_only": true,
+          "source": "$REPO/paperless/vision-ocr.py",
+          "target": "/usr/src/paperless/scripts/vision-ocr.py",
           "type": "bind"
         }
       ]
