@@ -9,6 +9,7 @@ when it is better than what Paperless has.
 - Post-consume script (PAPERLESS_POST_CONSUME_SCRIPT; Paperless sets DOCUMENT_ID): after a new document is stored.
   Paperless ran its workflows before this, on the poor text, so the AI workflow (paperless/ai-workflow.py: 200+
   characters) skipped it; once the text is better, its AI actions run here. Never fails the consume: always exit 0.
+- Then, for every new document, paperless/version-hint.py: is it probably a newer version of one already there?
 - By hand, as Paperless' own user (the search index belongs to it):
     docker compose exec -T -u paperless paperless /usr/src/paperless/scripts/vision-ocr.py --backfill [--dry-run]
     ... --doc ID [--dry-run]
@@ -184,13 +185,26 @@ def process(doc, *, dry_run: bool, then_ai: bool, log) -> bool:
     return True
 
 
+def version_hints(doc, log) -> None:
+    """paperless/version-hint.py, mounted next to this script."""
+    if os.environ.get("PAPERLESS_VERSION_HINTS", "true").lower() == "false":
+        return
+    import importlib.util
+    spec = importlib.util.spec_from_file_location("version_hint", Path(__file__).resolve().with_name("version-hint.py"))
+    m = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(m)
+    doc.refresh_from_db()
+    m.hint(doc, dry_run=False, log=lambda msg: log(f"version hint: {msg}"))
+
+
 def main(argv: list[str]) -> int:
     def log(msg):
         print(f"vision-ocr: {msg}", flush=True)
 
-    if os.environ.get("PAPERLESS_VISION_OCR", "true").lower() == "false":
-        return 0
+    vision = os.environ.get("PAPERLESS_VISION_OCR", "true").lower() != "false"
     by_hand = bool(argv)
+    if not vision and (by_hand or os.environ.get("PAPERLESS_VERSION_HINTS", "true").lower() == "false"):
+        return 0
     if by_hand and os.geteuid() == 0:
         log("run it as Paperless' user: docker compose exec -u paperless ...")
         return 2
@@ -210,9 +224,14 @@ def main(argv: list[str]) -> int:
         changed = 0
         for doc in docs:
             try:
-                changed += process(doc, dry_run=dry_run, then_ai=not by_hand, log=log)
+                changed += vision and process(doc, dry_run=dry_run, then_ai=not by_hand, log=log)
             except Exception as e:  # one unreadable file or a busy model never stops the rest
                 log(f"document {doc.pk}: {type(e).__name__}: {e}")
+            if not by_hand:  # after the text is right: is it a newer version of one already there?
+                try:
+                    version_hints(doc, log)
+                except Exception as e:
+                    log(f"document {doc.pk}: version hint: {type(e).__name__}: {e}")
         if by_hand:
             log(f"{changed} document(s) {'would get' if dry_run else 'got'} the model's text")
     except Exception as e:

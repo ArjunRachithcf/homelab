@@ -416,6 +416,9 @@ services:
       # them after they are stored, then the AI workflow runs on that text (paperless/vision-ocr.py)
       PAPERLESS_POST_CONSUME_SCRIPT: /usr/src/paperless/scripts/vision-ocr.py
       PAPERLESS_VISION_OCR: ${PAPERLESS_VISION_OCR:-true}
+      # ... and a new document that is probably a newer version of one already there gets the link field
+      # "Possible version of" (paperless/version-hint.py; the person merges, nothing merges by itself)
+      PAPERLESS_VERSION_HINTS: ${PAPERLESS_VERSION_HINTS:-true}
       # Office files and e-mails: Tika reads their text, Gotenberg makes the PDF Paperless archives
       # (as Paperless' own docker-compose.postgres-tika.yml; both on paperless-convert only)
       PAPERLESS_TIKA_ENABLED: "true"
@@ -427,6 +430,7 @@ services:
       - ./consume:/usr/src/paperless/consume:Z
       - ./export:/usr/src/paperless/export:Z
       - ./paperless/vision-ocr.py:/usr/src/paperless/scripts/vision-ocr.py:ro,Z
+      - ./paperless/version-hint.py:/usr/src/paperless/scripts/version-hint.py:ro,Z
     networks: [internal, paperless-convert]
 
   # Office files and e-mails into PDFs for Paperless. Its own flags as Paperless ships them (no JavaScript,

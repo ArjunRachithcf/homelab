@@ -144,6 +144,7 @@ Titles, tags and search for Documents, tags for Bookmarks, on your own graphics 
 | `OLLAMA_TAG` | default `0.40.7` | Ollama version |
 | `PAPERLESS_AI_MODEL` | default `gemma4:12b` | Model for Paperless (pull it first: docker compose exec ollama ollama pull <model>) |
 | `PAPERLESS_VISION_OCR` | default `true` | Scans Paperless can't read (ID cards, passports) are transcribed by the same model, then get their AI title and tags |
+| `PAPERLESS_VERSION_HINTS` | default `true` | A new document that is probably a newer version of one already there (a renewed ID, a re-signed contract) gets the link field "Possible version of"; you merge it (Merge as versions), nothing merges by itself |
 | `PAPERLESS_AI_EMBEDDING_MODEL` | default `bge-m3` | Embedding model for Paperless's search |
 
 ### Photos (Immich) (`photos`)
