@@ -34,6 +34,11 @@ help = "Scans Paperless can't read (ID cards, passports) are transcribed by the 
 type = "bool"
 default = "true"
 advanced = true
+[options.PAPERLESS_VERSION_HINTS]
+help = "A new document that is probably a newer version of one already there (a renewed ID, a re-signed contract) gets the link field \"Possible version of\"; you merge it (Merge as versions), nothing merges by itself"
+type = "bool"
+default = "true"
+advanced = true
 [options.PAPERLESS_AI_EMBEDDING_MODEL]
 help = "Embedding model for Paperless's search"
 type = "text"

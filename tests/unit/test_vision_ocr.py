@@ -119,7 +119,7 @@ class Process(unittest.TestCase):
 
 class PostConsume(unittest.TestCase):
     def test_off_switch(self):
-        with mock.patch.dict(os.environ, {"PAPERLESS_VISION_OCR": "false", "DOCUMENT_ID": "1"}), \
+        with mock.patch.dict(os.environ, {"PAPERLESS_VISION_OCR": "false", "PAPERLESS_VERSION_HINTS": "false", "DOCUMENT_ID": "1"}), \
                 mock.patch.object(V, "django") as dj:
             self.assertEqual(V.main([]), 0)
         dj.assert_not_called()

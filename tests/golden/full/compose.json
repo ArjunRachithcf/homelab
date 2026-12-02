@@ -2156,6 +2156,7 @@
         "PAPERLESS_TIKA_GOTENBERG_ENDPOINT": "http://paperless-gotenberg:3000",
         "PAPERLESS_TIME_ZONE": "Europe/Zurich",
         "PAPERLESS_URL": "https://paperless.example.com",
+        "PAPERLESS_VERSION_HINTS": "true",
         "PAPERLESS_VISION_OCR": "true",
         "USERMAP_GID": "1000",
         "USERMAP_UID": "1000"
@@ -2205,6 +2206,15 @@
           "read_only": true,
           "source": "$REPO/paperless/vision-ocr.py",
           "target": "/usr/src/paperless/scripts/vision-ocr.py",
+          "type": "bind"
+        },
+        {
+          "bind": {
+            "selinux": "Z"
+          },
+          "read_only": true,
+          "source": "$REPO/paperless/version-hint.py",
+          "target": "/usr/src/paperless/scripts/version-hint.py",
           "type": "bind"
         }
       ]
