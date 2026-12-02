@@ -143,6 +143,7 @@ Titles, tags and search for Documents, tags for Bookmarks, on your own graphics 
 | `OLLAMA_URL` | optional | Where the apps reach Ollama: empty = the ollama container here; macOS: Ollama itself (Homebrew, Metal) |
 | `OLLAMA_TAG` | default `0.40.7` | Ollama version |
 | `PAPERLESS_AI_MODEL` | default `gemma4:12b` | Model for Paperless (pull it first: docker compose exec ollama ollama pull <model>) |
+| `PAPERLESS_VISION_OCR` | default `true` | Scans Paperless can't read (ID cards, passports) are transcribed by the same model, then get their AI title and tags |
 | `PAPERLESS_AI_EMBEDDING_MODEL` | default `bge-m3` | Embedding model for Paperless's search |
 
 ### Photos (Immich) (`photos`)
