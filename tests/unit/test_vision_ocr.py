@@ -91,6 +91,15 @@ class Process(unittest.TestCase):
         store.assert_called_once_with(doc, PERMIT)
         ai.assert_called_once_with(doc)
 
+    def test_a_new_version_gets_the_text_but_not_the_ai(self):
+        doc = Doc("")
+        doc.root_document_id = 3
+        with mock.patch.object(V, "read_document", return_value=PERMIT), mock.patch.object(V, "store") as store, \
+                mock.patch.object(V, "run_ai_workflows") as ai:
+            self.assertTrue(V.process(doc, dry_run=False, then_ai=True, log=lambda m: None))
+        store.assert_called_once()
+        ai.assert_not_called()
+
     def test_backfill_keeps_titles_and_tags(self):
         with mock.patch.object(V, "read_document", return_value=PERMIT), mock.patch.object(V, "store"), \
                 mock.patch.object(V, "run_ai_workflows") as ai:

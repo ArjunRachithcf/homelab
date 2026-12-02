@@ -177,7 +177,9 @@ def process(doc, *, dry_run: bool, then_ai: bool, log) -> bool:
     if dry_run:
         return True
     store(doc, new)
-    if then_ai:
+    # A new version of a document (Paperless 3.3) is its own row under the original: its text counts (the newest
+    # version's is the document's), but titles and tags live on the original, which the AI left alone for a version
+    if then_ai and getattr(doc, "root_document_id", None) is None:
         log(f"document {doc.pk}: AI workflows {run_ai_workflows(doc) or 'none matched'}")
     return True
 
