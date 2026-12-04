@@ -18,7 +18,8 @@
 {{- /* Today's fact, from the last heartbeat (status/heartbeat.json, every 5 min); the script
      below refines it from the live status checks. */ -}}
 {{- $fact := "" -}}
-{{- if and $h.known (eq $d.layout "adult") }}{{ if $h.ok }}{{ $fact = "Everything is up." }}{{ else if $d.user.admin }}{{ $fact = "Something needs a look." }}{{ else }}{{ $fact = printf "Something isn't working. %s knows." $Owner }}{{ end }}{{ end -}}
+{{- /* The extended family (Gifts only): no word on the other apps, no live checks (Caddy refuses them /status/*) */ -}}
+{{- if and $h.known (eq $d.layout "adult") (not $d.user.extended) }}{{ if $h.ok }}{{ $fact = "Everything is up." }}{{ else if $d.user.admin }}{{ $fact = "Something needs a look." }}{{ else }}{{ $fact = printf "Something isn't working. %s knows." $Owner }}{{ end }}{{ end -}}
 <!doctype html>
 <html lang="en">
 <head>
@@ -555,7 +556,7 @@ a.act { display: inline-flex; align-items: center; justify-content: center; text
     <h2 id="g-{{ $g }}">{{ .title }} <span class="count">{{ len $items }}</span></h2>
     <div class="rows{{ if eq $cols 1 }} list{{ end }}" style="--cols: {{ $cols }}">
       {{- range $items }}
-      <a class="row" href="{{ .url | html }}" data-status="{{ .status }}">
+      <a class="row" href="{{ .url | html }}"{{ if not $d.user.extended }} data-status="{{ .status }}"{{ end }}>
         <span class="icon"><img src="{{ .icon }}" alt=""></span>
         <span class="txt"><span class="n">{{ .name | html }}</span><span class="t">{{ if .netbird }}NetBird only · {{ end }}{{ .desc | html }}</span></span>
         <span class="end"><span class="down-word">Not answering</span><span class="dot" aria-hidden="true"></span><span class="chev" aria-hidden="true">›</span></span>

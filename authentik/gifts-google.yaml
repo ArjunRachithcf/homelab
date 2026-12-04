@@ -1,0 +1,48 @@
+# ~/homelab/authentik/gifts-google.yaml
+# "Sign in with Google" for the extended family (component gifts, RUNBOOK.md 7f "Extended family"). Applied by
+# `authentik/setup-ssh.sh family-apps` after gifts.yaml, and only once GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are
+# in .env (family-wizard.sh's stage google asks for them; never generated): without them there is no source at all.
+# setup-ssh.sh then offers it on the sign-in page (the identification stage's sources: a list addition).
+#
+# Google's OAuth client: type Web application, scopes openid, email, profile, redirect URI
+#   https://auth.<DOMAIN>:<PUBLIC_PORT>/source/oauth/callback/google/   (the slug below: keep it `google`)
+# A new Google account → extended-family-source-enrollment (gifts.yaml): only extended-family-pending, no session.
+# A known one → extended-family-source-login: a session only for extended-family.
+version: 1
+metadata:
+  name: homelab - Gifts, Google sign-in
+  labels:
+    blueprints.goauthentik.io/instantiate: "false"
+entries:
+  # Google names no username: the verified address is the username (a clash refuses the sign-up)
+  - model: authentik_sources_oauth.oauthsourcepropertymapping
+    id: google-username
+    identifiers:
+      name: Google (extended family) username
+    attrs:
+      expression: |
+        # Only an address Google verified (userinfo v1: verified_email; OIDC: email_verified); without one the
+        # enrolment flow refuses (gifts.yaml, extended-family-unverified)
+        verified = info.get("email_verified") is True or info.get("verified_email") is True
+        email = info.get("email") if verified else None
+        return {"username": email, "email": email, "name": info.get("name") or email}
+  - model: authentik_sources_oauth.oauthsource
+    identifiers:
+      slug: google
+    attrs:
+      name: Google
+      provider_type: google
+      enabled: true
+      consumer_key: !Env GOOGLE_CLIENT_ID
+      consumer_secret: !Env GOOGLE_CLIENT_SECRET
+      additional_scopes: openid
+      # Never an existing account: an address someone here already has refuses the sign-up instead of linking
+      # to that account (a Gmail address must never open a family member's account)
+      user_matching_mode: email_deny
+      group_matching_mode: identifier
+      user_property_mappings:
+        - !KeyOf google-username
+      authentication_flow: !Find [authentik_flows.flow, [slug, extended-family-source-login]]
+      enrollment_flow: !Find [authentik_flows.flow, [slug, extended-family-source-enrollment]]
+      user_path_template: goauthentik.io/sources/%(slug)s
+      policy_engine_mode: any

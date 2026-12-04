@@ -4,39 +4,458 @@ metadata:
   labels:
     blueprints.goauthentik.io/instantiate: "false"
 entries:
-  - model: authentik_providers_oauth2.oauth2provider
-    id: wishlist-provider
-    identifiers:
-      name: Provider for Gifts
-    attrs:
-      client_type: confidential
-      grant_types: [authorization_code]
-      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
-      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
-      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
-      sub_mode: hashed_user_id
-      include_claims_in_id_token: true
-      issuer_mode: per_provider
-      property_mappings:
-        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
-        - !Find [authentik_providers_oauth2.scopemapping, [name, email (verified)]]
-        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
-      client_id: wishlist
-      client_secret: !Env WISHLIST_OIDC_CLIENT_SECRET
-      redirect_uris:
-        - matching_mode: strict
-          url: https://gifts.example.com:9443/login
   - model: authentik_core.application
-    id: wishlist-app
+    state: absent
     identifiers:
       slug: wishlist
+  - model: authentik_providers_oauth2.oauth2provider
+    state: absent
+    identifiers:
+      name: Provider for Gifts
+
+  - model: authentik_core.group
+    id: extended-family
+    identifiers:
+      name: extended-family
+    attrs:
+      is_superuser: false
+      parents: []
+  - model: authentik_core.group
+    id: extended-family-pending
+    identifiers:
+      name: extended-family-pending
+    attrs:
+      is_superuser: false
+      parents: []
+
+  - model: authentik_providers_proxy.proxyprovider
+    id: gifts-provider
+    identifiers:
+      name: Provider for Gifts (Keepsake)
+    attrs:
+      mode: forward_single
+      external_host: https://gifts.example.com:9443
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/proxy/scope-proxy]]
+  - model: authentik_policies_expression.expressionpolicy
+    id: gifts-member
+    identifiers:
+      name: gifts-family-kids-or-extended-family
+    attrs:
+      expression: |
+        return any(ak_is_group_member(request.user, name=g) for g in ("family", "kids", "extended-family"))
+  - model: authentik_core.application
+    id: gifts-app
+    identifiers:
+      slug: gifts
     attrs:
       name: Gifts
-      provider: !KeyOf wishlist-provider
+      provider: !KeyOf gifts-provider
       meta_launch_url: https://gifts.example.com:9443/
-      policy_engine_mode: any
+      policy_engine_mode: all
   - model: authentik_policies.policybinding
     identifiers:
-      target: !KeyOf wishlist-app
-      group: !Find [authentik_core.group, [name, family]]
+      target: !KeyOf gifts-app
+      policy: !KeyOf gifts-member
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf gifts-app
+      group: !KeyOf extended-family-pending
+      order: 1
+    attrs:
+      negate: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, home]]
+      group: !KeyOf extended-family
+      order: 10
+
+  - model: authentik_flows.flow
+    id: invite-flow
+    identifiers:
+      slug: extended-family-invite
+    attrs:
+      name: Example invitation
+      title: Welcome to Example's gifts
+      designation: enrollment
+      authentication: require_unauthenticated
+  - model: authentik_stages_invitation.invitationstage
+    id: invite-invitation
+    identifiers:
+      name: extended-family-invitation
+    attrs:
+      continue_flow_without_invitation: false
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-name
+    identifiers:
+      name: extended-family-field-name
+    attrs:
+      field_key: name
+      label: Your name
+      type: text
+      required: true
+      placeholder: Your name
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-username
+    identifiers:
+      name: extended-family-field-username
+    attrs:
+      field_key: username
+      label: Username
+      type: username
+      required: true
+      placeholder: Username
+      order: 1
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-email
+    identifiers:
+      name: extended-family-field-email
+    attrs:
+      field_key: email
+      label: Email
+      type: email
+      required: true
+      placeholder: Email
+      order: 2
+  - model: authentik_stages_prompt.promptstage
+    id: invite-prompt
+    identifiers:
+      name: extended-family-invite-prompt
+    attrs:
+      fields: [!KeyOf invite-field-name, !KeyOf invite-field-username, !KeyOf invite-field-email]
+  - model: authentik_stages_user_write.userwritestage
+    id: invite-write
+    identifiers:
+      name: extended-family-invite-write
+    attrs:
+      user_creation_mode: always_create
+      create_users_as_inactive: false
+      create_users_group: !KeyOf extended-family
+      user_type: internal
+  - model: authentik_stages_authenticator_webauthn.authenticatorwebauthnstage
+    id: invite-passkey
+    identifiers:
+      name: extended-family-passkey-setup
+    attrs:
+      friendly_name: Passkey
+      user_verification: required
+      resident_key_requirement: required
+      device_type_restrictions: []
+  - model: authentik_stages_user_login.userloginstage
+    id: invite-login
+    identifiers:
+      name: extended-family-invite-login
+    attrs:
+      session_duration: hours=12
+  - model: authentik_stages_deny.denystage
+    id: address-taken-deny
+    identifiers:
+      name: extended-family-address-taken
+    attrs:
+      deny_message: This address already has an account here. Sign in with that account instead.
+  - model: authentik_policies_expression.expressionpolicy
+    id: address-taken
+    identifiers:
+      name: google-address-already-here
+    attrs:
+      expression: |
+        from authentik.core.models import User
+        data = request.context.get("prompt_data", {}) or {}
+        email = (data.get("email") or "").strip()
+        name = (data.get("username") or "").strip()
+        return (not email or User.objects.filter(email__iexact=email).exists()
+                or (name and User.objects.filter(username__iexact=name).exists()))
+  - model: authentik_policies_expression.expressionpolicy
+    id: no-password
+    identifiers:
+      name: extended-family-no-password
+    attrs:
+      expression: |
+        u = request.context.get("pending_user")
+        if u and u.pk and u.has_usable_password():
+            u.set_unusable_password()
+            u.save(update_fields=["password"])
+        return True
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-invitation
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-prompt
+      order: 20
+  - model: authentik_flows.flowstagebinding
+    id: invite-taken-binding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf address-taken-deny
+      order: 25
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf address-taken
+      target: !KeyOf invite-taken-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-write
+      order: 30
+  - model: authentik_flows.flowstagebinding
+    id: invite-passkey-binding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-passkey
+      order: 40
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf no-password
+      target: !KeyOf invite-passkey-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-login
+      order: 50
+
+  - model: authentik_stages_deny.denystage
+    id: waiting-deny
+    identifiers:
+      name: extended-family-waiting
+    attrs:
+      deny_message: Waiting for approval. You'll get into Example's gifts once someone in the family lets you in.
+  - model: authentik_flows.flow
+    id: waiting-flow
+    identifiers:
+      slug: extended-family-waiting
+    attrs:
+      name: Example waiting for approval
+      title: Waiting for approval
+      designation: authentication
+      authentication: none
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf waiting-flow
+      stage: !KeyOf waiting-deny
+      order: 10
+
+  - model: authentik_flows.flow
+    id: source-enrol-flow
+    identifiers:
+      slug: extended-family-source-enrollment
+    attrs:
+      name: Example sign-up with Google (waits for approval)
+      title: Waiting for approval
+      designation: enrollment
+      authentication: require_unauthenticated
+  - model: authentik_stages_user_write.userwritestage
+    id: source-write
+    identifiers:
+      name: extended-family-pending-write
+    attrs:
+      user_creation_mode: always_create
+      create_users_as_inactive: false
+      create_users_group: !KeyOf extended-family-pending
+      user_type: internal
+  - model: authentik_stages_user_write.userwritestage
+    id: source-told
+    identifiers:
+      name: extended-family-pending-notify
+    attrs:
+      user_creation_mode: never_create
+  - model: authentik_policies_expression.expressionpolicy
+    id: pending-notify
+    identifiers:
+      name: extended-family-pending-notify
+    attrs:
+      expression: |
+        import os
+        from authentik.core.models import User
+        context["flow_plan"].context["redirect"] = "/if/flow/extended-family-waiting/"
+        try:
+            u = request.context.get("pending_user")
+            if u and u.pk:
+                if u.has_usable_password():
+                    u.set_unusable_password()
+                    u.save(update_fields=["password"])
+                to = [a.email for a in User.objects.filter(
+                    is_active=True, groups__name="authentik Admins").exclude(email="")]
+                member = {
+                    "name": u.name or u.username,
+                    "username": u.username,
+                    "email": u.email,
+                    "admin_url": f"https://auth.example.com:9443/if/admin/#/identity/users/{u.pk}",
+                }
+                if to:
+                    ak_send_email(to, f"Example: Waiting for approval: {member['name']}",
+                                  template="example/approval_notice.html", context={"member": member})
+                token = os.environ.get("HOMELAB_SIGNUPS_NTFY_TOKEN", "")
+                topic = os.environ.get("HOMELAB_SIGNUPS_NTFY_TOPIC", "") or "signups"
+                if token:
+                    import requests
+                    requests.post(f"http://ntfy/{topic}", timeout=5,
+                                  data=f"{member['name']} ({member['email']}) signed up with Google and waits: "
+                                       f"setup-ssh.sh approve {member['username']}".encode(),
+                                  headers={"Authorization": f"Bearer {token}", "Title": "Example: waiting for approval",
+                                           "Tags": "gift"})
+        except Exception as exc:
+            ak_logger.warning("extended-family-pending-notify failed", exc=exc)
+        return True
+  - model: authentik_stages_deny.denystage
+    id: unverified-deny
+    identifiers:
+      name: extended-family-unverified
+    attrs:
+      deny_message: Google hasn't confirmed this address. Confirm it with Google, then try again.
+  - model: authentik_policies_expression.expressionpolicy
+    id: unverified
+    identifiers:
+      name: google-address-not-verified
+    attrs:
+      expression: |
+        info = request.context.get("oauth_userinfo") or {}
+        return not (info.get("email_verified") is True or info.get("verified_email") is True)
+  - model: authentik_flows.flowstagebinding
+    id: source-unverified-binding
+    identifiers:
+      target: !KeyOf source-enrol-flow
+      stage: !KeyOf unverified-deny
+      order: 3
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf unverified
+      target: !KeyOf source-unverified-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    id: source-taken-binding
+    identifiers:
+      target: !KeyOf source-enrol-flow
+      stage: !KeyOf address-taken-deny
+      order: 5
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf address-taken
+      target: !KeyOf source-taken-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf source-enrol-flow
+      stage: !KeyOf source-write
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    id: source-told-binding
+    identifiers:
+      target: !KeyOf source-enrol-flow
+      stage: !KeyOf source-told
+      order: 20
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf pending-notify
+      target: !KeyOf source-told-binding
+      order: 0
+
+  - model: authentik_flows.flow
+    id: source-login-flow
+    identifiers:
+      slug: extended-family-source-login
+    attrs:
+      name: Example sign-in with Google
+      title: Sign in
+      designation: authentication
+      authentication: require_unauthenticated
+  - model: authentik_stages_deny.denystage
+    id: not-extended-deny
+    identifiers:
+      name: extended-family-google-only
+    attrs:
+      deny_message: Please sign in with your own Example account instead.
+  - model: authentik_policies_expression.expressionpolicy
+    id: is-pending
+    identifiers:
+      name: pending-user-waits-for-approval
+    attrs:
+      expression: |
+        u = request.context.get("pending_user")
+        return bool(u) and ak_is_group_member(u, name="extended-family-pending")
+  - model: authentik_policies_expression.expressionpolicy
+    id: is-not-extended
+    identifiers:
+      name: pending-user-is-not-only-extended-family
+    attrs:
+      expression: |
+        u = request.context.get("pending_user")
+        return not u or u.is_superuser or set(u.all_groups().values_list("name", flat=True)) != {"extended-family"}
+  - model: authentik_policies_expression.expressionpolicy
+    id: is-only-extended
+    identifiers:
+      name: google-sign-in-only-extended-family
+    attrs:
+      expression: |
+        u = request.context.get("pending_user")
+        return bool(u) and not u.is_superuser and set(u.all_groups().values_list("name", flat=True)) == {"extended-family"}
+  - model: authentik_flows.flowstagebinding
+    id: source-login-waiting
+    identifiers:
+      target: !KeyOf source-login-flow
+      stage: !KeyOf waiting-deny
+      order: 10
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf is-pending
+      target: !KeyOf source-login-waiting
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    id: source-login-other
+    identifiers:
+      target: !KeyOf source-login-flow
+      stage: !KeyOf not-extended-deny
+      order: 20
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf is-not-extended
+      target: !KeyOf source-login-other
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    id: source-login-session
+    identifiers:
+      target: !KeyOf source-login-flow
+      stage: !KeyOf invite-login
+      order: 30
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf is-only-extended
+      target: !KeyOf source-login-session
       order: 0

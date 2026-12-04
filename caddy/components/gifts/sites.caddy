@@ -1,24 +1,58 @@
 # caddy/components/gifts/sites.caddy (component gifts; copied into caddy/enabled/ by ./homelab configure)
-# Gifts (RUNBOOK.md 7f): public, only its own Authentik login, no forward-auth.
-# Wishlist: accounts only through Authentik. While it has no user, /login sends to its setup wizard, whose first
-# account (/signup) becomes admin; its invites (/signup?token=), password reset and recovery make password
-# accounts: all refused here, and the wizard's way in goes to Authentik instead (wishlist/settings.ts also turns
-# sign-up and password login off).
-(wishlist) {
-	@local_accounts path /signup /signup/* /forgot-password /forgot-password/* /reset-password /reset-password/*
-	respond @local_accounts "Sign in with your {$BRAND} account." 403
-	redir /setup-wizard* /login/oidc
-	reverse_proxy wishlist:3280 {
-		# Its list pages stream live updates
-		flush_interval -1
+# Gifts (RUNBOOK.md 7f): Keepsake in HomersLab mode, this Caddy its edge (KEEPSAKE_EDGE_IDENTITY=homerslab-v1,
+# Keepsake's contracts/homerslab-app.yaml). Keepsake believes X-HomersLab-Person, -Name and -Role from Caddy's
+# address (KEEPSAKE_TRUSTED_PROXY=172.21.1.11), so:
+#   - every X-HomersLab-* header a client sends is deleted first, on every path, the guest paths included (they
+#     come from Caddy's address too: identity.strips_client_headers: all_paths);
+#   - only the guest paths pass without Authentik; everything else goes through forward-auth, and Caddy then sets
+#     the three headers itself from what the outpost said.
+(keepsake) {
+	route {
+		request_header -X-HomersLab-*
+		# Belt and braces: the three Keepsake reads, by name as well
+		request_header -X-HomersLab-Person
+		request_header -X-HomersLab-Name
+		request_header -X-HomersLab-Role
+		# Keepsake's guest_paths (contracts/homerslab-app.yaml at KEEPSAKE_REF): the one place they are named here,
+		# and they must match the manifest's list exactly. Guests by link have no account; /api/guest* takes only a
+		# guest link's token or Keepsake's own guest session; the rest is the web shell's static files.
+		@keepsake_guest path /guest /assets/* /api/guest /api/guest/* /favicon.ico /favicon.svg /apple-touch-icon.png /site.webmanifest /icon-192.png /icon-512.png /maskable-512.png /sw.js
+		handle @keepsake_guest {
+			request_header -X-Authentik-*
+			reverse_proxy keepsake:8080
+		}
+		handle {
+			# In this order (a handle block alone would sort them: the headers set before Authentik answered)
+			route {
+				# (forward_auth) with the uid as well: Keepsake's person id is Authentik's stable uid, never the username
+				request_header -X-Authentik-*
+				reverse_proxy /outpost.goauthentik.io/* authentik-server:9000
+				forward_auth authentik-server:9000 {
+					uri /outpost.goauthentik.io/auth/caddy
+					copy_headers X-Authentik-Uid X-Authentik-Name X-Authentik-Username X-Authentik-Groups
+				}
+				# The role from the groups (Authentik joins them with |): whole names only, so "kids-friends" or
+				# "authentik Admins 2" match nothing; an admin who is also a kid is an admin
+				map {http.request.header.X-Authentik-Groups} {keepsake_role} {
+					"~(^|\|)authentik Admins(\||$)" admin
+					"~(^|\|)kids(\||$)" kid
+					default adult
+				}
+				request_header X-HomersLab-Person {http.request.header.X-Authentik-Uid}
+				request_header X-HomersLab-Name {http.request.header.X-Authentik-Name}
+				request_header X-HomersLab-Role {keepsake_role}
+				reverse_proxy keepsake:8080
+			}
+		}
 	}
 }
 
 gifts.{$DOMAIN}:{$PUBLIC_PORT} {
 	import headers
-	import wishlist
+	import keepsake
 }
 
+# One origin (Keepsake's Origin check and its push subscriptions are bound to it): every other name redirects there
 gifts.{$DOMAIN}, gifts.{$DOMAIN_ALIAS}, gifts.{$DOMAIN_ALIAS}:{$PUBLIC_PORT} {
 	import headers
 	import canonical gifts
@@ -26,10 +60,10 @@ gifts.{$DOMAIN}, gifts.{$DOMAIN_ALIAS}, gifts.{$DOMAIN_ALIAS}:{$PUBLIC_PORT} {
 
 gifts.{$DOMAIN}:8444 {
 	import headers
-	import wishlist
+	import keepsake
 }
 
 gifts.{$DOMAIN_ALIAS}:8444 {
 	import headers
-	redir https://gifts.{$DOMAIN}:{$PUBLIC_PORT}{uri}
+	import canonical gifts
 }

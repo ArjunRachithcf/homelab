@@ -31,6 +31,7 @@ Caddy (HTTPS on your mesh address), Authentik (one sign-in with passkeys and MFA
 | `ADMIN_LOGIN` | optional | Your username in Authentik exactly as written there (capitals matter); empty = ADMIN_USER |
 | `ADMIN_NAME` | needed | Your name, as the sign-in pages and mails show it |
 | `NOTIFY_TO` | needed | Where the homelab's own mails go: failed jobs, drift, the outside heartbeat |
+| `CONTACT_EMAIL` | optional | The address the public privacy page (home.<domain>/privacy) gives for deletion requests; empty: NOTIFY_TO |
 | `BRAND` | default `Home` | How pages, mails and apps name this homelab (e.g. Smith) |
 | `BRAND_SLUG` | default `home` | The same as a short lowercase id (e.g. smith); keep it once set |
 | `SIGNIN_TITLE` | default `Sign in to Home` | Title of the sign-in page |
@@ -266,21 +267,23 @@ Who does which chore and when, with phone apps; kids use it too. Public; only it
 | `DONETICK_OIDC_CLIENT_SECRET` | secret, generated | Donetick's Authentik client secret |
 | `DONETICK_JWT_SECRET` | secret, generated | Signs Donetick's sessions |
 
-### Gifts (Wishlist, our build) (`gifts`)
+### Gifts (Keepsake, built here) (`gifts`)
 
-Wish lists for the family: others claim gifts and the person they're for never sees it; our build hides claims on the server too (wishlist/build.sh). Public; only its own sign-in through Authentik.
+Wishes, celebrations and draws for the family; whoever a gift is for never learns of it, the server keeps the surprise. Built locally from a pinned commit (keepsake/build.sh). Public; sign-in through Authentik, guest links and Keepsake's own passkeys reach it without.
 
 - needs `core`
 - goes well with `backups`
 - runs on fedora, debian, ubuntu, arch
-- containers `wishlist`
+- containers `keepsake`
 - public at `gifts.<domain>`
 
 | Setting | | What it is |
 |---|---|---|
-| `WISHLIST_TAG` | default `0.69.0` | Wishlist version (Gifts): upstream's tag, built with our patch by wishlist/build.sh |
-| `WISHLIST_CURRENCY` | default `USD` | Gifts' default currency (ISO code); each wish can still have its own |
-| `WISHLIST_OIDC_CLIENT_SECRET` | secret, generated | Wishlist's Authentik client secret |
+| `KEEPSAKE_REF` | default `c246977580c08f9b96991d5eb09f19bd1ec92b7a` | Keepsake's commit (Gifts): a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh |
+| `GOOGLE_CLIENT_ID` | optional | Google OAuth client ID for the extended family's "Sign in with Google" (empty: invitations only) |
+| `GOOGLE_CLIENT_SECRET` | secret, asked | Google OAuth client secret (typed into the family wizard, never generated) |
+| `GIFTS_NTFY_TOPIC` | default `signups` | ntfy topic for Google sign-ups waiting for approval (component ntfy) |
+| `GIFTS_NTFY_TOKEN` | secret, asked | ntfy access token Authentik writes to that topic with (written by the wizard) |
 
 ### Things (Homebox) (`things`)
 

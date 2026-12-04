@@ -137,6 +137,15 @@ http:// {
 		# The web app manifest and its icons too: browsers fetch them without cookies (PWA, RUNBOOK.md 7e).
 		@brand path /logo.png /logo-white.png /logo-light.png /logo-dark.png /mark.png /favicon.png /apple-touch-icon.png /manifest.webmanifest /icon-192.png /icon-512.png
 		file_server @brand
+		# What this server is and its privacy policy (Google's consent screen links to both, RUNBOOK.md 7f): public,
+		# exactly these two pages and their stylesheet (the logos are public above); the rest needs a sign-in
+		@legal_page path /about /privacy
+		rewrite @legal_page {path}.html
+		@legal path /about.html /privacy.html /legal.css
+		templates @legal {
+			mime text/html
+		}
+		file_server @legal
 		import forward_auth
 		# The detail sheets and the console (ops/server.py, RUNBOOK.md 7e "Details" and "Console"):
 		# admins and operators only. The groups header comes from forward-auth (client-sent copies
@@ -193,6 +202,13 @@ http:// {
 		# heartbeat.sh's file: index.html and apps.json read it from disk; admins-only detail stays there
 		@heartbeat path /status/heartbeat.json
 		respond @heartbeat 404
+		# The apps' up/down checks: the family's (and its admins and operators) only, not the extended family (Gifts
+		# alone: no list of the other apps, nor which are down)
+		@status_others {
+			path /status/*
+			not header_regexp X-Authentik-Groups "(^|\|)(family|kids|authentik Admins|operators)(\||$)"
+		}
+		respond @status_others 403
 		import status auth authentik-server:9000 /-/health/live/
 		import status ops ops:8080 /ops/data/console.json
 		# The chosen components' status checks (caddy/components/<id>/status.caddy, ./homelab configure)

@@ -12,19 +12,29 @@ served, e.g. the rendered home page). Same output = same behaviour, whatever the
 """
 from __future__ import annotations
 
+import os
+import sys
+
+# Python 3.11+ (tomllib, through lib/configure.py): an older python3 first on PATH re-runs this with the system's
+if sys.version_info < (3, 11) and not os.environ.get("MATRIX_REEXEC"):
+    os.environ["MATRIX_REEXEC"] = "1"
+    for _py in ("/usr/bin/python3", "/usr/local/bin/python3", "/opt/homebrew/bin/python3"):
+        if os.path.exists(_py) and os.path.realpath(_py) != os.path.realpath(sys.executable):
+            os.execv(_py, [_py, *sys.argv])
+if sys.version_info < (3, 11):
+    sys.exit("matrix.py: needs python3 3.11 or later (tomllib); put one first on PATH")
+
 import argparse
 import concurrent.futures
 import hashlib
 import http.client
 import http.server
 import json
-import os
 import re
 import shutil
 import socket
 import ssl
 import subprocess
-import sys
 import tempfile
 import threading
 import time
@@ -53,6 +63,9 @@ PATHS = [
     ("POST", "/graph/v1.0/drives/d/items/i/createLink"), ("POST", "/graph/v1.0/drives/d/root/createLink"),
     ("GET", "/api/token/create_owner/"), ("POST", "/api/users"), ("POST", "/api/login"),
 ]
+# What a client might send to be someone in Keepsake (its edge headers, every spelling): never arrives as sent
+FORGED_HOMERSLAB = {"X-HomersLab-Role": "admin", "x-homerslab-person": "forged-person", "X-HOMERSLAB-NAME": "Forged",
+                    "X-Homerslab-Extra": "1"}
 # Stub Authentik users (cookie stub_user=<key>); "" = not signed in
 USERS = {
     "": None,
@@ -64,7 +77,10 @@ USERS = {
     "nog": ("nina", "", "Nina Example"),
 }
 # Signed-in users only the rows below use (not every host × path): an admin who may SSH (ssh-admins)
-ROW_USERS = {"sshadm": ("sam", "authentik Admins|ssh-admins|family", "Sam Example")}
+ROW_USERS = {"sshadm": ("sam", "authentik Admins|ssh-admins|family", "Sam Example"),
+             # Gifts' role from the groups: whole names only
+             "kidsf": ("kai", "family|kids-friends", "Kai Example"), "ext": ("erna", "extended-family", "Erna Example"),
+             "adkid": ("aki", "kids|authentik Admins|family", "Aki Example"), "admins2": ("ada", "authentik Admins 2|family", "Ada Example")}
 # Requests that sign in with something other than the cookie: (host, method, path, headers), on every TLS listener
 CREDENTIALS = [
     ("paperless", "GET", "/api/documents/", {"Authorization": "Basic YWRtaW46eA=="}),
@@ -78,12 +94,25 @@ CREDENTIALS = [
     ("paperless", "GET", "/api/auth/headless/app/v1/config", {}),
     ("games", "POST", "/api/token", {}),
     ("games", "POST", "/api/token/", {}),
-    # Gifts (Wishlist): its own accounts (sign-up, invites, password reset) shut, also in another case or %-encoded;
-    # its setup wizard (the first account = admin) goes to Authentik
-    *[("gifts", m, path, {}) for m, path in (
-        ("POST", "/signup"), ("POST", "/signup?token=x"), ("GET", "/signup/"), ("POST", "/SignUp"), ("POST", "/%73ignup"),
-        ("POST", "/forgot-password"), ("POST", "/reset-password?token=x"), ("GET", "/setup-wizard"),
-        ("GET", "/setup-wizard/step/1"))],
+    # The home site's two public pages (Google's consent screen links to them) and their stylesheet: no sign-in; any
+    # other path near them, another spelling or a way past them still needs Authentik
+    *[("home", "GET", path, {}) for path in (
+        "/about", "/privacy", "/legal.css", "/about.html", "/privacy.html", "/about?x=1", "/about/", "/ABOUT",
+        "/about/../index.html", "/about/..%2findex.html", "/about%2f..%2fapps.json", "/legal.css/../apps.json",
+        "/privacy/../ops/data/jobs.json", "/about.html/", "/index.html", "/apps.json")],
+    # Gifts (Keepsake, its edge): a client's own X-HomersLab-* never reach it, in any spelling, on the guest paths (which
+    # pass without Authentik: Keepsake's guest_paths) as on the rest (which go to Authentik first); a path near a guest
+    # path, another spelling of one or a session cookie of Keepsake's gets no bypass
+    *[("gifts", m, path, {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB}) for m, path in (
+        ("GET", "/guest"), ("GET", "/assets/index-abc.js"), ("POST", "/api/guest"), ("POST", "/api/guest/session"),
+        ("GET", "/favicon.ico"), ("GET", "/favicon.svg"), ("GET", "/apple-touch-icon.png"), ("GET", "/site.webmanifest"),
+        ("GET", "/icon-192.png"), ("GET", "/icon-512.png"), ("GET", "/maskable-512.png"), ("GET", "/sw.js"),
+        ("GET", "/"), ("GET", "/api/people"), ("GET", "/api/health"), ("GET", "/guests"), ("GET", "/guest/x"),
+        ("GET", "/api/guests"), ("GET", "/api/guestx"), ("GET", "/assets"), ("GET", "/icon-1024.png"), ("GET", "/favicon.png"),
+        ("GET", "/passkey"), ("GET", "/enrol"), ("POST", "/api/auth/sign-in/options"), ("GET", "/api/auth/session"),
+        ("GET", "/assets/../api/people"), ("GET", "/assets/%2e%2e/api/people"), ("GET", "/api/guest/../people"),
+        ("GET", "//api/people"))],
+    ("gifts", "GET", "/api/people", {"X-Matrix-Probe": "homerslab", "Cookie": "__Host-keepsake_session=x"}),
     # Downloads (qBittorrent, Prowlarr, Radarr, Sonarr, Lidarr, Bazarr, Bindery): Authentik before every path, whatever
     # key comes along; their API keys never leave the downloads network
     *[(h, "GET", path, hdrs) for h in ("qbit", "prowlarr", "radarr", "sonarr", "lidarr", "subs", "bindery")
@@ -121,6 +150,18 @@ SIGNED_IN = [
     *[("bindery", m, path, {}, "anna") for m, path in (
         ("GET", "/setup"), ("GET", "/setup/admin"), ("POST", "/api/v1/auth/setup"), ("POST", "/api/v1/auth/setup/"),
         ("POST", "/api/v1/Auth/Setup"), ("GET", "/api/v1/auth/oidc/authentik/login"), ("GET", "/"))],
+    # Gifts: signed in, Caddy says who (Authentik's uid, name) and the role; a client's own claims never survive
+    *[("gifts", "GET", "/api/people", {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB}, u)
+      for u in ("anna", "kim", "admin", "nog", "kidsf", "ext", "adkid", "admins2")],
+    ("gifts", "GET", "/guest", {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB}, "anna"),
+    # The extended family on home.*: the page and its app list (Gifts' tile only), never the other apps' up/down
+    # checks, the heartbeat, the console or the admins' sheets
+    *[("home", m, path, {}, "ext") for m, path in (
+        ("GET", "/"), ("GET", "/apps.json"), ("GET", "/status/gifts"), ("GET", "/status/auth"), ("GET", "/status/ops"),
+        ("GET", "/STATUS/gifts"), ("GET", "/status/heartbeat.json"), ("GET", "/ops/data/jobs.json"), ("GET", "/ops/keys"),
+        ("GET", "/console/"), ("POST", "/ops/run/backup"), ("POST", "/ops/run/restart-paperless"), ("GET", "/about"))],
+    # and the family's own status checks still answer
+    *[("home", "GET", path, {}, u) for u in ("anna", "kim", "op") for path in ("/status/gifts", "/status/auth")],
     # Bazarr: its Basic login is Caddy's (BAZARR_AUTH), whatever the browser sends
     ("subs", "GET", "/", {"X-Matrix-Probe": "auth"}, "admin"),
     ("subs", "GET", "/api/system/status", {"X-Matrix-Probe": "auth", "Authorization": "Basic Zm9yZ2VkOmZvcmdlZA=="}, "admin"),
@@ -210,6 +251,7 @@ def stub_handler(name: str, domain: str):
                     if user[1]:
                         self.send_header("X-Authentik-Groups", user[1])
                     self.send_header("X-Authentik-Name", user[2])
+                    self.send_header("X-Authentik-Uid", "uid-" + (user[0] or "admin"))
                     self.send_header("X-Authentik-Email", user[0] + "@example.org")
                     self.send_header("Content-Length", "0")
                     self.end_headers()
@@ -227,6 +269,10 @@ def stub_handler(name: str, domain: str):
             elif probe == "seerr":   # Next.js's own subrequests' header, Seerr's API key (its admin)
                 body += "".join(f" {h.lower()}={self.headers.get(h, '-')}"
                                 for h in ("X-Middleware-Subrequest", "X-Api-Key", "X-Api-User"))
+            elif probe == "homerslab":   # Keepsake: every X-HomersLab-* header it got, and the Authentik uid
+                got = sorted((k.lower(), v) for k, v in self.headers.items() if k.lower().startswith("x-homerslab-"))
+                body += " homerslab=" + (",".join(f"{k[12:]}:{v}" for k, v in got) or "-")
+                body += " xauid=" + self.headers.get("X-Authentik-Uid", "-")
             elif probe == "mesh":    # the SSH keys sheet: whether Caddy told ops the client is on NetBird
                 body += " x-homelab-mesh=" + self.headers.get("X-Homelab-Mesh", "-")
             elif probe == "auth":    # the Authorization the app got: Caddy's own (BAZARR_AUTH) or something else

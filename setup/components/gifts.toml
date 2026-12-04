@@ -1,5 +1,5 @@
-title = "Gifts (Wishlist, our build)"
-description = "Wish lists for the family: others claim gifts and the person they're for never sees it; our build hides claims on the server too (wishlist/build.sh). Public; only its own sign-in through Authentik."
+title = "Gifts (Keepsake, built here)"
+description = "Wishes, celebrations and draws for the family; whoever a gift is for never learns of it, the server keeps the surprise. Built locally from a pinned commit (keepsake/build.sh). Public; sign-in through Authentik, guest links and Keepsake's own passkeys reach it without."
 category = "apps"
 core = false
 requires = ["core"]
@@ -7,14 +7,14 @@ suggests = ["backups"]
 conflicts = []
 gpu = "none"
 platforms = ["fedora", "debian", "ubuntu", "arch"]
-services = ["wishlist"]
+services = ["keepsake"]
 public_names = ["gifts"]
 peer_names = ["gifts"]
-blueprints = ["gifts.yaml"]
+blueprints = ["gifts.yaml", "gifts-google.yaml"]
 jobs = []
 ansible = ""
-stages = ["family:secrets", "family:wishlist", "family:authentik", "family:start", "family:zones", "family:first",
-          "family:proxy", "family:phones", "family:backup"]
+stages = ["family:secrets", "family:keepsake", "family:authentik", "family:start", "family:zones", "family:first",
+          "family:proxy", "family:google", "family:phones", "family:backup"]
 
 
 [[tiles]]
@@ -22,24 +22,40 @@ order = 139
 id = "gifts"
 name = "Gifts"
 kids = "Gifts"
-desc = "Wish lists, without spoiling the surprise"
+desc = "Wishes and draws, the surprise kept"
 url = "https://gifts.%s/"
-icon = "/apps/wishlist.png"
+icon = "/apps/keepsake.png"
 status = "gifts"
 group = "life"
-audience = "family-and-kids"
+audience = "everyone-with-gifts"
 
-[options.WISHLIST_TAG]
-help = "Wishlist version (Gifts): upstream's tag, built with our patch by wishlist/build.sh"
+[options.KEEPSAKE_REF]
+help = "Keepsake's commit (Gifts): a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh"
 type = "tag"
-default = "0.69.0"
+default = "c246977580c08f9b96991d5eb09f19bd1ec92b7a"
 advanced = true
-[options.WISHLIST_CURRENCY]
-help = "Gifts' default currency (ISO code); each wish can still have its own"
+
+[options.GOOGLE_CLIENT_ID]
+help = "Google OAuth client ID for the extended family's \"Sign in with Google\" (empty: invitations only)"
 type = "text"
-default = "USD"
-[options.WISHLIST_OIDC_CLIENT_SECRET]
-help = "Wishlist's Authentik client secret"
+set_by = "family:google"
+[options.GOOGLE_CLIENT_SECRET]
+help = "Google OAuth client secret (typed into the family wizard, never generated)"
 type = "secret"
-required = true
-generate = "openssl rand -base64 48 | tr -d '\\n/+='"
+set_by = "family:google"
+[options.GIFTS_NTFY_TOPIC]
+help = "ntfy topic for Google sign-ups waiting for approval (component ntfy)"
+type = "text"
+default = "signups"
+advanced = true
+[options.GIFTS_NTFY_TOKEN]
+help = "ntfy access token Authentik writes to that topic with (written by the wizard)"
+type = "secret"
+set_by = "family:google"
+
+# What Authentik needs beyond the blueprint (lib/authentik.py): a list addition the blueprint would replace
+[authentik]
+outpost = ["Provider for Gifts (Keepsake)"]
+# Applied after gifts.yaml, each only when every secret it reads (!Env) is in .env; then its sources go on the sign-in page
+optional_blueprints = ["gifts-google.yaml"]
+sources = ["google"]

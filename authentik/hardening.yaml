@@ -99,7 +99,9 @@ entries:
     attrs:
       expression: |
         pending = request.context.get("pending_user")
-        return bool(pending) and not pending.attributes.get("phone")
+        # Not the extended family (Gifts only, authentik/gifts.yaml): nobody here needs their number
+        return (bool(pending) and not pending.attributes.get("phone")
+                and not ak_is_group_member(pending, name="extended-family"))
 
   - model: authentik_flows.flowstagebinding
     id: phone-missing-binding

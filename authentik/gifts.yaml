@@ -1,52 +1,511 @@
 # ~/homelab/authentik/gifts.yaml
-# Gifts (gifts.<domain>, component gifts, RUNBOOK.md step 7f). Applied by
-# `authentik/setup-ssh.sh family-apps` when gifts is chosen (also part of `hardening`). Only its own
-# Authentik login, no forward-auth: a confidential client (client_id wishlist, secret
-# WISHLIST_OIDC_CLIENT_SECRET from .env), family and kids.
+# Gifts (gifts.<domain>, component gifts, RUNBOOK.md step 7f): Keepsake behind forward-auth, and the extended
+# family's way in. Applied by `authentik/setup-ssh.sh family-apps` when gifts is chosen (also part of `hardening`);
+# setup-ssh.sh then puts the provider on the embedded outpost ([authentik] in setup/components/gifts.toml) and, once
+# GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET are in .env, applies gifts-google.yaml (the Google source).
 #
-# Needs the secret in the worker's environment (setup-ssh.sh passes it from .env) and the
-# mapping "email (verified)" from family.yaml. Wishlist knows no admin group: everyone signs in as a member,
-# and `wishlist/setup.sh admin LOGIN` (family-wizard.sh, after the first sign-in) makes an admin.
+# Who gets in: family, kids and extended-family. extended-family is for Gifts only: no other app binds it (and every
+# other app binds a group, tests/unit/test_extended_family.py), the home page shows them the Gifts tile alone.
+#   - Invited (setup-ssh.sh invite NAME [DAYS], or Directory → Invitations with the flow extended-family-invite): a
+#     single-use, expiring invitation; a passkey, no password; straight into extended-family (an admin's invitation is
+#     the approval). The sign-up rule for the family's own domains is on the default sign-up flow only, not here.
+#   - Google (gifts-google.yaml): a new account lands in extended-family-pending, which opens nothing and never gets a
+#     session ("Waiting for approval"); the admins get a mail (and an ntfy message when ntfy has a token for it).
+#     Approval: setup-ssh.sh approve USER (or move them from extended-family-pending to extended-family by hand).
+#     Never matched to an existing account by address (user_matching_mode email_deny).
 version: 1
 metadata:
   name: homelab - Gifts
   labels:
     blueprints.goauthentik.io/instantiate: "false"
 entries:
-  # ── Gifts (gifts.<domain>) ── Wishlist: its callback is /login
-  - model: authentik_providers_oauth2.oauth2provider
-    id: wishlist-provider
-    identifiers:
-      name: Provider for Gifts
-    attrs:
-      client_type: confidential
-      grant_types: [authorization_code]
-      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
-      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
-      signing_key: !Find [authentik_crypto.certificatekeypair, [name, authentik Self-signed Certificate]]
-      sub_mode: hashed_user_id
-      include_claims_in_id_token: true
-      issuer_mode: per_provider
-      property_mappings:
-        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
-        - !Find [authentik_providers_oauth2.scopemapping, [name, email (verified)]]
-        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
-      client_id: wishlist
-      client_secret: !Env WISHLIST_OIDC_CLIENT_SECRET
-      redirect_uris:
-        - matching_mode: strict
-          url: https://gifts.__DOMAIN__:__PUBLIC_PORT__/login
+  # ── Wishlist, retired (Keepsake replaced it): its app and OIDC client go ──
   - model: authentik_core.application
-    id: wishlist-app
+    state: absent
     identifiers:
       slug: wishlist
+  - model: authentik_providers_oauth2.oauth2provider
+    state: absent
+    identifiers:
+      name: Provider for Gifts
+
+  # ── Groups ──────────────────────────────────────────────────────────────
+  # Grandparents, aunts, friends of the family: Gifts and nothing else
+  - model: authentik_core.group
+    id: extended-family
+    identifiers:
+      name: extended-family
+    attrs:
+      # no parent and never superuser: their members' inherited groups are theirs alone (hardening puts it back)
+      is_superuser: false
+      parents: []
+  # Signed up with Google, not approved yet: bound to nothing, and its members never get a session
+  - model: authentik_core.group
+    id: extended-family-pending
+    identifiers:
+      name: extended-family-pending
+    attrs:
+      # no parent and never superuser: their members' inherited groups are theirs alone (hardening puts it back)
+      is_superuser: false
+      parents: []
+
+  # ── Gifts (gifts.<domain>): forward-auth through Caddy and the embedded outpost ──
+  # Caddy sets X-HomersLab-Person (from the uid header), -Name and -Role from what the outpost sends
+  # (caddy/components/gifts/sites.caddy). External host with the public port: Caddy serves the site only there.
+  - model: authentik_providers_proxy.proxyprovider
+    id: gifts-provider
+    identifiers:
+      name: Provider for Gifts (Keepsake)
+    attrs:
+      mode: forward_single
+      external_host: https://gifts.__DOMAIN__:__PUBLIC_PORT__
+      authorization_flow: !Find [authentik_flows.flow, [slug, default-provider-authorization-implicit-consent]]
+      invalidation_flow: !Find [authentik_flows.flow, [slug, default-provider-invalidation-flow]]
+      property_mappings:
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-openid]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-email]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
+        - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/proxy/scope-proxy]]
+  # In family, kids or extended-family, and not waiting for approval: both (mode all). Waiting wins, even for someone
+  # also in extended-family.
+  - model: authentik_policies_expression.expressionpolicy
+    id: gifts-member
+    identifiers:
+      name: gifts-family-kids-or-extended-family
+    attrs:
+      expression: |
+        return any(ak_is_group_member(request.user, name=g) for g in ("family", "kids", "extended-family"))
+  - model: authentik_core.application
+    id: gifts-app
+    identifiers:
+      slug: gifts
     attrs:
       name: Gifts
-      provider: !KeyOf wishlist-provider
+      provider: !KeyOf gifts-provider
       meta_launch_url: https://gifts.__DOMAIN__:__PUBLIC_PORT__/
-      policy_engine_mode: any
+      policy_engine_mode: all
   - model: authentik_policies.policybinding
     identifiers:
-      target: !KeyOf wishlist-app
-      group: !Find [authentik_core.group, [name, family]]
+      target: !KeyOf gifts-app
+      policy: !KeyOf gifts-member
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf gifts-app
+      group: !KeyOf extended-family-pending
+      order: 1
+    attrs:
+      negate: true
+  # Home (family.yaml's allow-list): the extended family too (they find Gifts there). Never the waiting group.
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !Find [authentik_core.application, [slug, home]]
+      group: !KeyOf extended-family
+      order: 10
+
+  # ── Invitations: flow extended-family-invite ───────────────────────────
+  # Invitation (single use, expiring; required) → name, username, address → the account, into extended-family →
+  # a passkey → signed in. No password stage: the account never has one.
+  - model: authentik_flows.flow
+    id: invite-flow
+    identifiers:
+      slug: extended-family-invite
+    attrs:
+      name: __BRAND__ invitation
+      title: Welcome to __BRAND__'s gifts
+      designation: enrollment
+      authentication: require_unauthenticated
+  - model: authentik_stages_invitation.invitationstage
+    id: invite-invitation
+    identifiers:
+      name: extended-family-invitation
+    attrs:
+      continue_flow_without_invitation: false
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-name
+    identifiers:
+      name: extended-family-field-name
+    attrs:
+      field_key: name
+      label: Your name
+      type: text
+      required: true
+      placeholder: Your name
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-username
+    identifiers:
+      name: extended-family-field-username
+    attrs:
+      field_key: username
+      label: Username
+      type: username
+      required: true
+      placeholder: Username
+      order: 1
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-email
+    identifiers:
+      name: extended-family-field-email
+    attrs:
+      field_key: email
+      label: Email
+      type: email
+      required: true
+      placeholder: Email
+      order: 2
+  - model: authentik_stages_prompt.promptstage
+    id: invite-prompt
+    identifiers:
+      name: extended-family-invite-prompt
+    attrs:
+      fields: [!KeyOf invite-field-name, !KeyOf invite-field-username, !KeyOf invite-field-email]
+  - model: authentik_stages_user_write.userwritestage
+    id: invite-write
+    identifiers:
+      name: extended-family-invite-write
+    attrs:
+      user_creation_mode: always_create
+      create_users_as_inactive: false
+      create_users_group: !KeyOf extended-family
+      user_type: internal
+  - model: authentik_stages_authenticator_webauthn.authenticatorwebauthnstage
+    id: invite-passkey
+    identifiers:
+      name: extended-family-passkey-setup
+    attrs:
+      friendly_name: Passkey
+      user_verification: required
+      resident_key_requirement: required
+      device_type_restrictions: []
+  - model: authentik_stages_user_login.userloginstage
+    id: invite-login
+    identifiers:
+      name: extended-family-invite-login
+    attrs:
+      session_duration: hours=12
+  # An address (or username) someone here already has, in any case: refused before an account is made, never a second
+  # account beside theirs. In the invitation flow and in Google's (whose email_deny compares exactly).
+  - model: authentik_stages_deny.denystage
+    id: address-taken-deny
+    identifiers:
+      name: extended-family-address-taken
+    attrs:
+      deny_message: This address already has an account here. Sign in with that account instead.
+  - model: authentik_policies_expression.expressionpolicy
+    id: address-taken
+    identifiers:
+      name: google-address-already-here
+    attrs:
+      expression: |
+        from authentik.core.models import User
+        data = request.context.get("prompt_data", {}) or {}
+        email = (data.get("email") or "").strip()
+        name = (data.get("username") or "").strip()
+        return (not email or User.objects.filter(email__iexact=email).exists()
+                or (name and User.objects.filter(username__iexact=name).exists()))
+  # The account never has a password (Django would otherwise count the empty one as "usable"): set once it exists,
+  # before its passkey. Always True.
+  - model: authentik_policies_expression.expressionpolicy
+    id: no-password
+    identifiers:
+      name: extended-family-no-password
+    attrs:
+      expression: |
+        u = request.context.get("pending_user")
+        if u and u.pk and u.has_usable_password():
+            u.set_unusable_password()
+            u.save(update_fields=["password"])
+        return True
+
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-invitation
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-prompt
+      order: 20
+  - model: authentik_flows.flowstagebinding
+    id: invite-taken-binding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf address-taken-deny
+      order: 25
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf address-taken
+      target: !KeyOf invite-taken-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-write
+      order: 30
+  - model: authentik_flows.flowstagebinding
+    id: invite-passkey-binding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-passkey
+      order: 40
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf no-password
+      target: !KeyOf invite-passkey-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-login
+      order: 50
+
+  # ── Google sign-in's flows (the source itself: gifts-google.yaml) ───────
+  # "Waiting for approval": where a new Google account ends up (no session), and what a waiting one sees later
+  - model: authentik_stages_deny.denystage
+    id: waiting-deny
+    identifiers:
+      name: extended-family-waiting
+    attrs:
+      deny_message: Waiting for approval. You'll get into __BRAND__'s gifts once someone in the family lets you in.
+  - model: authentik_flows.flow
+    id: waiting-flow
+    identifiers:
+      slug: extended-family-waiting
+    attrs:
+      name: __BRAND__ waiting for approval
+      title: Waiting for approval
+      designation: authentication
+      authentication: none
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf waiting-flow
+      stage: !KeyOf waiting-deny
+      order: 10
+
+  # Enrolment (a Google account no one here has): the account, only in extended-family-pending, never signed in;
+  # the admins told; then the waiting page. The username is the Google address (gifts-google.yaml's mapping).
+  - model: authentik_flows.flow
+    id: source-enrol-flow
+    identifiers:
+      slug: extended-family-source-enrollment
+    attrs:
+      name: __BRAND__ sign-up with Google (waits for approval)
+      title: Waiting for approval
+      designation: enrollment
+      authentication: require_unauthenticated
+  - model: authentik_stages_user_write.userwritestage
+    id: source-write
+    identifiers:
+      name: extended-family-pending-write
+    attrs:
+      user_creation_mode: always_create
+      create_users_as_inactive: false
+      create_users_group: !KeyOf extended-family-pending
+      user_type: internal
+  # Writes nothing new (the account exists by now); its binding's policy tells the admins and points the end of
+  # the flow at the waiting page instead of the app (which would only send them back to the sign-in page)
+  - model: authentik_stages_user_write.userwritestage
+    id: source-told
+    identifiers:
+      name: extended-family-pending-notify
+    attrs:
+      user_creation_mode: never_create
+  - model: authentik_policies_expression.expressionpolicy
+    id: pending-notify
+    identifiers:
+      name: extended-family-pending-notify
+    attrs:
+      expression: |
+        import os
+        from authentik.core.models import User
+        context["flow_plan"].context["redirect"] = "/if/flow/extended-family-waiting/"
+        try:
+            u = request.context.get("pending_user")
+            if u and u.pk:
+                if u.has_usable_password():
+                    u.set_unusable_password()
+                    u.save(update_fields=["password"])
+                to = [a.email for a in User.objects.filter(
+                    is_active=True, groups__name="authentik Admins").exclude(email="")]
+                member = {
+                    "name": u.name or u.username,
+                    "username": u.username,
+                    "email": u.email,
+                    "admin_url": f"https://auth.__DOMAIN__:__PUBLIC_PORT__/if/admin/#/identity/users/{u.pk}",
+                }
+                if to:
+                    ak_send_email(to, f"__BRAND__: Waiting for approval: {member['name']}",
+                                  template="__BRAND_SLUG__/approval_notice.html", context={"member": member})
+                # ntfy (component ntfy): only with a token for it (family-wizard.sh, docker-compose.yml)
+                token = os.environ.get("HOMELAB_SIGNUPS_NTFY_TOKEN", "")
+                topic = os.environ.get("HOMELAB_SIGNUPS_NTFY_TOPIC", "") or "signups"
+                if token:
+                    import requests
+                    requests.post(f"http://ntfy/{topic}", timeout=5,
+                                  data=f"{member['name']} ({member['email']}) signed up with Google and waits: "
+                                       f"setup-ssh.sh approve {member['username']}".encode(),
+                                  headers={"Authorization": f"Bearer {token}", "Title": "__BRAND__: waiting for approval",
+                                           "Tags": "gift"})
+        except Exception as exc:
+            ak_logger.warning("extended-family-pending-notify failed", exc=exc)
+        return True
+  # An address Google hasn't verified: refused (the approval mail and `setup-ssh.sh pending` would show an address
+  # that may not be theirs). Google's userinfo says verified_email (v1) or email_verified (OIDC).
+  - model: authentik_stages_deny.denystage
+    id: unverified-deny
+    identifiers:
+      name: extended-family-unverified
+    attrs:
+      deny_message: Google hasn't confirmed this address. Confirm it with Google, then try again.
+  - model: authentik_policies_expression.expressionpolicy
+    id: unverified
+    identifiers:
+      name: google-address-not-verified
+    attrs:
+      expression: |
+        info = request.context.get("oauth_userinfo") or {}
+        return not (info.get("email_verified") is True or info.get("verified_email") is True)
+  - model: authentik_flows.flowstagebinding
+    id: source-unverified-binding
+    identifiers:
+      target: !KeyOf source-enrol-flow
+      stage: !KeyOf unverified-deny
+      order: 3
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf unverified
+      target: !KeyOf source-unverified-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    id: source-taken-binding
+    identifiers:
+      target: !KeyOf source-enrol-flow
+      stage: !KeyOf address-taken-deny
+      order: 5
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf address-taken
+      target: !KeyOf source-taken-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf source-enrol-flow
+      stage: !KeyOf source-write
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    id: source-told-binding
+    identifiers:
+      target: !KeyOf source-enrol-flow
+      stage: !KeyOf source-told
+      order: 20
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf pending-notify
+      target: !KeyOf source-told-binding
+      order: 0
+
+  # Signing in with Google again: a session only for someone in extended-family and no other group. Still waiting →
+  # the waiting message; anyone else (family who linked Google, someone moved into family who kept extended-family,
+  # an admin) → refused: they sign in with their own passkey or password and MFA, never around them.
+  - model: authentik_flows.flow
+    id: source-login-flow
+    identifiers:
+      slug: extended-family-source-login
+    attrs:
+      name: __BRAND__ sign-in with Google
+      title: Sign in
+      designation: authentication
+      authentication: require_unauthenticated
+  - model: authentik_stages_deny.denystage
+    id: not-extended-deny
+    identifiers:
+      name: extended-family-google-only
+    attrs:
+      deny_message: Please sign in with your own __BRAND__ account instead.
+  - model: authentik_policies_expression.expressionpolicy
+    id: is-pending
+    identifiers:
+      name: pending-user-waits-for-approval
+    attrs:
+      expression: |
+        u = request.context.get("pending_user")
+        return bool(u) and ak_is_group_member(u, name="extended-family-pending")
+  # A session only for someone whose groups are exactly {extended-family}: anyone also in family, kids, authentik
+  # Admins or any other group signs in with their own account and MFA, never with Google alone
+  - model: authentik_policies_expression.expressionpolicy
+    id: is-not-extended
+    identifiers:
+      name: pending-user-is-not-only-extended-family
+    attrs:
+      expression: |
+        u = request.context.get("pending_user")
+        return not u or u.is_superuser or set(u.all_groups().values_list("name", flat=True)) != {"extended-family"}
+  # The same rule the other way round, on the login stage itself: the deny stages above only give the friendly
+  # message, and a policy that errors fails (a deny stage would drop out), so any error here means no session
+  - model: authentik_policies_expression.expressionpolicy
+    id: is-only-extended
+    identifiers:
+      name: google-sign-in-only-extended-family
+    attrs:
+      expression: |
+        u = request.context.get("pending_user")
+        return bool(u) and not u.is_superuser and set(u.all_groups().values_list("name", flat=True)) == {"extended-family"}
+  - model: authentik_flows.flowstagebinding
+    id: source-login-waiting
+    identifiers:
+      target: !KeyOf source-login-flow
+      stage: !KeyOf waiting-deny
+      order: 10
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf is-pending
+      target: !KeyOf source-login-waiting
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    id: source-login-other
+    identifiers:
+      target: !KeyOf source-login-flow
+      stage: !KeyOf not-extended-deny
+      order: 20
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf is-not-extended
+      target: !KeyOf source-login-other
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    id: source-login-session
+    identifiers:
+      target: !KeyOf source-login-flow
+      stage: !KeyOf invite-login
+      order: 30
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf is-only-extended
+      target: !KeyOf source-login-session
       order: 0

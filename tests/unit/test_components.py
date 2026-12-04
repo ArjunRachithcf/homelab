@@ -26,7 +26,7 @@ class Components(unittest.TestCase):
         for c, d in self.comps.items():
             self.assertEqual(set(d) - {"options", "tiles", "authentik", "opt_in"}, FIELDS, c)
             self.assertIn(d.get("opt_in", False), (True, False), c)
-            self.assertLessEqual(set(d.get("authentik", {})), {"outpost", "admin_groups"}, c)
+            self.assertLessEqual(set(d.get("authentik", {})), {"outpost", "admin_groups", "optional_blueprints", "sources"}, c)
             for ref in d["requires"] + d["suggests"] + d["conflicts"]:
                 self.assertIn(ref, self.comps, (c, ref))
             self.assertIn(d["gpu"], ("none", "nvidia"), c)
@@ -92,7 +92,7 @@ class Components(unittest.TestCase):
                 if audiences == {"family"}:
                     self.assertTrue(kids.search(src), f"{bp}: tiles are for family only, but kids may sign in")
                     self.assertNotIn("policy_engine_mode: any", src, bp)
-                elif "family-and-kids" in audiences:
+                elif audiences & {"family-and-kids", "everyone-with-gifts"}:
                     self.assertFalse(kids.search(src), f"{bp}: tiles are for kids too, but kids are refused")
 
     def test_caddy_files(self):

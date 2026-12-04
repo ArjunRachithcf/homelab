@@ -152,10 +152,10 @@ pg_app sharry sharry-db
 family=(chores gifts things family-tree notes wiki news games places)
 for c in "${family[@]}"; do component_on "$c" && { echo "Apps (RUNBOOK.md 7f)…"; break; }; done
 component_on chores && vol_tar donetick-data "$NONE" donetick.db
-if component_on gifts; then
-  vol_tar wishlist-data "$NONE" prod.db
-  vol_tar wishlist-uploads "$NONE"            # the wishes' pictures
-fi
+# Keepsake: its database (and the wishes' pictures beside it). Not its keys (keepsake/keys/: the draws' sealing key, the
+# push key): they are not in `config` below, so a copy of this archive opens no draw (Keepsake's ADR 0004); their copy
+# lives in the password manager (keepsake/README.md)
+component_on gifts && vol_tar keepsake-data "$NONE" keepsake.sqlite
 component_on things && vol_tar homebox-data "$NONE" homebox.db      # also the attachments (receipts, manuals, photos)
 if component_on family-tree; then
   vol_tar gramps-users "$NONE" users.sqlite
@@ -205,6 +205,7 @@ for d in netbird plex; do [[ -d "${RUNTIME_DIRECTORY:-/nonexistent}/$d" ]] && st
 (( ${#staged[@]} )) || echo "Run by hand: no netbird/ or plex/ in this archive (they come from homelab-backup.service)."
 
 echo "Encrypting → $out"
+# Never keepsake/ (its keys): tests/unit/test_extended_family.py holds this list to that
 config=(.env docker-compose.yml Caddyfile caddy site authentik ssh immich proton-drive homeassistant sharry memos)
 component_on paperless && config=(export "${config[@]}")
 profile=()   # Immich's profile pictures (not in Proton Photos)

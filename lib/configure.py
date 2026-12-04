@@ -72,13 +72,18 @@ COPY = [
 ]
 
 
-# Who sees a tile (site/apps.json's variables: $family $kids $paperless $budget $admin)
+# Who sees a tile (site/apps.json's variables: $family $kids $paperless $budget $admin $extended). The extended family
+# ($extended: in extended-family, not in family or kids) sees only "everyone-with-gifts" (Gifts' tile):
+# tests/unit/test_extended_family.py evaluates each of these
 AUDIENCE = {
+    "everyone-with-gifts": "or $family $kids $extended",
     "family-and-kids": "or $family $kids",
     "family": "and (or $family $kids) (not $kids)",
     "paperless": "and (or $family $kids) $paperless (not $kids)",
     "budget": "and (or $family $kids) (not $kids) $budget",
-    "signed-in": "not $kids",
+    "signed-in": "and (not $kids) (not $extended)",
+    # "Add a passkey": the extended family too (their one way to a passkey on a new device)
+    "adults-and-extended": "not $kids",
     "admin": "and $admin (not $kids)",
     "operators": "and $operator (not $kids)",
 }

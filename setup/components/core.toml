@@ -60,7 +60,7 @@ url = "https://auth.%s/if/flow/default-authenticator-webauthn-setup/"
 icon = "/mark.png"
 status = "auth"
 group = "account"
-audience = "signed-in"
+audience = "adults-and-extended"
 comment = "Authentik's passkey setup flow. On a signed-in computer the browser can save it to a phone (QR code) or a security key: that's how a new phone gets a passkey."
 
 [[tiles]]
@@ -125,6 +125,9 @@ required = true
 help = "Where the homelab's own mails go: failed jobs, drift, the outside heartbeat"
 type = "email"
 required = true
+[options.CONTACT_EMAIL]
+help = "The address the public privacy page (home.<domain>/privacy) gives for deletion requests; empty: NOTIFY_TO"
+type = "email"
 [options.BRAND]
 help = "How pages, mails and apps name this homelab (e.g. Smith)"
 type = "text"
