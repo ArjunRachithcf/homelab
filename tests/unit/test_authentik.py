@@ -115,6 +115,26 @@ class Authentik(unittest.TestCase):
         self.assertIn("· wiki.yaml skipped (no OUTLINE_OIDC_CLIENT_SECRET yet)", out)
         self.assertNotIn("wiki", self.applied(calls))
 
+    def test_a_blueprint_adding_to_homes_allow_list_goes_after_family(self):
+        # gifts.yaml binds only extended-family to Home; applied alone it refused the family (2026-12-04)
+        self.set_env(COMPONENTS="core,mesh,gifts,wiki")
+        out, calls = self.run_cmd("family-apps")
+        self.assertEqual(self.applied(calls)[:2], ["family", "gifts"])
+        self.calls.unlink()
+        out, calls = self.run_cmd("hardening")
+        self.assertEqual(self.applied(calls).count("family"), 1)
+        self.assertLess(self.applied(calls).index("family"), self.applied(calls).index("gifts"))
+
+    def test_every_blueprint_touching_home_declares_after_family(self):
+        import tomllib
+        for bp in sorted((ROOT / "authentik").glob("*.yaml")):
+            c = bp.stem
+            toml = ROOT / f"setup/components/{c}.toml"
+            if c == "family" or not toml.is_file() or "[slug, home]" not in bp.read_text():
+                continue
+            extra = tomllib.loads(toml.read_text()).get("authentik", {})
+            self.assertTrue(extra.get("after_family"), f"{c}.yaml binds to Home: [authentik] after_family = true")
+
     def test_component_not_chosen_does_nothing(self):
         self.set_env(COMPONENTS="core,mesh")
         out, calls = self.run_cmd("family-apps")

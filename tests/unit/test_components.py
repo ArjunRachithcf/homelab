@@ -26,7 +26,7 @@ class Components(unittest.TestCase):
         for c, d in self.comps.items():
             self.assertEqual(set(d) - {"options", "tiles", "authentik", "opt_in"}, FIELDS, c)
             self.assertIn(d.get("opt_in", False), (True, False), c)
-            self.assertLessEqual(set(d.get("authentik", {})), {"outpost", "admin_groups", "optional_blueprints", "sources"}, c)
+            self.assertLessEqual(set(d.get("authentik", {})), {"outpost", "admin_groups", "optional_blueprints", "sources", "after_family"}, c)
             for ref in d["requires"] + d["suggests"] + d["conflicts"]:
                 self.assertIn(ref, self.comps, (c, ref))
             self.assertIn(d["gpu"], ("none", "nvidia"), c)
