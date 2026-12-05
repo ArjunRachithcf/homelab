@@ -169,9 +169,13 @@ def component(c: str, skip_missing: bool = False) -> None:
     comps = engine.components()
     if c not in engine.current(comps, env())[0]:
         return
+    extra = comps[c].get("authentik", {})
+    # A blueprint that adds to Home's allow-list (gifts: extended-family) goes after family.yaml's own bindings:
+    # alone, its one group binding would make Home refuse everyone else (2026-12-04).
+    if extra.get("after_family"):
+        family()
     if not apply_blueprint(f"authentik/{c}.yaml", skip_missing=c if skip_missing else None):
         return
-    extra = comps[c].get("authentik", {})
     if extra.get("outpost"):
         say("on_outpost", providers=extra["outpost"])
     # Each only with its secrets in .env (a sign-in source without its client: not made at all)
@@ -183,8 +187,16 @@ def component(c: str, skip_missing: bool = False) -> None:
         say("join_groups", name=admin(), groups=extra["admin_groups"])
 
 
+_family_applied = False
+
+
 def family() -> None:
-    """family.yaml (core): sign-up groups + notice mail, wording/templates, shared mappings, Home forward-auth."""
+    """family.yaml (core): sign-up groups + notice mail, wording/templates, shared mappings, Home forward-auth.
+    Once per run (hardening applies it, and so does a component with after_family)."""
+    global _family_applied
+    if _family_applied:
+        return
+    _family_applied = True
     apply_blueprint("authentik/family.yaml")
     e = env()
     if not (e.get("BRAND") and e.get("BRAND_SLUG")):
