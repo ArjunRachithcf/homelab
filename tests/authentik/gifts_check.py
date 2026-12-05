@@ -248,6 +248,8 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-in
 
     google_end_to_end()
     approve_flow()
+    invite_create_flow()
+    sign_out()
     print(f"{passed} passed, {failed} failed")
     sys.exit(1 if failed else 0)
 
@@ -523,8 +525,8 @@ from django.utils.timezone import now
 from authentik.core.models import Group, User
 from authentik.stages.authenticator_static.models import StaticDevice, StaticToken
 from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage
-AuthenticatorValidateStage.objects.filter(name__in=["extended-family-approve-passkey", "admin-webauthn"]).update(
-    device_classes=["static"])
+AuthenticatorValidateStage.objects.filter(name__in=["extended-family-approve-passkey", "extended-family-invite-create-passkey",
+                                                  "admin-webauthn"]).update(device_classes=["static"])
 a, _ = User.objects.get_or_create(username="gc-adm", defaults={"name": "Admin", "email": "gc-adm@example.org"})
 pw = secrets.token_urlsafe(18)
 a.set_password(pw)
@@ -532,7 +534,7 @@ a.attributes["phone"] = "+15555550100"
 a.save()
 a.ak_groups.set([Group.objects.get(name="authentik Admins")])
 d = StaticDevice.objects.create(user=a, name="test", confirmed=True)
-codes = [secrets.token_hex(4) for _ in range(40)]
+codes = [secrets.token_hex(4) for _ in range(80)]
 StaticToken.objects.bulk_create([StaticToken(device=d, token=c) for c in codes])
 pending = Group.objects.get(name="extended-family-pending")
 ids = {}
@@ -619,6 +621,172 @@ print("OUT:" + json.dumps(True))
     check("a passkey older than 5 minutes at the answer: refused",
           (r.get("result") or {}).get("errors") == ["Confirm with your passkey again: start over from the link."], r or err[-300:])
     check("... and none of the refusals changed anything", (ak(WAITING) or {}) == before, ak(WAITING))
+
+
+def invite(user, n_codes=2, **extra):
+    """The page that makes an invitation once: its last JSON line, or {} when the sign-in failed"""
+    r = approver(user, n_codes, scenario="invite-create", **extra)
+    ls = lines_of(r.stdout)
+    if not ls or not ls[0].get("ok"):
+        check(f"inviting: signed in as {user}", False, (ls[0] if ls else r.stderr[-400:]))
+        return {}
+    return ls[-1]
+
+
+MADE = """
+import json
+from authentik.events.models import Event
+from authentik.stages.invitation.models import Invitation
+print("OUT:" + json.dumps({"invitations": sorted(i.name for i in Invitation.objects.filter(created_by__username="gc-adm")),
+    "events": Event.objects.filter(action="custom_extended_family_invitation").count()}))
+"""
+UUID = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+
+
+def invite_create_flow():
+    """The admins' page that makes an invitation: an admin over NetBird with a fresh passkey gets a working link (and
+    only they see it, never an event or a log line); everyone and everything else refused, and nothing made then"""
+    print("Inviting someone (flow extended-family-invite-create)")
+    if "gc-adm" not in CODES:
+        check("inviting: the approval's admin", False)
+        return
+    made0 = ak(MADE) or {}
+    r = invite("gc-adm", xff=NETBIRD, name="Cousin Ann", days=3)
+    check("an admin over NetBird: the passkey step first",
+          (r.get("first") or {}).get("component") == "ak-stage-authenticator-validate", r)
+    fields = {f["field_key"]: f for f in (r.get("form") or {}).get("fields", [])}
+    check("... then their name and the days, 14 unless you say otherwise",
+          list(fields)[:2] == ["gifts_invite_name", "gifts_invite_days"]
+          and str((fields.get("gifts_invite_days") or {}).get("initial_value")) == "14", fields)
+    done = {f["field_key"]: f for f in (r.get("done") or {}).get("fields", [])}
+    link = str((done.get("gifts_invite_link") or {}).get("initial_value") or "")
+    m = re.fullmatch(r"https://auth\.example\.com:9443/if/flow/extended-family-invite/\?itoken=(" + UUID.pattern + ")", link)
+    check("... the last page shows the link", bool(m), r)
+    token = m.group(1) if m else ""
+    send = str((done.get("gifts_invite_send") or {}).get("initial_value") or "")
+    check("... with who it's for, until when, a message and a mail to send it in",
+          "For Cousin Ann: works once, until " in send and 'href="sms:?&amp;body=' in send
+          and 'href="mailto:?subject=' in send and token in send, send)
+    check("... and the flow ends", (r.get("result") or {}).get("component") == "xak-flow-redirect", r)
+    st = ak("""
+import json
+from datetime import timedelta
+from django.utils.timezone import now
+from authentik.events.models import Event
+from authentik.stages.invitation.models import Invitation
+i = Invitation.objects.filter(invite_uuid=%r).first()
+e = Event.objects.filter(action="custom_extended_family_invitation").order_by("-created").first()
+print("OUT:" + json.dumps({"inv": i and {"flow": i.flow.slug, "single_use": i.single_use, "expiring": i.expiring,
+    "by": i.created_by.username, "name": i.name, "fixed": i.fixed_data,
+    "days_ok": abs((i.expires - now() - timedelta(days=3)).total_seconds()) < 600},
+    "event": e and {"user": (e.user or {}).get("username"), "context": e.context},
+    "events_with_key": [x.action for x in Event.objects.filter(created__gte=now() - timedelta(minutes=30))
+                        if %r in json.dumps(x.context, default=str) or %r in json.dumps(x.user, default=str)]}))
+""" % (token, token, token)) or {}
+    inv = st.get("inv") or {}
+    check("one invitation: flow extended-family-invite, single use, 3 days, made by the admin, nothing fixed",
+          inv.get("flow") == "extended-family-invite" and inv.get("single_use") and inv.get("expiring")
+          and inv.get("days_ok") and inv.get("by") == "gc-adm" and inv.get("fixed") == {}
+          and str(inv.get("name", "")).startswith("cousin-ann-"), st)
+    ev = st.get("event") or {}
+    check("... one event, by the admin, naming the invitation and who for", ev.get("user") == "gc-adm"
+          and (ev.get("context") or {}).get("invitation") == inv.get("name")
+          and (ev.get("context") or {}).get("name") == "Cousin Ann" and (ev.get("context") or {}).get("days") == 3, st)
+    check("... and no event holds the link's key", bool(token) and st.get("events_with_key") == [], st)
+    logs = compose("logs", "--no-color", "authentik-server", "authentik-worker", timeout=300)
+    check("... nor any log line of Authentik's", bool(token) and token not in logs.stdout + logs.stderr,
+          [x for x in (logs.stdout + logs.stderr).splitlines() if token and token in x][:3])
+    # the link works: as a browser, into extended-family alone
+    r = flow("""
+import json, urllib.parse
+from client import Session, summary
+s = Session()
+s.req("GET", "/if/flow/extended-family-invite/?itoken=%s", raw=True)
+path = "/api/v3/flows/executor/extended-family-invite/?query=" + urllib.parse.quote("itoken=%s", safe="")
+first = summary(s.req("GET", path)[1])
+after = None
+if first.get("component") == "ak-stage-prompt":
+    after = summary(s.post(path, {"component": "ak-stage-prompt", "name": "Cousin Ann", "username": "gc-ann",
+                                  "email": "ann@example.net"})[1])
+print(json.dumps({"first": first, "after": after}))
+""" % (token, token))
+    check("the link: the invitation's sign-up, then a passkey",
+          (r.get("first") or {}).get("component") == "ak-stage-prompt"
+          and (r.get("after") or {}).get("component") == "ak-stage-authenticator-webauthn", r)
+    r2 = ak("""
+import json
+from authentik.core.models import User
+from authentik.stages.invitation.models import Invitation
+u = User.objects.filter(username="gc-ann").first()
+print("OUT:" + json.dumps({"groups": sorted(g.name for g in u.ak_groups.all()) if u else None,
+                           "left": Invitation.objects.filter(invite_uuid=%r).exists()}))
+""" % token)
+    check("... into extended-family alone, and the invitation is gone",
+          (r2 or {}).get("groups") == ["extended-family"] and (r2 or {}).get("left") is False, r2)
+    r3 = access({"ann": None})
+    check("... Gifts opens for them", ((r3 or {}).get("access", {}).get("ann") or {}).get("gifts") is True, r3)
+
+    r = invite("gc-adm", xff=NETBIRD, name="Uncle Bob", days=30)
+    done = {f["field_key"]: f for f in (r.get("done") or {}).get("fields", [])}
+    check("30 days: made", UUID.search(str((done.get("gifts_invite_link") or {}).get("initial_value") or "")), r)
+    before = ak(MADE) or {}
+    check("... two invitations, two events so far", len(before.get("invitations") or []) - len(made0.get("invitations") or []) == 1
+          and before.get("events", 0) - made0.get("events", 0) == 2, (made0, before))
+
+    for days, why in ((0, "0"), (31, "31"), (-1, "a negative number"), ("abc", "not a number"), ("", "empty")):
+        r = invite("gc-adm", xff=NETBIRD, name="Someone", days=days)
+        errs = (r.get("result") or {}).get("errors") or []
+        check(f"days {why}: refused", bool(errs) and not r.get("done")
+              and (days not in (0, 31, -1) or errs == ["Days: a whole number from 1 to 30."]), r)
+    r = invite("gc-adm", xff=NETBIRD, name="   ", days=5)
+    check("no name: refused", bool((r.get("result") or {}).get("errors")) and not r.get("done"), r)
+    r = invite("other", n_codes=1, xff=NETBIRD)
+    check("not an admin: refused", (r.get("first") or {}).get("component") == "ak-stage-access-denied", r)
+    r = invite("gc-adm", n_codes=1, xff=PUBLIC)
+    check("a public address: refused", (r.get("first") or {}).get("error_message") == "Inviting works over NetBird only.", r)
+    r = invite("gc-adm", xff=NETBIRD, public=PUBLIC, name="Someone", days=5)
+    check("Authentik's cached pass, then the answer from a public address: the form refuses it",
+          (r.get("result") or {}).get("errors") == ["Inviting works over NetBird only."] and not r.get("done"), r)
+
+    p = approver("gc-adm", 2, scenario="invite-create", stdin=True, xff=NETBIRD, pause=True, name="Someone", days=5)
+    got = []
+    for line in p.stdout:
+        got.append(line)
+        if '"at-form"' in line:
+            break
+    ak("""
+import json
+from datetime import timedelta
+from django.utils.timezone import now
+from authentik.stages.authenticator_static.models import StaticDevice
+StaticDevice.objects.filter(user__username="gc-adm").update(last_used=now() - timedelta(minutes=10))
+print("OUT:" + json.dumps(True))
+""")
+    out, err = p.communicate("go\n", timeout=600)
+    ls = lines_of("".join(got) + out)
+    r = ls[-1] if ls else {}
+    check("a passkey older than 5 minutes at the answer: refused",
+          (r.get("result") or {}).get("errors") == ["Confirm with your passkey again: start over from the link."], r or err[-300:])
+    check("... and none of the refusals made anything", (ak(MADE) or {}) == before, ak(MADE))
+
+
+def sign_out():
+    """KEEPSAKE_SIGN_OUT_URL: the outpost's own sign_out ends at Gifts' provider's end-session, whose invalidation flow
+    leaves the Authentik session on; the brand's invalidation flow ends it (and with it the outposts' sessions)"""
+    print("Signing out of Gifts (KEEPSAKE_SIGN_OUT_URL)")
+    count = 'import json\nfrom authentik.core.models import AuthenticatedSession\nprint("OUT:" + json.dumps(AuthenticatedSession.objects.filter(user__username="other").count()))'
+    n0 = ak(count)
+    r = approver("other", 1, scenario="sign-out", xff=NETBIRD)
+    ls = lines_of(r.stdout)
+    r = ls[-1] if ls else {}
+    check("signed in", r.get("before") == 200, r or ls)
+    # (the page itself: "You've logged out of Gifts" for someone Gifts lets in; this user isn't, so it sends them to /)
+    check("Gifts' end-session (where the outpost's sign_out leads): the Authentik session still on",
+          (r.get("app_page") or {}).get("component") in ("ak-stage-session-end", "xak-flow-redirect")
+          and r.get("after_app") == 200, r)
+    check("/flows/-/default/invalidation/: the Authentik session ended", r.get("default_status") == 200
+          and r.get("after_brand") == 403, r)
+    check("... the session itself gone (the outposts end theirs with it)", n0 is not None and ak(count) == n0, (n0, r))
 
 
 if __name__ == "__main__":

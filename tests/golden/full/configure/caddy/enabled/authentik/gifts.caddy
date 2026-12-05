@@ -1,9 +1,15 @@
 # caddy/components/gifts/authentik.caddy (component gifts; copied into caddy/enabled/ by ./homelab configure)
-# Approving the extended family's Google sign-ups (flow extended-family-approve, authentik/gifts.yaml) only for
-# NetBird peers, checked on every request here (Authentik's own check of a flow is cached per session; the form
-# checks again); on :8444 the PROXY header gives the real, public client.
+# Approving the extended family's Google sign-ups (flow extended-family-approve, authentik/gifts.yaml) and inviting
+# someone (flow extended-family-invite-create) only for NetBird peers, checked on every request here (Authentik's own
+# check of a flow is cached per session; the form checks again); on :8444 the PROXY header gives the real, public
+# client. The invitation itself (flow extended-family-invite, the link they get) stays public: not matched here.
 @gifts_approve_off_mesh {
 	path /if/flow/extended-family-approve* /api/v3/flows/executor/extended-family-approve*
 	not remote_ip 100.64.0.0/10
 }
 respond @gifts_approve_off_mesh "Approving works over NetBird only." 403
+@gifts_invite_off_mesh {
+	path /if/flow/extended-family-invite-create* /api/v3/flows/executor/extended-family-invite-create*
+	not remote_ip 100.64.0.0/10
+}
+respond @gifts_invite_off_mesh "Inviting works over NetBird only." 403

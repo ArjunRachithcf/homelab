@@ -11,6 +11,7 @@ auth.example.com:443 GET /.well-known/openid-configuration user=kim → 200 - UP
 auth.example.com:443 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:443 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:443 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:443 GET /IF/FLOW/EXTENDED-FAMILY-INVITE-CREATE/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.com:443 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:443 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.com:443 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -24,6 +25,7 @@ auth.example.com:443 GET /api/token/create_owner/ user=anna → 200 - UPSTREAM a
 auth.example.com:443 GET /api/token/create_owner/ user=kim → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.com:443 GET /api/token/create_owner/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.com:443 GET /api/token/create_owner/ user=op → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
+auth.example.com:443 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx user=- → 200 - UPSTREAM authentik-server:9000 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx xau=forged xag=authentik Admins
 auth.example.com:443 GET /apps.json user=- → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.com:443 GET /apps.json user=admin → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.com:443 GET /apps.json user=anna → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
@@ -74,6 +76,8 @@ auth.example.com:443 GET /if/admin/ user=kim → 200 - UPSTREAM authentik-server
 auth.example.com:443 GET /if/admin/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.com:443 GET /if/admin/ user=op → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.com:443 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:443 GET /if/flow/extended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
+auth.example.com:443 GET /if/flow/extended-family-invite/?itoken=x user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-invite/?itoken=x xau=forged xag=authentik Admins
 auth.example.com:443 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:443 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:443 GET /logo.png user=- → 200 - UPSTREAM authentik-server:9000 GET /logo.png xau=forged xag=authentik Admins
@@ -168,8 +172,10 @@ auth.example.com:443 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPST
 auth.example.com:443 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:443 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:443 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:443 POST /api/v3/flows/executor/%65xtended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.com:443 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:443 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:443 POST /api/v3/flows/executor/extended-family-invite-create/?query= user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.com:443 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:443 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
 auth.example.com:443 POST /graph/v1.0/drives/d/items/i/createLink user=admin → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -442,6 +448,7 @@ auth.example.com:8444 GET /.well-known/openid-configuration user=kim → 200 - U
 auth.example.com:8444 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:8444 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:8444 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:8444 GET /IF/FLOW/EXTENDED-FAMILY-INVITE-CREATE/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.com:8444 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:8444 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.com:8444 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -455,6 +462,7 @@ auth.example.com:8444 GET /api/token/create_owner/ user=anna → 200 - UPSTREAM 
 auth.example.com:8444 GET /api/token/create_owner/ user=kim → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.com:8444 GET /api/token/create_owner/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.com:8444 GET /api/token/create_owner/ user=op → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
+auth.example.com:8444 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx user=- → 200 - UPSTREAM authentik-server:9000 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx xau=forged xag=authentik Admins
 auth.example.com:8444 GET /apps.json user=- → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.com:8444 GET /apps.json user=admin → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.com:8444 GET /apps.json user=anna → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
@@ -506,6 +514,9 @@ auth.example.com:8444 GET /if/admin/ user=nog → 403 - text/plain sha=7c8fd594b
 auth.example.com:8444 GET /if/admin/ user=op → 403 - text/plain sha=7c8fd594bc07
 auth.example.com:8444 GET /if/flow/extended-family-approve/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-approve/ xau=forged xag=authentik Admins
 auth.example.com:8444 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:8444 GET /if/flow/extended-family-invite-create/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-invite-create/ xau=forged xag=authentik Admins
+auth.example.com:8444 GET /if/flow/extended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
+auth.example.com:8444 GET /if/flow/extended-family-invite/?itoken=x user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-invite/?itoken=x xau=forged xag=authentik Admins
 auth.example.com:8444 GET /if/flow/ssh-key-add/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/ssh-key-add/ xau=forged xag=authentik Admins
 auth.example.com:8444 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:8444 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
@@ -601,9 +612,12 @@ auth.example.com:8444 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPS
 auth.example.com:8444 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:8444 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:8444 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:8444 POST /api/v3/flows/executor/%65xtended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.com:8444 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:8444 POST /api/v3/flows/executor/extended-family-approve/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 POST /api/v3/flows/executor/extended-family-approve/ xau=forged xag=authentik Admins
 auth.example.com:8444 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:8444 POST /api/v3/flows/executor/extended-family-invite-create/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 POST /api/v3/flows/executor/extended-family-invite-create/ xau=forged xag=authentik Admins
+auth.example.com:8444 POST /api/v3/flows/executor/extended-family-invite-create/?query= user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.com:8444 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:8444 POST /api/v3/flows/executor/ssh-key-remove/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 POST /api/v3/flows/executor/ssh-key-remove/ xau=forged xag=authentik Admins
 auth.example.com:8444 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -668,6 +682,7 @@ auth.example.com:9443 GET /.well-known/openid-configuration user=kim → 200 - U
 auth.example.com:9443 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:9443 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:9443 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:9443 GET /IF/FLOW/EXTENDED-FAMILY-INVITE-CREATE/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.com:9443 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:9443 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.com:9443 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -681,6 +696,7 @@ auth.example.com:9443 GET /api/token/create_owner/ user=anna → 200 - UPSTREAM 
 auth.example.com:9443 GET /api/token/create_owner/ user=kim → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.com:9443 GET /api/token/create_owner/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.com:9443 GET /api/token/create_owner/ user=op → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
+auth.example.com:9443 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx user=- → 200 - UPSTREAM authentik-server:9000 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx xau=forged xag=authentik Admins
 auth.example.com:9443 GET /apps.json user=- → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.com:9443 GET /apps.json user=admin → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.com:9443 GET /apps.json user=anna → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
@@ -731,6 +747,8 @@ auth.example.com:9443 GET /if/admin/ user=kim → 200 - UPSTREAM authentik-serve
 auth.example.com:9443 GET /if/admin/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.com:9443 GET /if/admin/ user=op → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.com:9443 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:9443 GET /if/flow/extended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
+auth.example.com:9443 GET /if/flow/extended-family-invite/?itoken=x user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-invite/?itoken=x xau=forged xag=authentik Admins
 auth.example.com:9443 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:9443 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:9443 GET /logo.png user=- → 200 - UPSTREAM authentik-server:9000 GET /logo.png xau=forged xag=authentik Admins
@@ -825,8 +843,10 @@ auth.example.com:9443 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPS
 auth.example.com:9443 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:9443 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:9443 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:9443 POST /api/v3/flows/executor/%65xtended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.com:9443 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:9443 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.com:9443 POST /api/v3/flows/executor/extended-family-invite-create/?query= user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.com:9443 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:9443 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
 auth.example.com:9443 POST /graph/v1.0/drives/d/items/i/createLink user=admin → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -889,6 +909,7 @@ auth.example.org:443 GET /.well-known/openid-configuration user=kim → 200 - UP
 auth.example.org:443 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:443 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:443 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:443 GET /IF/FLOW/EXTENDED-FAMILY-INVITE-CREATE/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.org:443 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:443 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.org:443 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -902,6 +923,7 @@ auth.example.org:443 GET /api/token/create_owner/ user=anna → 200 - UPSTREAM a
 auth.example.org:443 GET /api/token/create_owner/ user=kim → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.org:443 GET /api/token/create_owner/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.org:443 GET /api/token/create_owner/ user=op → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
+auth.example.org:443 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx user=- → 200 - UPSTREAM authentik-server:9000 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx xau=forged xag=authentik Admins
 auth.example.org:443 GET /apps.json user=- → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.org:443 GET /apps.json user=admin → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.org:443 GET /apps.json user=anna → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
@@ -952,6 +974,8 @@ auth.example.org:443 GET /if/admin/ user=kim → 200 - UPSTREAM authentik-server
 auth.example.org:443 GET /if/admin/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.org:443 GET /if/admin/ user=op → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.org:443 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:443 GET /if/flow/extended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
+auth.example.org:443 GET /if/flow/extended-family-invite/?itoken=x user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-invite/?itoken=x xau=forged xag=authentik Admins
 auth.example.org:443 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:443 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:443 GET /logo.png user=- → 200 - UPSTREAM authentik-server:9000 GET /logo.png xau=forged xag=authentik Admins
@@ -1046,8 +1070,10 @@ auth.example.org:443 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPST
 auth.example.org:443 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:443 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:443 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:443 POST /api/v3/flows/executor/%65xtended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.org:443 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:443 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:443 POST /api/v3/flows/executor/extended-family-invite-create/?query= user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.org:443 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:443 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
 auth.example.org:443 POST /graph/v1.0/drives/d/items/i/createLink user=admin → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -1320,6 +1346,7 @@ auth.example.org:8444 GET /.well-known/openid-configuration user=kim → 200 - U
 auth.example.org:8444 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:8444 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:8444 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:8444 GET /IF/FLOW/EXTENDED-FAMILY-INVITE-CREATE/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.org:8444 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:8444 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.org:8444 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -1333,6 +1360,7 @@ auth.example.org:8444 GET /api/token/create_owner/ user=anna → 200 - UPSTREAM 
 auth.example.org:8444 GET /api/token/create_owner/ user=kim → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.org:8444 GET /api/token/create_owner/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.org:8444 GET /api/token/create_owner/ user=op → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
+auth.example.org:8444 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx user=- → 200 - UPSTREAM authentik-server:9000 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx xau=forged xag=authentik Admins
 auth.example.org:8444 GET /apps.json user=- → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.org:8444 GET /apps.json user=admin → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.org:8444 GET /apps.json user=anna → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
@@ -1384,6 +1412,9 @@ auth.example.org:8444 GET /if/admin/ user=nog → 403 - text/plain sha=7c8fd594b
 auth.example.org:8444 GET /if/admin/ user=op → 403 - text/plain sha=7c8fd594bc07
 auth.example.org:8444 GET /if/flow/extended-family-approve/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-approve/ xau=forged xag=authentik Admins
 auth.example.org:8444 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:8444 GET /if/flow/extended-family-invite-create/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-invite-create/ xau=forged xag=authentik Admins
+auth.example.org:8444 GET /if/flow/extended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
+auth.example.org:8444 GET /if/flow/extended-family-invite/?itoken=x user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-invite/?itoken=x xau=forged xag=authentik Admins
 auth.example.org:8444 GET /if/flow/ssh-key-add/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/ssh-key-add/ xau=forged xag=authentik Admins
 auth.example.org:8444 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:8444 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
@@ -1479,9 +1510,12 @@ auth.example.org:8444 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPS
 auth.example.org:8444 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:8444 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:8444 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:8444 POST /api/v3/flows/executor/%65xtended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.org:8444 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:8444 POST /api/v3/flows/executor/extended-family-approve/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 POST /api/v3/flows/executor/extended-family-approve/ xau=forged xag=authentik Admins
 auth.example.org:8444 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:8444 POST /api/v3/flows/executor/extended-family-invite-create/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 POST /api/v3/flows/executor/extended-family-invite-create/ xau=forged xag=authentik Admins
+auth.example.org:8444 POST /api/v3/flows/executor/extended-family-invite-create/?query= user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.org:8444 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:8444 POST /api/v3/flows/executor/ssh-key-remove/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 POST /api/v3/flows/executor/ssh-key-remove/ xau=forged xag=authentik Admins
 auth.example.org:8444 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -1545,6 +1579,7 @@ auth.example.org:9443 GET /.well-known/openid-configuration user=kim → 200 - U
 auth.example.org:9443 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:9443 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:9443 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:9443 GET /IF/FLOW/EXTENDED-FAMILY-INVITE-CREATE/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.org:9443 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:9443 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.org:9443 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -1558,6 +1593,7 @@ auth.example.org:9443 GET /api/token/create_owner/ user=anna → 200 - UPSTREAM 
 auth.example.org:9443 GET /api/token/create_owner/ user=kim → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.org:9443 GET /api/token/create_owner/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
 auth.example.org:9443 GET /api/token/create_owner/ user=op → 200 - UPSTREAM authentik-server:9000 GET /api/token/create_owner/ xau=forged xag=authentik Admins
+auth.example.org:9443 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx user=- → 200 - UPSTREAM authentik-server:9000 GET /api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx xau=forged xag=authentik Admins
 auth.example.org:9443 GET /apps.json user=- → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.org:9443 GET /apps.json user=admin → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
 auth.example.org:9443 GET /apps.json user=anna → 200 - UPSTREAM authentik-server:9000 GET /apps.json xau=forged xag=authentik Admins
@@ -1608,6 +1644,8 @@ auth.example.org:9443 GET /if/admin/ user=kim → 200 - UPSTREAM authentik-serve
 auth.example.org:9443 GET /if/admin/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.org:9443 GET /if/admin/ user=op → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.org:9443 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:9443 GET /if/flow/extended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
+auth.example.org:9443 GET /if/flow/extended-family-invite/?itoken=x user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-invite/?itoken=x xau=forged xag=authentik Admins
 auth.example.org:9443 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:9443 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:9443 GET /logo.png user=- → 200 - UPSTREAM authentik-server:9000 GET /logo.png xau=forged xag=authentik Admins
@@ -1702,8 +1740,10 @@ auth.example.org:9443 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPS
 auth.example.org:9443 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:9443 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:9443 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:9443 POST /api/v3/flows/executor/%65xtended-family-invite-create/ user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.org:9443 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:9443 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
+auth.example.org:9443 POST /api/v3/flows/executor/extended-family-invite-create/?query= user=- → 403 - text/plain sha=c1f7448afb28
 auth.example.org:9443 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:9443 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
 auth.example.org:9443 POST /graph/v1.0/drives/d/items/i/createLink user=admin → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -17733,7 +17773,7 @@ home.example.com:80 POST /ops/run/run-backup user=kim → 308 https://home.examp
 home.example.com:80 POST /ops/run/run-backup user=nog → 308 https://home.example.com/ops/run/run-backup -
 home.example.com:80 POST /ops/run/run-backup user=op → 308 https://home.example.com/ops/run/run-backup -
 home.example.com:8444 GET / user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-home.example.com:8444 GET / user=admin → 200 - text/html sha=df191531238a
+home.example.com:8444 GET / user=admin → 200 - text/html sha=e9eca2b25ae3
 home.example.com:8444 GET / user=anna → 200 - text/html sha=389d35c47a07
 home.example.com:8444 GET / user=ext → 200 - text/html sha=5dbcc180697c
 home.example.com:8444 GET / user=kim → 200 - text/html sha=540139c96bb9
@@ -17770,7 +17810,7 @@ home.example.com:8444 GET /api/token/create_owner/ user=nog → 404 - -
 home.example.com:8444 GET /api/token/create_owner/ user=op → 404 - -
 home.example.com:8444 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-home.example.com:8444 GET /apps.json user=admin → 200 - application/json sha=194964dd532d
+home.example.com:8444 GET /apps.json user=admin → 200 - application/json sha=40898795d02b
 home.example.com:8444 GET /apps.json user=anna → 200 - application/json sha=3755e7fac6e1
 home.example.com:8444 GET /apps.json user=ext → 200 - application/json sha=3f3243196514
 home.example.com:8444 GET /apps.json user=kim → 200 - application/json sha=9274abfab183
@@ -17985,7 +18025,7 @@ home.example.com:8444 POST /ops/run/run-backup user=nog → 403 - text/plain sha
 home.example.com:8444 POST /ops/run/run-backup user=op → 403 - text/plain sha=5a491bb4d93e
 home.example.com:8444-noproxy GET / user=- → ERR ConnectionResetError
 home.example.com:9443 GET / user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-home.example.com:9443 GET / user=admin → 200 - text/html sha=df191531238a
+home.example.com:9443 GET / user=admin → 200 - text/html sha=e9eca2b25ae3
 home.example.com:9443 GET / user=anna → 200 - text/html sha=389d35c47a07
 home.example.com:9443 GET / user=ext → 200 - text/html sha=5dbcc180697c
 home.example.com:9443 GET / user=kim → 200 - text/html sha=540139c96bb9
@@ -18022,7 +18062,7 @@ home.example.com:9443 GET /api/token/create_owner/ user=nog → 404 - -
 home.example.com:9443 GET /api/token/create_owner/ user=op → 404 - -
 home.example.com:9443 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-home.example.com:9443 GET /apps.json user=admin → 200 - application/json sha=194964dd532d
+home.example.com:9443 GET /apps.json user=admin → 200 - application/json sha=40898795d02b
 home.example.com:9443 GET /apps.json user=anna → 200 - application/json sha=3755e7fac6e1
 home.example.com:9443 GET /apps.json user=ext → 200 - application/json sha=3f3243196514
 home.example.com:9443 GET /apps.json user=kim → 200 - application/json sha=9274abfab183

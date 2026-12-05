@@ -29,10 +29,24 @@ status = "gifts"
 group = "life"
 audience = "everyone-with-gifts"
 
+# Admins: a single-use link for someone new (Authentik's flow extended-family-invite-create, authentik/gifts.yaml;
+# NetBird and the passkey, as approving)
+[[tiles]]
+order = 176
+id = "gifts-invite"
+name = "Invite to Gifts"
+desc = "A link that works once, for someone new"
+url = "https://auth.%s/if/flow/extended-family-invite-create/"
+icon = "/apps/keepsake.png"
+status = "auth"
+group = "admin"
+netbird = true
+audience = "admin"
+
 [options.KEEPSAKE_REF]
 help = "Keepsake's commit (Gifts): a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh"
 type = "tag"
-default = "c246977580c08f9b96991d5eb09f19bd1ec92b7a"
+default = "7357aaf503e37d9d6a404372d3d6f9682ecfd769"
 advanced = true
 
 [options.GOOGLE_CLIENT_ID]

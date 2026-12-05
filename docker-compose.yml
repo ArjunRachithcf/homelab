@@ -766,7 +766,7 @@ services:
   keepsake:
     profiles: [gifts]
     <<: *hardening
-    image: homelab-keepsake:${KEEPSAKE_REF:-c246977580c08f9b96991d5eb09f19bd1ec92b7a}
+    image: homelab-keepsake:${KEEPSAKE_REF:-7357aaf503e37d9d6a404372d3d6f9682ecfd769}
     # Built locally, never pulled
     pull_policy: never
     restart: unless-stopped
@@ -793,6 +793,13 @@ services:
       # Web Push on (the browsers' push services only); "Add from a link" off: no shop listed
       KEEPSAKE_EGRESS: "on"
       KEEPSAKE_SHOP_HOSTS: ""
+      # Authentik signs people in, so its addresses (read by Keepsake after KEEPSAKE_REF has them; an older pin ignores
+      # them). Sign out: the brand's invalidation flow, which ends the Authentik session and with it every outpost's
+      # session (Gifts' included). Not /outpost.goauthentik.io/sign_out: that ends Gifts' cookie only, then shows
+      # Authentik's "You've logged out of Gifts" page with the Authentik session still on (one tap back in, no sign-in).
+      KEEPSAKE_SIGN_OUT_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/flows/-/default/invalidation/
+      # Admins: "Invite someone" (flow extended-family-invite-create, authentik/gifts.yaml; NetBird and their passkey)
+      KEEPSAKE_INVITE_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/if/flow/extended-family-invite-create/
     volumes:
       - keepsake-data:/data
       - ./keepsake/keys:/keys:ro,Z
