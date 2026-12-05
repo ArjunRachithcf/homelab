@@ -234,6 +234,77 @@ class ExtendedFamily(unittest.TestCase):
         self.assertIn("path /if/flow/extended-family-approve* /api/v3/flows/executor/extended-family-approve*", caddy)
         self.assertIn("not remote_ip 100.64.0.0/10\n", caddy)
 
+    def test_invite_create_flow(self):
+        """The page that makes an invitation: admins only, NetBird only, the passkey every time, the form re-checks it
+        all on submit and makes one invitation as `setup-ssh.sh invite` does; the link never in an event or a log"""
+        es = entries(ROOT / "authentik/gifts.yaml")
+        by_id = {field(e, "id"): e for e in es if field(e, "id")}
+        flow = by_id["invite-create-flow"]
+        self.assertIn("slug: extended-family-invite-create\n", flow)
+        self.assertIn("authentication: require_authenticated", flow)
+        self.assertIn("policy_engine_mode: all", flow)
+        self.assertIn("designation: stage_configuration", flow)
+        binds = [e for e in es if model(e) == "authentik_policies.policybinding"
+                 and field(e, "target") == "!KeyOf invite-create-flow"]
+        self.assertEqual(sorted(field(e, "group") or field(e, "policy") for e in binds),
+                         ["!Find [authentik_core.group, [name, authentik Admins]]", "!KeyOf invite-create-from-netbird"])
+        mesh = by_id["invite-create-from-netbird"]
+        self.assertIn('ip_network("100.64.0.0/10")', mesh)
+        self.assertNotIn("172.21", mesh, "NetBird only, not this PC's own bridge")
+        key = by_id["invite-create-passkey"]
+        for line in ("device_classes: [webauthn]", "webauthn_user_verification: required",
+                     "not_configured_action: deny", "last_auth_threshold: seconds=0"):
+            self.assertIn(line, key)
+        stages = [field(e, "stage") for e in es
+                  if model(e) == "authentik_flows.flowstagebinding" and field(e, "target") == "!KeyOf invite-create-flow"]
+        self.assertEqual(stages, ["!KeyOf invite-create-passkey", "!KeyOf invite-create-form", "!KeyOf invite-create-done"])
+        self.assertIn("validation_policies: [!KeyOf invite-create-make]", by_id["invite-create-form"])
+        make = by_id["invite-create-make"]
+        for must in ('ip_network("100.64.0.0/10")', '"authentik/impersonate/user" in http.session',
+                     'groups__name="authentik Admins"', "is_active=True", "fresh(me)", "except Exception",
+                     'name="extended-family-invite-create-passkey"', 'slug="extended-family-invite"',
+                     "single_use=True", "expiring=True", "created_by=me", "fixed_data={}", "1 <= n <= 30",
+                     "with audit_ignore():", 'Event.new("extended_family_invitation"'):
+            self.assertIn(must, make)
+        # the event names the invitation, never its key (the link)
+        event = make[make.index('Event.new("extended_family_invitation"'):]
+        event = event[:event.index(".from_http(")]
+        self.assertNotIn("invite_uuid", event)
+        self.assertNotIn("pk", event)
+        self.assertNotIn("invite_uuid", make)
+        self.assertNotRegex(make, r"ak_send_email|urlopen|ak_logger\.\w+\([^)]*inv\b")
+        # the days default to 14; the last page only for the one who made it, from the database
+        self.assertIn('initial_value: "14"', by_id["f-invite-days"])
+        self.assertIn("type: number", by_id["f-invite-days"])
+        for fid in ("f-invite-link", "f-invite-send"):
+            f = by_id[fid]
+            self.assertIn("user__pk=user.pk", f)
+            self.assertIn("created_by__pk=user.pk", f)
+            self.assertIn('flow__slug="extended-family-invite"', f)
+            self.assertIn("expires__gt=now()", f)
+            self.assertIn("https://auth.__DOMAIN__:__PUBLIC_PORT__/if/flow/extended-family-invite/?itoken=", f)
+        self.assertIn("escape(", by_id["f-invite-send"])
+        # Caddy refuses it off NetBird, the page and the executor's API; the invitation itself stays public
+        caddy = (ROOT / "caddy/components/gifts/authentik.caddy").read_text()
+        self.assertIn("path /if/flow/extended-family-invite-create* /api/v3/flows/executor/extended-family-invite-create*",
+                      caddy)
+        code = "\n".join(x for x in caddy.splitlines() if not x.startswith("#"))
+        self.assertNotRegex(code, r"extended-family-invite(?!-create)")
+        # where it's linked: Keepsake, the approval's last page, the admins' tile
+        compose = (ROOT / "docker-compose.yml").read_text()
+        svc = compose[compose.index("\n  keepsake:\n"):]
+        svc = svc[:svc.index("\n\n")]
+        self.assertIn("KEEPSAKE_INVITE_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}"
+                      "/if/flow/extended-family-invite-create/\n", svc)
+        self.assertIn("KEEPSAKE_SIGN_OUT_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}"
+                      "/flows/-/default/invalidation/\n", svc)
+        self.assertIn("/if/flow/extended-family-invite-create/", by_id["f-approve-invite"])
+        sys.path.insert(0, str(ROOT / "lib/setup"))
+        import engine
+        tile = next(t for t in engine.components()["gifts"]["tiles"] if t["id"] == "gifts-invite")
+        self.assertEqual((tile["audience"], tile.get("netbird"), tile["url"]),
+                         ("admin", True, "https://auth.%s/if/flow/extended-family-invite-create/"))
+
 
 class KeepsakeKeys(unittest.TestCase):
     """Keepsake's keys (keepsake/keys/) apart from its data: never in backup.sh's archive, never in git, read-only in

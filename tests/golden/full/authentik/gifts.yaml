@@ -641,12 +641,23 @@ entries:
         except Exception:
             return ""
       order: 10
+  - model: authentik_stages_prompt.prompt
+    id: f-approve-invite
+    identifiers:
+      name: extended-family-approve-invite-link
+    attrs:
+      field_key: gifts_invite_page
+      label: Invite
+      type: static
+      required: false
+      initial_value: <a href="https://auth.example.com:9443/if/flow/extended-family-invite-create/">Invite someone to Gifts</a> (a link that works once)
+      order: 20
   - model: authentik_stages_prompt.promptstage
     id: approve-done
     identifiers:
       name: extended-family-approve-done
     attrs:
-      fields: [!KeyOf f-outcome]
+      fields: [!KeyOf f-outcome, !KeyOf f-approve-invite]
   - model: authentik_flows.flow
     id: approve-flow
     identifiers:
@@ -683,4 +694,253 @@ entries:
     identifiers:
       target: !KeyOf approve-flow
       stage: !KeyOf approve-done
+      order: 30
+
+  - model: authentik_policies_expression.expressionpolicy
+    id: invite-create-from-netbird
+    identifiers:
+      name: extended-family-invite-create-from-netbird
+    attrs:
+      expression: |
+        if ak_client_ip in ip_network("100.64.0.0/10"):
+            return True
+        ak_message("Inviting works over NetBird only.")
+        return False
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    id: invite-create-passkey
+    identifiers:
+      name: extended-family-invite-create-passkey
+    attrs:
+      device_classes: [webauthn]
+      webauthn_user_verification: required
+      not_configured_action: deny
+      last_auth_threshold: seconds=0
+  - model: authentik_policies_expression.expressionpolicy
+    id: invite-create-make
+    identifiers:
+      name: extended-family-invite-create-make
+    attrs:
+      expression: |
+        import re
+        import secrets
+        from datetime import timedelta
+        from django.db import transaction
+        from django.utils.timezone import now
+        from authentik.core.models import User
+        from authentik.events.middleware import audit_ignore
+        from authentik.events.models import Event
+        from authentik.flows.models import Flow
+        from authentik.stages.authenticator_static.models import StaticDevice
+        from authentik.stages.authenticator_totp.models import TOTPDevice
+        from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage
+        from authentik.stages.authenticator_webauthn.models import WebAuthnDevice
+        from authentik.stages.invitation.models import Invitation
+
+        def refuse(text):
+            ak_message(text)
+            return False
+
+        def fresh(user):
+            """A device of the passkey stage's kinds was used in the last 5 minutes"""
+            stage = AuthenticatorValidateStage.objects.filter(name="extended-family-invite-create-passkey").first()
+            kinds = {"webauthn": WebAuthnDevice, "totp": TOTPDevice, "static": StaticDevice}
+            since = now() - timedelta(minutes=5)
+            return any(kinds[c].objects.filter(user=user, last_used__gte=since).exists()
+                       for c in (stage.device_classes if stage else ["webauthn"]) if c in kinds)
+
+        def days_of(raw):
+            """A whole number of days, 1 to 30 (the form sends a number; a string of digits is taken too)"""
+            if isinstance(raw, bool):
+                return None
+            if isinstance(raw, int):
+                n = raw
+            elif re.fullmatch(r"[0-9]{1,2}", str(raw if raw is not None else "").strip()):
+                n = int(str(raw).strip())
+            else:
+                return None
+            return n if 1 <= n <= 30 else None
+
+        def main():
+            data = request.context.get("prompt_data") or {}
+            http = request.http_request
+            if ak_client_ip not in ip_network("100.64.0.0/10"):
+                return refuse("Inviting works over NetBird only.")
+            if http is None or not http.user.is_authenticated or http.user.pk != request.user.pk:
+                return refuse("Sign in again, then try once more.")
+            if "authentik/impersonate/user" in http.session:
+                return refuse("Not while impersonating someone.")
+            me = User.objects.filter(pk=request.user.pk, is_active=True, groups__name="authentik Admins").first()
+            if me is None:
+                return refuse("Only admins invite.")
+            if not fresh(me):
+                return refuse("Confirm with your passkey again: start over from the link.")
+            name = str(data.get("gifts_invite_name") or "").strip()
+            if not name or len(name) > 80 or any(ord(c) < 32 or ord(c) == 127 for c in name):
+                return refuse("Their name, up to 80 characters.")
+            days = days_of(data.get("gifts_invite_days"))
+            if days is None:
+                return refuse("Days: a whole number from 1 to 30.")
+            if request.debug:
+                return True
+            flow = Flow.objects.filter(slug="extended-family-invite").first()
+            if flow is None:
+                return refuse("The invitation flow is missing (setup-ssh.sh family-apps); nothing was made.")
+            slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "guest"
+            with transaction.atomic():
+                with audit_ignore():
+                    inv = Invitation.objects.create(name=f"{slug}-{secrets.token_hex(3)}", flow=flow, single_use=True,
+                                                    expires=now() + timedelta(days=days), expiring=True,
+                                                    created_by=me, fixed_data={})
+                Event.new("extended_family_invitation", app="homelab-gifts", invitation=inv.name, name=name,
+                          days=days, expires=inv.expires.strftime("%Y-%m-%d %H:%M UTC")).from_http(http, user=me)
+            return True
+
+        try:
+            return main()
+        except Exception as exc:
+            ak_logger.warning("extended-family-invite-create-make failed", error=type(exc).__name__)
+            return refuse("Something went wrong; nothing was made.")
+  - model: authentik_stages_prompt.prompt
+    id: f-invite-name
+    identifiers:
+      name: extended-family-invite-create-name
+    attrs:
+      field_key: gifts_invite_name
+      label: Their name
+      type: text
+      required: true
+      placeholder: e.g. Aunt Mary
+      order: 10
+  - model: authentik_stages_prompt.prompt
+    id: f-invite-days
+    identifiers:
+      name: extended-family-invite-create-days
+    attrs:
+      field_key: gifts_invite_days
+      label: Days the link works (1-30)
+      type: number
+      required: true
+      initial_value: "14"
+      order: 20
+  - model: authentik_stages_prompt.prompt
+    id: f-invite-note
+    identifiers:
+      name: extended-family-invite-create-note
+    attrs:
+      field_key: gifts_invite_note
+      label: Note
+      type: alert_info
+      required: false
+      initial_value: The link works once. They make a passkey with it and can open Gifts, and nothing else.
+      order: 30
+  - model: authentik_stages_prompt.promptstage
+    id: invite-create-form
+    identifiers:
+      name: extended-family-invite-create-form
+    attrs:
+      fields: [!KeyOf f-invite-name, !KeyOf f-invite-days, !KeyOf f-invite-note]
+      validation_policies: [!KeyOf invite-create-make]
+  - model: authentik_stages_prompt.prompt
+    id: f-invite-link
+    identifiers:
+      name: extended-family-invite-create-link
+    attrs:
+      field_key: gifts_invite_link
+      label: The link (copy it, or send it below)
+      type: text_area_read_only
+      required: false
+      initial_value_expression: true
+      initial_value: |
+        from datetime import timedelta
+        from django.utils.timezone import now
+        from authentik.events.models import Event
+        from authentik.stages.invitation.models import Invitation
+        try:
+            e = Event.objects.filter(action="custom_extended_family_invitation", user__pk=user.pk,
+                                     created__gte=now() - timedelta(minutes=5)).order_by("-created").first()
+            inv = e and Invitation.objects.filter(name=e.context.get("invitation"), created_by__pk=user.pk,
+                                                  flow__slug="extended-family-invite", expires__gt=now()).first()
+            if not inv:
+                return "Nothing was made."
+            return "https://auth.example.com:9443/if/flow/extended-family-invite/?itoken=%s" % inv.invite_uuid
+        except Exception:
+            return ""
+      order: 10
+  - model: authentik_stages_prompt.prompt
+    id: f-invite-send
+    identifiers:
+      name: extended-family-invite-create-send
+    attrs:
+      field_key: gifts_invite_send
+      label: Send
+      type: static
+      required: false
+      initial_value_expression: true
+      initial_value: |
+        from datetime import timedelta
+        from html import escape
+        from urllib.parse import quote
+        from django.utils.timezone import now
+        from authentik.events.models import Event
+        from authentik.stages.invitation.models import Invitation
+        try:
+            e = Event.objects.filter(action="custom_extended_family_invitation", user__pk=user.pk,
+                                     created__gte=now() - timedelta(minutes=5)).order_by("-created").first()
+            inv = e and Invitation.objects.filter(name=e.context.get("invitation"), created_by__pk=user.pk,
+                                                  flow__slug="extended-family-invite", expires__gt=now()).first()
+            if not inv:
+                return ""
+            link = "https://auth.example.com:9443/if/flow/extended-family-invite/?itoken=%s" % inv.invite_uuid
+            until = inv.expires.strftime("%Y-%m-%d %H:%M UTC")
+            text = "Your invitation to our family's gifts (it works once, until %s): %s" % (until, link)
+            sms = "sms:?&body=" + quote(text, safe="")
+            mail = "mailto:?subject=%s&body=%s" % (quote("Your invitation to our family's gifts", safe=""), quote(text, safe=""))
+            return ("For %s: works once, until %s. "
+                    "<a href=\"%s\">Send as a message</a> · <a href=\"%s\">Send by mail</a>"
+                    % (escape(str(e.context.get("name") or "")), escape(until), escape(sms), escape(mail)))
+        except Exception:
+            return ""
+      order: 20
+  - model: authentik_stages_prompt.promptstage
+    id: invite-create-done
+    identifiers:
+      name: extended-family-invite-create-done
+    attrs:
+      fields: [!KeyOf f-invite-link, !KeyOf f-invite-send]
+  - model: authentik_flows.flow
+    id: invite-create-flow
+    identifiers:
+      slug: extended-family-invite-create
+    attrs:
+      name: Invite someone to Gifts
+      title: Invite someone to Gifts
+      designation: stage_configuration
+      authentication: require_authenticated
+      policy_engine_mode: all
+      denied_action: message
+      layout: stacked
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf invite-create-flow
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf invite-create-flow
+      policy: !KeyOf invite-create-from-netbird
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-create-flow
+      stage: !KeyOf invite-create-passkey
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-create-flow
+      stage: !KeyOf invite-create-form
+      order: 20
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf invite-create-flow
+      stage: !KeyOf invite-create-done
       order: 30

@@ -84,7 +84,7 @@ secrets_ok() { local k; for k in "${SECRETS[@]}"; do [[ -n "$(_existing "$k" || 
 # Keepsake's keys (keepsake/setup.sh: files in keepsake/keys/, never .env, never shown)
 keepsake_keys() { ./keepsake/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
 memos_image() { docker image inspect "homelab-memos:$(_existing MEMOS_TAG || echo 0.31.0)-sso"; }
-keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo c246977580c08f9b96991d5eb09f19bd1ec92b7a)"; }
+keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 7357aaf503e37d9d6a404372d3d6f9682ecfd769)"; }
 all_running() { local s; for s in "${NEW_SERVICES[@]}"; do running "$s" || return 1; done; }
 all_oidc()    { local s; for s in "${SLUGS[@]}"; do oidc_app "$s" || return 1; done; }
 # Each app's own health path through Caddy (the same as the home page's status lines)
@@ -343,8 +343,9 @@ stage_google() {
   on gifts || return 0
   stage "Gifts for the extended family: invitations, and (optional) Sign in with Google" || return 0
   say "Relatives outside the family get into Gifts (and nothing else) two ways:"
-  step "${BOLD}An invitation${RESET}: ./authentik/setup-ssh.sh invite \"Aunt Mary\" [DAYS] prints a single-use link; they make"
-  step "  a passkey, no password, and are in extended-family at once."
+  step "${BOLD}An invitation${RESET}: the home page's ${BOLD}Invite to Gifts${RESET} (admins, over NetBird, your passkey) gives a single-use"
+  step "  link to copy or send; or ./authentik/setup-ssh.sh invite \"Aunt Mary\" [DAYS]. They make a passkey, no password,"
+  step "  and are in extended-family at once."
   step "${BOLD}Google${RESET}: their account waits in extended-family-pending (nothing opens) until you approve it:"
   step "  you get a mail$(on ntfy && echo " and an ntfy message") for each, with a button ${BOLD}Approve or deny${RESET} (over NetBird, your passkey;"
   step "  the page lists who waits). Or: ./authentik/setup-ssh.sh pending, then approve USER."

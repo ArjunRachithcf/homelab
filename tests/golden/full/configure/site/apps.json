@@ -126,6 +126,9 @@
   {{- $apps = append $apps (dict "id" "keys" "name" "SSH keys" "desc" "Add or remove the keys you SSH in with" "url" (printf "https://home.%s/#keys" $u) "icon" "/apps/ssh-keys.svg" "status" "ops" "group" "admin" "netbird" true) -}}
 {{- end }}
 {{- if and $admin (not $kids) }}
+  {{- $apps = append $apps (dict "id" "gifts-invite" "name" "Invite to Gifts" "desc" "A link that works once, for someone new" "url" (printf "https://auth.%s/if/flow/extended-family-invite-create/" $u) "icon" "/apps/keepsake.png" "status" "auth" "group" "admin" "netbird" true) -}}
+{{- end }}
+{{- if and $admin (not $kids) }}
   {{- $apps = append $apps (dict "id" "term" "name" "Terminal" "desc" "SSH into this PC from the browser" "url" (printf "https://term.%s/" $u) "icon" "/apps/termix.svg" "status" "term" "group" "admin" "netbird" true) -}}
 {{- end }}
 {{- if and $admin (not $kids) }}

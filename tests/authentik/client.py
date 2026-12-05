@@ -193,6 +193,47 @@ def main():
                 done = result
                 result = summary(s.post(path, {"component": "ak-stage-prompt"})[1])
         emit("approve", first=first, form=form, done=done, result=result)
+    elif scenario == "invite-create":
+        # the home page's tile: the passkey, the form (name, days), the last page (the link), as approve above
+        path, ch = s.start("extended-family-invite-create", nxt="")
+        first = summary(ch)
+        ch = step_up(s, path, ch, codes)
+        form = summary(ch)
+        result = done = None
+        if comp(ch) == "ak-stage-prompt":
+            if a.get("pause"):
+                emit("at-form")
+                sys.stdin.readline()
+            if a.get("public"):
+                s.xff = a["public"]
+            body = {"component": "ak-stage-prompt", "gifts_invite_name": a.get("name", "")}
+            if "days" in a:
+                body["gifts_invite_days"] = a["days"]
+            ch = s.post(path, body)[1]
+            result = summary(ch)
+            if comp(ch) == "ak-stage-prompt" and not result.get("errors"):
+                done = result
+                result = summary(s.post(path, {"component": "ak-stage-prompt"})[1])
+        emit("invite-create", first=first, form=form, done=done, result=result)
+    elif scenario == "sign-out":
+        # Gifts' own sign-out (the outpost's sign_out ends at the provider's end-session, its invalidation flow), then
+        # the brand's invalidation flow (KEEPSAKE_SIGN_OUT_URL): is the Authentik session still there after each?
+        def me():
+            return s.req("GET", "/api/v3/core/users/me/")[0]
+
+        def run_flow(slug):
+            s.req("GET", f"/if/flow/{slug}/", raw=True)
+            return summary(s.req("GET", f"/api/v3/flows/executor/{slug}/?query=")[1])
+
+        before = me()
+        s.req("GET", "/application/o/gifts/end-session/", raw=True)
+        app_page = run_flow("default-provider-invalidation-flow")
+        after_app = me()
+        st, _ = s.req("GET", "/flows/-/default/invalidation/", raw=True)
+        brand = run_flow("default-invalidation-flow")
+        after_brand = me()
+        emit("sign-out", before=before, app_page=app_page, after_app=after_app, default_status=st, brand=brand,
+             after_brand=after_brand)
 
 
 if __name__ == "__main__":

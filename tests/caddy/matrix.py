@@ -190,6 +190,13 @@ GIFTS_APPROVE = [
     ("auth", "POST", "/api/v3/flows/executor/extended-family-approve/?query=", {}),
     ("auth", "POST", "/api/v3/flows/executor/%65xtended-family-approve/", {}),
     ("auth", "GET", "/IF/FLOW/EXTENDED-FAMILY-APPROVE/", {}),
+    # Inviting someone (the page that makes an invitation): the same; the invitation itself (their link) stays open
+    ("auth", "GET", "/if/flow/extended-family-invite-create/", {}),
+    ("auth", "POST", "/api/v3/flows/executor/extended-family-invite-create/?query=", {}),
+    ("auth", "POST", "/api/v3/flows/executor/%65xtended-family-invite-create/", {}),
+    ("auth", "GET", "/IF/FLOW/EXTENDED-FAMILY-INVITE-CREATE/", {}),
+    ("auth", "GET", "/if/flow/extended-family-invite/?itoken=x", {}),
+    ("auth", "GET", "/api/v3/flows/executor/extended-family-invite/?query=itoken%3Dx", {}),
 ]
 # The same over :8444 with a NetBird address in the PROXY header: how Caddy treats a NetBird peer
 FROM_NETBIRD = [
@@ -197,6 +204,8 @@ FROM_NETBIRD = [
     ("auth", "POST", "/api/v3/flows/executor/ssh-key-remove/", {}),
     ("auth", "GET", "/if/flow/extended-family-approve/", {}),
     ("auth", "POST", "/api/v3/flows/executor/extended-family-approve/", {}),
+    ("auth", "GET", "/if/flow/extended-family-invite-create/", {}),
+    ("auth", "POST", "/api/v3/flows/executor/extended-family-invite-create/", {}),
     ("home", "GET", "/ops/keys", {"X-Matrix-Probe": "mesh"}, "sshadm"),
 ]
 # OpenCloud: every way a public link's token opens it, refused; what the apps and signed-in people need, open
