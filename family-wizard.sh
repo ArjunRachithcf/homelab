@@ -346,7 +346,8 @@ stage_google() {
   step "${BOLD}An invitation${RESET}: ./authentik/setup-ssh.sh invite \"Aunt Mary\" [DAYS] prints a single-use link; they make"
   step "  a passkey, no password, and are in extended-family at once."
   step "${BOLD}Google${RESET}: their account waits in extended-family-pending (nothing opens) until you approve it:"
-  step "  ./authentik/setup-ssh.sh pending, then approve USER. You get a mail$(on ntfy && echo " and an ntfy message") for each."
+  step "  you get a mail$(on ntfy && echo " and an ntfy message") for each, with a button ${BOLD}Approve or deny${RESET} (over NetBird, your passkey;"
+  step "  the page lists who waits). Or: ./authentik/setup-ssh.sh pending, then approve USER."
   if google_on && google_source; then say "Google sign-in is on."; skip_offer && return; fi
   confirm "Set up Sign in with Google now? (Enter skips: invitations work without it)" || { pause; return 0; }
   open_url "https://console.cloud.google.com/apis/credentials"

@@ -8,6 +8,7 @@
   <tr><td style="padding:6px 12px 6px 0; color:#71717a;">Username</td><td style="padding:6px 0;">{{ member.username }}</td></tr>
   <tr><td style="padding:6px 12px 6px 0; color:#71717a;">Email</td><td style="padding:6px 0;">{{ member.email }}</td></tr>
 </table>
-<p style="margin:0 0 12px;">To let them in: <code>./authentik/setup-ssh.sh approve {{ member.username }}</code>, or move them from extended-family-pending to extended-family in the admin interface. Someone you don't know: delete the account.</p>
+<p style="margin:0 0 16px;"><a href="{{ member.approve_url }}" style="display:inline-block; padding:10px 18px; border-radius:8px; background:#024F8A; color:#ffffff; text-decoration:none; font-weight:600;">Approve or deny</a></p>
+<p style="margin:0 0 12px;">The button works over NetBird and asks for your passkey; the page lists who waits. Or: <code>./authentik/setup-ssh.sh approve {{ member.username }}</code>. Someone you don't know: deny.</p>
 <p style="margin:0; font-size:13px; color:#71717a;">Their page in the admin interface (over NetBird): <a href="{{ member.admin_url }}" style="color:#024F8A;">{{ member.admin_url }}</a></p>
 {% endblock %}

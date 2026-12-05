@@ -330,11 +330,12 @@ def approve(name):
 
 
 def pending():
-    """Who waits for approval: username, name, address, when, one a line."""
+    """Who waits for approval: username, name, address, when, one a line (denied ones, turned off, marked)."""
     from authentik.core.models import Group
     g = Group.objects.filter(name="extended-family-pending").first()
     for u in (g.users.order_by("date_joined") if g else []):
-        out(f"{u.username}\t{u.name}\t{u.email}\t{u.date_joined:%Y-%m-%d %H:%M}")
+        out(f"{u.username}\t{u.name}\t{u.email}\t{u.date_joined:%Y-%m-%d %H:%M}"
+            + ("" if u.is_active else "\tdenied (turned off)"))
 
 
 TASKS = {f.__name__: f for f in (rename_admin, cert_state, set_cert, list_additions, export_ca, outpost_token,

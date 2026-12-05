@@ -247,6 +247,7 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-in
           and ((r or {}).get("access", {}).get("pending") or {}).get("gifts") is True, cli.stdout + str(r))
 
     google_end_to_end()
+    approve_flow()
     print(f"{passed} passed, {failed} failed")
     sys.exit(1 if failed else 0)
 
@@ -363,6 +364,10 @@ print("OUT:" + json.dumps({"groups": sorted(g.name for g in u.ak_groups.all()) i
     check("Google, new: an ntfy message on topic signups, with a bearer token",
           bool(note) and note[0]["auth"] == "Bearer" and note[0]["token_len"] > 10
           and "approve erna@example.net" in note[0]["body"], stubbed("ntfy")[ntfy0:])
+    approve_link = "https://auth.example.com:9443/if/flow/extended-family-approve/"
+    check("... its tap and its button open the approval page, the link names no one",
+          bool(note) and note[0].get("click") == approve_link
+          and note[0].get("actions") == f"view, Approve or deny, {approve_link}", note[:1])
     r = flow("""
 import json
 from client import Session, summary
@@ -460,6 +465,160 @@ print("OUT:" + json.dumps(True))
           and "already has an account" in ((r.get("end") or {}).get("error_message") or ""), r)
     users1 = ak('from authentik.core.models import User\nimport json\nprint("OUT:" + json.dumps(User.objects.count()))')
     check("... and neither made an account", users0 == users1, (users0, users1))
+
+
+
+NETBIRD, PUBLIC = "100.64.1.2", "203.0.113.7"
+CODES = {"next": {}}
+
+
+def approver(user, n_codes, scenario="approve", stdin=False, **extra):
+    """client.py's scenario as user (CREDS: run.sh's, plus the admin made below), n_codes of their one-time codes"""
+    creds = CODES[user]
+    k = CODES["next"].get(user, 0)
+    CODES["next"][user] = k + n_codes
+    args = {"user": user, "password": creds["password"], "codes": creds["codes"][k:k + n_codes], **extra}
+    cmd = ["docker", "compose", "exec", "-T", "proxy", "python3", "/client.py", scenario, json.dumps(args)]
+    return subprocess.Popen(cmd, cwd=REPO, text=True, stdin=subprocess.PIPE, stdout=subprocess.PIPE,
+                            stderr=subprocess.PIPE) if stdin else subprocess.run(cmd, cwd=REPO, text=True,
+                                                                                capture_output=True, timeout=600)
+
+
+def lines_of(out):
+    return [json.loads(x) for x in out.splitlines() if x.startswith("{")]
+
+
+def approve(user, n_codes=2, **extra):
+    """The approval flow once: its last JSON line, or {} when the sign-in failed"""
+    r = approver(user, n_codes, **extra)
+    ls = lines_of(r.stdout)
+    if not ls or not ls[0].get("ok"):
+        check(f"approval: signed in as {user}", False, (ls[0] if ls else r.stderr[-400:]))
+        return {}
+    return ls[-1]
+
+
+WAITING = """
+import json
+from authentik.core.models import Group, User
+from authentik.events.models import Event
+print("OUT:" + json.dumps({"users": {u.username: {"active": u.is_active,
+    "groups": sorted(u.ak_groups.values_list("name", flat=True))} for u in User.objects.filter(username__startswith="gc-ap")},
+    "events": Event.objects.filter(action="custom_extended_family_decision").count()}))
+"""
+
+
+def approve_flow():
+    """The push's button: an admin over NetBird with a fresh passkey approves or denies one person who waits;
+    everyone and everything else refused, and a refusal changes nothing"""
+    print("Approving Google sign-ups (flow extended-family-approve)")
+    CODES.update(json.loads((WORK / "creds.json").read_text()))
+    CODES["next"].setdefault("other", 60)   # check.py used the first ones
+    # An admin to answer with (admins sign in with a passkey: swapped for one-time codes in this test, like the
+    # approval's own passkey step) and three who wait
+    setup = ak("""
+import json, secrets
+from datetime import timedelta
+from django.utils.timezone import now
+from authentik.core.models import Group, User
+from authentik.stages.authenticator_static.models import StaticDevice, StaticToken
+from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage
+AuthenticatorValidateStage.objects.filter(name__in=["extended-family-approve-passkey", "admin-webauthn"]).update(
+    device_classes=["static"])
+a, _ = User.objects.get_or_create(username="gc-adm", defaults={"name": "Admin", "email": "gc-adm@example.org"})
+pw = secrets.token_urlsafe(18)
+a.set_password(pw)
+a.attributes["phone"] = "+15555550100"
+a.save()
+a.ak_groups.set([Group.objects.get(name="authentik Admins")])
+d = StaticDevice.objects.create(user=a, name="test", confirmed=True)
+codes = [secrets.token_hex(4) for _ in range(40)]
+StaticToken.objects.bulk_create([StaticToken(device=d, token=c) for c in codes])
+pending = Group.objects.get(name="extended-family-pending")
+ids = {}
+for i, n in enumerate(("gc-ap1", "gc-ap2", "gc-ap3")):
+    u, _ = User.objects.get_or_create(username=n, defaults={"name": "Ap %d" % i, "email": n + "@example.net"})
+    u.date_joined = now() - timedelta(minutes=10 - i)
+    u.is_active = True
+    u.save()
+    u.ak_groups.set([pending])
+    ids[n] = str(u.uuid)
+print("OUT:" + json.dumps({"adm": {"password": pw, "codes": codes}, "ids": ids}))
+""")
+    if not setup:
+        check("approval: the test's admin and the people who wait", False)
+        return
+    CODES["gc-adm"] = setup["adm"]
+    ids = setup["ids"]
+
+    r = approve("gc-adm", xff=NETBIRD, person="-", decision="approve")
+    check("submitted without choosing anyone: refused", bool((r.get("result") or {}).get("errors")) and not r.get("done"), r)
+    r = approve("gc-adm", xff=NETBIRD, person=ids["gc-ap1"], decision="approve")
+    check("an admin over NetBird: the passkey step first", (r.get("first") or {}).get("component") == "ak-stage-authenticator-validate", r)
+    fields = {f["field_key"]: f for f in (r.get("form") or {}).get("fields", [])}
+    choices = [c.get("value") for c in (fields.get("gifts_person") or {}).get("choices") or []]
+    check("... then who waits, from the database, oldest first", [c for c in choices if c in ids.values()]
+          == [ids["gc-ap1"], ids["gc-ap2"], ids["gc-ap3"]], fields.get("gifts_person"))
+    check("... nobody and no answer preselected", choices[:1] == ["-"]
+          and (fields.get("gifts_person") or {}).get("initial_value") == "-"
+          and (fields.get("gifts_decision") or {}).get("initial_value") == "-", fields)
+    label = next((c.get("label") for c in (fields.get("gifts_person") or {}).get("choices") or []
+                  if c.get("value") == ids["gc-ap1"]), "")
+    check("... each with name, address and when", "Ap 0" in label and "gc-ap1@example.net" in label and "signed up" in label, label)
+    outcome = {f["field_key"]: f for f in (r.get("done") or {}).get("fields", [])}.get("gifts_outcome", {})
+    check("Approve: the last page says so", "Approved: Ap 0 (gc-ap1@example.net)" in str(outcome.get("initial_value")), r)
+    check("... and the flow ends", (r.get("result") or {}).get("component") == "xak-flow-redirect", r)
+    st = ak(WAITING) or {}
+    check("... in extended-family, no longer waiting, one event", (st.get("users") or {}).get("gc-ap1") ==
+          {"active": True, "groups": ["extended-family"]} and st.get("events") == 1, st)
+
+    r = approve("gc-adm", xff=NETBIRD, person=ids["gc-ap2"], decision="deny")
+    outcome = {f["field_key"]: f for f in (r.get("done") or {}).get("fields", [])}.get("gifts_outcome", {})
+    check("Deny: the last page says so", "Denied: Ap 1 (gc-ap2@example.net)" in str(outcome.get("initial_value")), r)
+    st = ak(WAITING) or {}
+    check("... the account turned off, kept, still in extended-family-pending, one more event",
+          (st.get("users") or {}).get("gc-ap2") == {"active": False, "groups": ["extended-family-pending"]}
+          and st.get("events") == 2, st)
+    before = st
+
+    r = approve("gc-adm", xff=NETBIRD, person=ids["gc-ap2"], decision="approve")
+    fields = {f["field_key"]: f for f in (r.get("form") or {}).get("fields", [])}
+    choices = [c.get("value") for c in (fields.get("gifts_person") or {}).get("choices") or []]
+    check("the approved and the denied no longer listed", ids["gc-ap1"] not in choices and ids["gc-ap2"] not in choices
+          and ids["gc-ap3"] in choices, choices)
+    check("... and a denied one sent anyway refused", (r.get("result") or {}).get("errors") and not r.get("done"), r)
+
+    r = approve("other", n_codes=1, xff=NETBIRD)
+    check("not an admin: refused", (r.get("first") or {}).get("component") == "ak-stage-access-denied", r)
+    r = approve("gc-adm", n_codes=1, xff=PUBLIC)
+    check("a public address: refused", (r.get("first") or {}).get("error_message") == "Approving works over NetBird only.", r)
+    r = approve("gc-adm", xff=NETBIRD, public=PUBLIC, person=ids["gc-ap3"], decision="approve")
+    # the list itself is empty off NetBird (so the choice is "not a valid choice"), and the policy refuses it too
+    errs = (r.get("result") or {}).get("errors") or []
+    check("Authentik's cached pass, then the answer from a public address: the form refuses it",
+          bool(errs) and all(e == "Approving works over NetBird only." or "not a valid choice" in e for e in errs)
+          and not r.get("done"), r)
+
+    p = approver("gc-adm", 2, stdin=True, xff=NETBIRD, pause=True, person=ids["gc-ap3"], decision="approve")
+    got = []
+    for line in p.stdout:
+        got.append(line)
+        if '"at-form"' in line:
+            break
+    ak("""
+import json
+from datetime import timedelta
+from django.utils.timezone import now
+from authentik.stages.authenticator_static.models import StaticDevice
+StaticDevice.objects.filter(user__username="gc-adm").update(last_used=now() - timedelta(minutes=10))
+print("OUT:" + json.dumps(True))
+""")
+    out, err = p.communicate("go\n", timeout=600)
+    ls = lines_of("".join(got) + out)
+    r = ls[-1] if ls else {}
+    check("a passkey older than 5 minutes at the answer: refused",
+          (r.get("result") or {}).get("errors") == ["Confirm with your passkey again: start over from the link."], r or err[-300:])
+    check("... and none of the refusals changed anything", (ak(WAITING) or {}) == before, ak(WAITING))
 
 
 if __name__ == "__main__":

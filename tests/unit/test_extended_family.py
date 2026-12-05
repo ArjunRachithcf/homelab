@@ -183,6 +183,58 @@ class ExtendedFamily(unittest.TestCase):
         self.assertEqual(stages("source-login-flow"), ["!KeyOf waiting-deny", "!KeyOf not-extended-deny", "!KeyOf invite-login"])
 
 
+    def test_approve_flow(self):
+        """The push's and mail's button: admins only, NetBird only, the passkey every time, the form re-checks it all
+        on submit, and nothing in the link names anyone"""
+        es = entries(ROOT / "authentik/gifts.yaml")
+        by_id = {field(e, "id"): e for e in es if field(e, "id")}
+        flow = by_id["approve-flow"]
+        self.assertIn("slug: extended-family-approve\n", flow)
+        self.assertIn("authentication: require_authenticated", flow)
+        self.assertIn("policy_engine_mode: all", flow)
+        binds = [e for e in es if model(e) == "authentik_policies.policybinding" and field(e, "target") == "!KeyOf approve-flow"]
+        self.assertEqual(sorted(field(e, "group") or field(e, "policy") for e in binds),
+                         ["!Find [authentik_core.group, [name, authentik Admins]]", "!KeyOf approve-from-netbird"])
+        mesh = by_id["approve-from-netbird"]
+        self.assertIn('ip_network("100.64.0.0/10")', mesh)
+        self.assertNotIn("172.21", mesh, "NetBird only, not this PC's own bridge")
+        key = by_id["approve-passkey"]
+        for line in ("device_classes: [webauthn]", "webauthn_user_verification: required",
+                     "not_configured_action: deny", "last_auth_threshold: seconds=0"):
+            self.assertIn(line, key)
+        stages = [field(e, "stage") for e in es
+                  if model(e) == "authentik_flows.flowstagebinding" and field(e, "target") == "!KeyOf approve-flow"]
+        self.assertEqual(stages, ["!KeyOf approve-passkey", "!KeyOf approve-form", "!KeyOf approve-done"])
+        self.assertIn("validation_policies: [!KeyOf approve-decide]", by_id["approve-form"])
+        decide = by_id["approve-decide"]
+        for must in ('ip_network("100.64.0.0/10")', '"authentik/impersonate/user" in http.session',
+                     'groups__name="authentik Admins"', "is_active=True", "fresh(me)", "select_for_update()",
+                     'Event.new("extended_family_decision"', "except Exception", 'name="extended-family-approve-passkey"'):
+            self.assertIn(must, decide)
+        self.assertNotIn(".delete()", decide, "deny turns the account off, never deletes it")
+        self.assertIn("p.is_active = False", decide)
+        # the list comes from the database (the group), only for an admin over NetBird
+        person = by_id["f-person"]
+        self.assertIn('name="extended-family-pending"', person)
+        self.assertIn('ip_network("100.64.0.0/10")', person)
+        self.assertIn('name="authentik Admins"', person)
+        # Authentik preselects a choice field's first choice: never a person, never an answer
+        self.assertIn('[{"label": "Choose who…", "value": "-"}] +', person)
+        self.assertIn('return [{"label": "Choose…", "value": "-"},', by_id["f-decision"])
+        # the link: the flow, nothing more (no user, no query)
+        notify = by_id["pending-notify"]
+        link = re.search(r'"approve_url": "([^"]+)"', notify).group(1)
+        self.assertEqual(link, "https://auth.__DOMAIN__:__PUBLIC_PORT__/if/flow/extended-family-approve/")
+        self.assertIn('"Click": member["approve_url"]', notify)
+        self.assertIn("view, Approve or deny, {member['approve_url']}", notify)
+        for t in ("approval_notice.html", "approval_notice.txt"):
+            self.assertIn("{{ member.approve_url }}", (ROOT / "authentik/templates-src" / t).read_text())
+        # Caddy refuses the flow off NetBird, the page and the executor's API, every request
+        caddy = (ROOT / "caddy/components/gifts/authentik.caddy").read_text()
+        self.assertIn("path /if/flow/extended-family-approve* /api/v3/flows/executor/extended-family-approve*", caddy)
+        self.assertIn("not remote_ip 100.64.0.0/10\n", caddy)
+
+
 class KeepsakeKeys(unittest.TestCase):
     """Keepsake's keys (keepsake/keys/) apart from its data: never in backup.sh's archive, never in git, read-only in
     the container and outside /data (Keepsake's ADR 0004: a copy of the data and the key together opens every draw)."""
