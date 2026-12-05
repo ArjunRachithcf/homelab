@@ -56,6 +56,8 @@ set_by = "family:google"
 # What Authentik needs beyond the blueprint (lib/authentik.py): a list addition the blueprint would replace
 [authentik]
 outpost = ["Provider for Gifts (Keepsake)"]
+# gifts.yaml adds extended-family to Home's allow-list: family.yaml (the rest of it) first
+after_family = true
 # Applied after gifts.yaml, each only when every secret it reads (!Env) is in .env; then its sources go on the sign-in page
 optional_blueprints = ["gifts-google.yaml"]
 sources = ["google"]
