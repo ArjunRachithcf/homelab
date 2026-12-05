@@ -10,6 +10,7 @@ auth.example.com:443 GET /.well-known/openid-configuration user=anna → 200 - U
 auth.example.com:443 GET /.well-known/openid-configuration user=kim → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:443 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:443 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
+auth.example.com:443 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:443 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:443 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.com:443 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -72,6 +73,7 @@ auth.example.com:443 GET /if/admin/ user=anna → 200 - UPSTREAM authentik-serve
 auth.example.com:443 GET /if/admin/ user=kim → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.com:443 GET /if/admin/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.com:443 GET /if/admin/ user=op → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
+auth.example.com:443 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:443 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:443 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:443 GET /logo.png user=- → 200 - UPSTREAM authentik-server:9000 GET /logo.png xau=forged xag=authentik Admins
@@ -165,7 +167,9 @@ auth.example.com:443 POST /api/v2/sec/share/abc/validity user=anna → 200 - UPS
 auth.example.com:443 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:443 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:443 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
+auth.example.com:443 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:443 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
+auth.example.com:443 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:443 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:443 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
 auth.example.com:443 POST /graph/v1.0/drives/d/items/i/createLink user=admin → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -437,6 +441,7 @@ auth.example.com:8444 GET /.well-known/openid-configuration user=anna → 200 - 
 auth.example.com:8444 GET /.well-known/openid-configuration user=kim → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:8444 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:8444 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
+auth.example.com:8444 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:8444 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:8444 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.com:8444 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -499,6 +504,8 @@ auth.example.com:8444 GET /if/admin/ user=anna → 403 - text/plain sha=7c8fd594
 auth.example.com:8444 GET /if/admin/ user=kim → 403 - text/plain sha=7c8fd594bc07
 auth.example.com:8444 GET /if/admin/ user=nog → 403 - text/plain sha=7c8fd594bc07
 auth.example.com:8444 GET /if/admin/ user=op → 403 - text/plain sha=7c8fd594bc07
+auth.example.com:8444 GET /if/flow/extended-family-approve/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-approve/ xau=forged xag=authentik Admins
+auth.example.com:8444 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:8444 GET /if/flow/ssh-key-add/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/ssh-key-add/ xau=forged xag=authentik Admins
 auth.example.com:8444 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:8444 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
@@ -593,7 +600,10 @@ auth.example.com:8444 POST /api/v2/sec/share/abc/validity user=anna → 200 - UP
 auth.example.com:8444 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:8444 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:8444 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
+auth.example.com:8444 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:8444 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
+auth.example.com:8444 POST /api/v3/flows/executor/extended-family-approve/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 POST /api/v3/flows/executor/extended-family-approve/ xau=forged xag=authentik Admins
+auth.example.com:8444 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:8444 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:8444 POST /api/v3/flows/executor/ssh-key-remove/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 POST /api/v3/flows/executor/ssh-key-remove/ xau=forged xag=authentik Admins
 auth.example.com:8444 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -657,6 +667,7 @@ auth.example.com:9443 GET /.well-known/openid-configuration user=anna → 200 - 
 auth.example.com:9443 GET /.well-known/openid-configuration user=kim → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:9443 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.com:9443 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
+auth.example.com:9443 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:9443 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:9443 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.com:9443 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -719,6 +730,7 @@ auth.example.com:9443 GET /if/admin/ user=anna → 200 - UPSTREAM authentik-serv
 auth.example.com:9443 GET /if/admin/ user=kim → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.com:9443 GET /if/admin/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.com:9443 GET /if/admin/ user=op → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
+auth.example.com:9443 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:9443 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:9443 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:9443 GET /logo.png user=- → 200 - UPSTREAM authentik-server:9000 GET /logo.png xau=forged xag=authentik Admins
@@ -812,7 +824,9 @@ auth.example.com:9443 POST /api/v2/sec/share/abc/validity user=anna → 200 - UP
 auth.example.com:9443 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:9443 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.com:9443 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
+auth.example.com:9443 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:9443 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
+auth.example.com:9443 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.com:9443 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.com:9443 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
 auth.example.com:9443 POST /graph/v1.0/drives/d/items/i/createLink user=admin → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -874,6 +888,7 @@ auth.example.org:443 GET /.well-known/openid-configuration user=anna → 200 - U
 auth.example.org:443 GET /.well-known/openid-configuration user=kim → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:443 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:443 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
+auth.example.org:443 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:443 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:443 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.org:443 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -936,6 +951,7 @@ auth.example.org:443 GET /if/admin/ user=anna → 200 - UPSTREAM authentik-serve
 auth.example.org:443 GET /if/admin/ user=kim → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.org:443 GET /if/admin/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.org:443 GET /if/admin/ user=op → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
+auth.example.org:443 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:443 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:443 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:443 GET /logo.png user=- → 200 - UPSTREAM authentik-server:9000 GET /logo.png xau=forged xag=authentik Admins
@@ -1029,7 +1045,9 @@ auth.example.org:443 POST /api/v2/sec/share/abc/validity user=anna → 200 - UPS
 auth.example.org:443 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:443 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:443 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
+auth.example.org:443 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:443 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
+auth.example.org:443 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:443 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:443 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
 auth.example.org:443 POST /graph/v1.0/drives/d/items/i/createLink user=admin → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -1301,6 +1319,7 @@ auth.example.org:8444 GET /.well-known/openid-configuration user=anna → 200 - 
 auth.example.org:8444 GET /.well-known/openid-configuration user=kim → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:8444 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:8444 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
+auth.example.org:8444 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:8444 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:8444 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.org:8444 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -1363,6 +1382,8 @@ auth.example.org:8444 GET /if/admin/ user=anna → 403 - text/plain sha=7c8fd594
 auth.example.org:8444 GET /if/admin/ user=kim → 403 - text/plain sha=7c8fd594bc07
 auth.example.org:8444 GET /if/admin/ user=nog → 403 - text/plain sha=7c8fd594bc07
 auth.example.org:8444 GET /if/admin/ user=op → 403 - text/plain sha=7c8fd594bc07
+auth.example.org:8444 GET /if/flow/extended-family-approve/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/extended-family-approve/ xau=forged xag=authentik Admins
+auth.example.org:8444 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:8444 GET /if/flow/ssh-key-add/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 GET /if/flow/ssh-key-add/ xau=forged xag=authentik Admins
 auth.example.org:8444 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:8444 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
@@ -1457,7 +1478,10 @@ auth.example.org:8444 POST /api/v2/sec/share/abc/validity user=anna → 200 - UP
 auth.example.org:8444 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:8444 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:8444 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
+auth.example.org:8444 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:8444 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
+auth.example.org:8444 POST /api/v3/flows/executor/extended-family-approve/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 POST /api/v3/flows/executor/extended-family-approve/ xau=forged xag=authentik Admins
+auth.example.org:8444 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:8444 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:8444 POST /api/v3/flows/executor/ssh-key-remove/ [from 100.64.1.2] user=- → 200 - UPSTREAM authentik-server:9000 POST /api/v3/flows/executor/ssh-key-remove/ xau=forged xag=authentik Admins
 auth.example.org:8444 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
@@ -1520,6 +1544,7 @@ auth.example.org:9443 GET /.well-known/openid-configuration user=anna → 200 - 
 auth.example.org:9443 GET /.well-known/openid-configuration user=kim → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:9443 GET /.well-known/openid-configuration user=nog → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
 auth.example.org:9443 GET /.well-known/openid-configuration user=op → 200 - UPSTREAM authentik-server:9000 GET /application/o/opencloud/.well-known/openid-configuration xau=forged xag=authentik Admins
+auth.example.org:9443 GET /IF/FLOW/EXTENDED-FAMILY-APPROVE/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:9443 GET /IF/FLOW/SSH-KEY-ADD/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:9443 GET /api/server/ping user=- → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
 auth.example.org:9443 GET /api/server/ping user=admin → 200 - UPSTREAM authentik-server:9000 GET /api/server/ping xau=forged xag=authentik Admins
@@ -1582,6 +1607,7 @@ auth.example.org:9443 GET /if/admin/ user=anna → 200 - UPSTREAM authentik-serv
 auth.example.org:9443 GET /if/admin/ user=kim → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.org:9443 GET /if/admin/ user=nog → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
 auth.example.org:9443 GET /if/admin/ user=op → 200 - UPSTREAM authentik-server:9000 GET /if/admin/ xau=forged xag=authentik Admins
+auth.example.org:9443 GET /if/flow/extended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:9443 GET /if/flow/ssh-key-add/ user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:9443 GET /if/flow/ssh-key-remove/?fp=SHA256%3Ax&next=%2Fssh-keys%2Fdone user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:9443 GET /logo.png user=- → 200 - UPSTREAM authentik-server:9000 GET /logo.png xau=forged xag=authentik Admins
@@ -1675,7 +1701,9 @@ auth.example.org:9443 POST /api/v2/sec/share/abc/validity user=anna → 200 - UP
 auth.example.org:9443 POST /api/v2/sec/share/abc/validity user=kim → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:9443 POST /api/v2/sec/share/abc/validity user=nog → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
 auth.example.org:9443 POST /api/v2/sec/share/abc/validity user=op → 200 - UPSTREAM authentik-server:9000 POST /api/v2/sec/share/abc/validity xau=forged xag=authentik Admins
+auth.example.org:9443 POST /api/v3/flows/executor/%65xtended-family-approve/ user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:9443 POST /api/v3/flows/executor/%73sh-key-remove/ user=- → 403 - text/plain sha=6bf96a369fed
+auth.example.org:9443 POST /api/v3/flows/executor/extended-family-approve/?query= user=- → 403 - text/plain sha=b6d209f08b50
 auth.example.org:9443 POST /api/v3/flows/executor/ssh-key-add/?query= user=- → 403 - text/plain sha=6bf96a369fed
 auth.example.org:9443 POST /graph/v1.0/drives/d/items/i/createLink user=- → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins
 auth.example.org:9443 POST /graph/v1.0/drives/d/items/i/createLink user=admin → 200 - UPSTREAM authentik-server:9000 POST /graph/v1.0/drives/d/items/i/createLink xau=forged xag=authentik Admins

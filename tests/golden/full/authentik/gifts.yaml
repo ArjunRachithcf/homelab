@@ -300,6 +300,7 @@ entries:
                     "username": u.username,
                     "email": u.email,
                     "admin_url": f"https://auth.example.com:9443/if/admin/#/identity/users/{u.pk}",
+                    "approve_url": "https://auth.example.com:9443/if/flow/extended-family-approve/",
                 }
                 if to:
                     ak_send_email(to, f"Example: Waiting for approval: {member['name']}",
@@ -312,7 +313,8 @@ entries:
                                   data=f"{member['name']} ({member['email']}) signed up with Google and waits: "
                                        f"setup-ssh.sh approve {member['username']}".encode(),
                                   headers={"Authorization": f"Bearer {token}", "Title": "Example: waiting for approval",
-                                           "Tags": "gift"})
+                                           "Tags": "gift", "Click": member["approve_url"],
+                                           "Actions": f"view, Approve or deny, {member['approve_url']}"})
         except Exception as exc:
             ak_logger.warning("extended-family-pending-notify failed", exc=exc)
         return True
@@ -459,3 +461,226 @@ entries:
       policy: !KeyOf is-only-extended
       target: !KeyOf source-login-session
       order: 0
+
+  - model: authentik_policies_expression.expressionpolicy
+    id: approve-from-netbird
+    identifiers:
+      name: extended-family-approve-from-netbird
+    attrs:
+      expression: |
+        if ak_client_ip in ip_network("100.64.0.0/10"):
+            return True
+        ak_message("Approving works over NetBird only.")
+        return False
+  - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
+    id: approve-passkey
+    identifiers:
+      name: extended-family-approve-passkey
+    attrs:
+      device_classes: [webauthn]
+      webauthn_user_verification: required
+      not_configured_action: deny
+      last_auth_threshold: seconds=0
+  - model: authentik_policies_expression.expressionpolicy
+    id: approve-decide
+    identifiers:
+      name: extended-family-approve-decide
+    attrs:
+      expression: |
+        import uuid
+        from datetime import timedelta
+        from django.db import transaction
+        from django.utils.timezone import now
+        from authentik.core.models import Group, User
+        from authentik.events.models import Event
+        from authentik.stages.authenticator_static.models import StaticDevice
+        from authentik.stages.authenticator_totp.models import TOTPDevice
+        from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage
+        from authentik.stages.authenticator_webauthn.models import WebAuthnDevice
+
+        def refuse(text):
+            ak_message(text)
+            return False
+
+        def fresh(user):
+            """A device of the passkey stage's kinds was used in the last 5 minutes"""
+            stage = AuthenticatorValidateStage.objects.filter(name="extended-family-approve-passkey").first()
+            kinds = {"webauthn": WebAuthnDevice, "totp": TOTPDevice, "static": StaticDevice}
+            since = now() - timedelta(minutes=5)
+            return any(kinds[c].objects.filter(user=user, last_used__gte=since).exists()
+                       for c in (stage.device_classes if stage else ["webauthn"]) if c in kinds)
+
+        def main():
+            data = request.context.get("prompt_data") or {}
+            http = request.http_request
+            if ak_client_ip not in ip_network("100.64.0.0/10"):
+                return refuse("Approving works over NetBird only.")
+            if http is None or not http.user.is_authenticated or http.user.pk != request.user.pk:
+                return refuse("Sign in again, then try once more.")
+            if "authentik/impersonate/user" in http.session:
+                return refuse("Not while impersonating someone.")
+            me = User.objects.filter(pk=request.user.pk, is_active=True, groups__name="authentik Admins").first()
+            if me is None:
+                return refuse("Only admins approve sign-ups.")
+            if not fresh(me):
+                return refuse("Confirm with your passkey again: start over from the link.")
+            decision = str(data.get("gifts_decision") or "")
+            if decision not in ("approve", "deny"):
+                return refuse("Approve or deny.")
+            try:
+                who = uuid.UUID(str(data.get("gifts_person") or ""))
+            except ValueError:
+                return refuse("Pick someone who waits.")
+            if request.debug:
+                return True
+            with transaction.atomic():
+                p = User.objects.select_for_update().filter(uuid=who).first()
+                pending = Group.objects.get(name="extended-family-pending")
+                if p is None or not p.is_active or not pending.users.filter(pk=p.pk).exists():
+                    return refuse("They aren't waiting any more.")
+                if decision == "approve":
+                    Group.objects.get(name="extended-family").users.add(p)
+                    pending.users.remove(p)
+                else:
+                    p.is_active = False
+                    p.save(update_fields=["is_active"])
+                Event.new("extended_family_decision", app="homelab-gifts", decision=decision, person=p.username,
+                          name=p.name, email=p.email).from_http(http, user=me)
+            return True
+
+        try:
+            return main()
+        except Exception as exc:
+            ak_logger.warning("extended-family-approve-decide failed", error=type(exc).__name__)
+            return refuse("Something went wrong; nothing was changed.")
+  - model: authentik_stages_prompt.prompt
+    id: f-person
+    identifiers:
+      name: extended-family-approve-person
+    attrs:
+      field_key: gifts_person
+      initial_value: "-"
+      label: Who
+      type: dropdown
+      required: true
+      placeholder_expression: true
+      placeholder: |
+        from ipaddress import ip_address, ip_network
+        from authentik.core.models import Group
+        from authentik.root.middleware import ClientIPMiddleware
+        try:
+            http = getattr(request, "http_request", None) or (request if hasattr(request, "GET") else None)
+            if http is None or ip_address(ClientIPMiddleware.get_client_ip(http)) not in ip_network("100.64.0.0/10") \
+                    or not getattr(user, "is_active", False) or not ak_is_group_member(user, name="authentik Admins"):
+                return []
+            g = Group.objects.filter(name="extended-family-pending").first()
+            return [{"label": "Choose who…", "value": "-"}] + [{"label": "%s · %s · signed up %s" % (u.name or u.username, u.email, u.date_joined.strftime("%Y-%m-%d %H:%M")),
+                     "value": str(u.uuid)}
+                    for u in (g.users.filter(is_active=True).order_by("date_joined") if g else [])]
+        except Exception:
+            return []
+      order: 10
+  - model: authentik_stages_prompt.prompt
+    id: f-decision
+    identifiers:
+      name: extended-family-approve-decision
+    attrs:
+      field_key: gifts_decision
+      initial_value: "-"
+      label: Your answer
+      type: dropdown
+      required: true
+      placeholder_expression: true
+      placeholder: |
+        return [{"label": "Choose…", "value": "-"},
+                {"label": "Approve: they can open Gifts (and nothing else)", "value": "approve"},
+                {"label": "Deny: their account is turned off", "value": "deny"}]
+      order: 20
+  - model: authentik_stages_prompt.prompt
+    id: f-approve-note
+    identifiers:
+      name: extended-family-approve-note
+    attrs:
+      field_key: gifts_note
+      label: Note
+      type: alert_info
+      required: false
+      initial_value: Nobody waiting? The list is empty then. Someone you don't know, or not sure? Deny; the account stays, turned off.
+      order: 30
+  - model: authentik_stages_prompt.promptstage
+    id: approve-form
+    identifiers:
+      name: extended-family-approve-form
+    attrs:
+      fields: [!KeyOf f-person, !KeyOf f-decision, !KeyOf f-approve-note]
+      validation_policies: [!KeyOf approve-decide]
+  - model: authentik_stages_prompt.prompt
+    id: f-outcome
+    identifiers:
+      name: extended-family-approve-outcome
+    attrs:
+      field_key: gifts_outcome
+      label: Done
+      type: text_area_read_only
+      required: false
+      initial_value_expression: true
+      initial_value: |
+        from datetime import timedelta
+        from django.utils.timezone import now
+        from authentik.events.models import Event
+        try:
+            e = Event.objects.filter(action="custom_extended_family_decision", user__pk=user.pk,
+                                     created__gte=now() - timedelta(minutes=2)).order_by("-created").first()
+            if e is None:
+                return "Nothing was decided."
+            c = e.context
+            who = "%s (%s)" % (c.get("name") or c.get("person"), c.get("email"))
+            if c.get("decision") == "approve":
+                return "Approved: %s can open Gifts now." % who
+            return "Denied: %s's account is turned off. It stays, in extended-family-pending." % who
+        except Exception:
+            return ""
+      order: 10
+  - model: authentik_stages_prompt.promptstage
+    id: approve-done
+    identifiers:
+      name: extended-family-approve-done
+    attrs:
+      fields: [!KeyOf f-outcome]
+  - model: authentik_flows.flow
+    id: approve-flow
+    identifiers:
+      slug: extended-family-approve
+    attrs:
+      name: Approve a Google sign-up
+      title: Waiting for approval
+      designation: stage_configuration
+      authentication: require_authenticated
+      policy_engine_mode: all
+      denied_action: message
+      layout: stacked
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf approve-flow
+      group: !Find [authentik_core.group, [name, authentik Admins]]
+      order: 0
+  - model: authentik_policies.policybinding
+    identifiers:
+      target: !KeyOf approve-flow
+      policy: !KeyOf approve-from-netbird
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf approve-flow
+      stage: !KeyOf approve-passkey
+      order: 10
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf approve-flow
+      stage: !KeyOf approve-form
+      order: 20
+  - model: authentik_flows.flowstagebinding
+    identifiers:
+      target: !KeyOf approve-flow
+      stage: !KeyOf approve-done
+      order: 30

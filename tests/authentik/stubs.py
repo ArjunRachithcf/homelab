@@ -3,7 +3,8 @@
 
   :8000  Google, as far as Authentik's source asks it: /authorize sends the browser straight back with a code,
          /token gives a token, /userinfo the person set beforehand with /set?id=…&email=…&name=…&verified=1|0
-  :80    ntfy (network alias `ntfy`): every POST, with its Authorization header's kind and the token's length only
+  :80    ntfy (network alias `ntfy`): every POST, with its Authorization header's kind and the token's length only,
+         its Title, Click and Actions
   :2525  SMTP: every mail (from, to, the subject)
 """
 import json
@@ -70,7 +71,8 @@ class Ntfy(BaseHTTPRequestHandler):
         body = self.rfile.read(int(self.headers.get("Content-Length") or 0)).decode(errors="replace")
         auth = self.headers.get("Authorization", "")
         record("ntfy", {"path": self.path, "auth": auth.split(" ", 1)[0], "token_len": len(auth.split(" ", 1)[-1]),
-                        "title": self.headers.get("Title", ""), "body": body})
+                        "title": self.headers.get("Title", ""), "click": self.headers.get("Click", ""),
+                        "actions": self.headers.get("Actions", ""), "body": body})
         self.send_response(200)
         self.send_header("Content-Length", "2")
         self.end_headers()

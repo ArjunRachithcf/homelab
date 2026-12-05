@@ -45,10 +45,11 @@ class Session:
         except ValueError:
             return status, text.decode(errors="replace")[:300]
 
-    def start(self, slug, query=""):
-        """As the SSH keys sheet's links: a plan left over cancelled, then the flow with ?next=/ssh-keys/done"""
+    def start(self, slug, query="", nxt="next=%2Fssh-keys%2Fdone"):
+        """As the SSH keys sheet's links: a plan left over cancelled, then the flow with ?next=/ssh-keys/done (nxt=""
+        as the ntfy push's link: the flow alone)"""
         self.req("GET", "/flows/-/cancel/", raw=True)
-        query = "&".join(x for x in ("next=%2Fssh-keys%2Fdone", query) if x)
+        query = "&".join(x for x in (nxt, query) if x)
         path = f"/api/v3/flows/executor/{slug}/?query=" + urllib.parse.quote(query, safe="")
         self.req("GET", f"/if/flow/{slug}/", raw=True)   # the flow's page: the CSRF cookie, as for a browser
         st, ch = self.req("GET", path)
@@ -171,6 +172,27 @@ def main():
     elif scenario == "start":
         path, ch = s.start(a["slug"])
         emit("start", **summary(ch))
+    elif scenario == "approve":
+        # the push's link: the passkey, the form (who waits), an answer, the last page. pause: stop at the form until
+        # a line on stdin (the test ages the passkey meanwhile); public: the answer from that address instead
+        path, ch = s.start("extended-family-approve", nxt="")
+        first = summary(ch)
+        ch = step_up(s, path, ch, codes)
+        form = summary(ch)
+        result = done = None
+        if comp(ch) == "ak-stage-prompt":
+            if a.get("pause"):
+                emit("at-form")
+                sys.stdin.readline()
+            if a.get("public"):
+                s.xff = a["public"]
+            ch = s.post(path, {"component": "ak-stage-prompt", "gifts_person": a.get("person", ""),
+                               "gifts_decision": a.get("decision", "")})[1]
+            result = summary(ch)
+            if comp(ch) == "ak-stage-prompt" and not result.get("errors"):
+                done = result
+                result = summary(s.post(path, {"component": "ak-stage-prompt"})[1])
+        emit("approve", first=first, form=form, done=done, result=result)
 
 
 if __name__ == "__main__":

@@ -183,10 +183,20 @@ SSH_KEYS = [
     ("home", "GET", "/ops/keys", {}, "op"),
     ("home", "GET", "/ops/keys", {}, "anna"),
 ]
+# Approving the extended family's Google sign-ups (component gifts): Authentik's flow only for NetBird peers, however
+# the path is spelled (here every client is 127.0.0.1 or, on :8444, the PROXY header's public address)
+GIFTS_APPROVE = [
+    ("auth", "GET", "/if/flow/extended-family-approve/", {}),
+    ("auth", "POST", "/api/v3/flows/executor/extended-family-approve/?query=", {}),
+    ("auth", "POST", "/api/v3/flows/executor/%65xtended-family-approve/", {}),
+    ("auth", "GET", "/IF/FLOW/EXTENDED-FAMILY-APPROVE/", {}),
+]
 # The same over :8444 with a NetBird address in the PROXY header: how Caddy treats a NetBird peer
 FROM_NETBIRD = [
     ("auth", "GET", "/if/flow/ssh-key-add/", {}),
     ("auth", "POST", "/api/v3/flows/executor/ssh-key-remove/", {}),
+    ("auth", "GET", "/if/flow/extended-family-approve/", {}),
+    ("auth", "POST", "/api/v3/flows/executor/extended-family-approve/", {}),
     ("home", "GET", "/ops/keys", {"X-Matrix-Probe": "mesh"}, "sshadm"),
 ]
 # OpenCloud: every way a public link's token opens it, refused; what the apps and signed-in people need, open
@@ -464,7 +474,7 @@ def main() -> None:
                     r = f"ERR {type(e).__name__}"
                 jobs.append((PORTS[8444], "8444-noproxy", host, "GET", "/", ""))
                 results.append(r)
-            for h, method, path, extra, *as_user in CREDENTIALS + FORWARDING + PUBLIC_LINKS + SIGNED_IN + SSH_KEYS:
+            for h, method, path, extra, *as_user in CREDENTIALS + FORWARDING + PUBLIC_LINKS + SIGNED_IN + SSH_KEYS + GIFTS_APPROVE:
                 if h not in HOSTS:   # that component isn't chosen in this instance
                     continue
                 user = as_user[0] if as_user else ""

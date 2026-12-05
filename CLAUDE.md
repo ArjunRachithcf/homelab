@@ -165,7 +165,9 @@ two differ, `INSTANCE.md` wins.
   `keepsake/keys/` (`setup.sh keys`; never in `.env` or `backup.sh`'s archive). Caddy is its HomersLab edge: client
   `X-HomersLab-*` stripped on every path, only the guest paths without Authentik. `authentik/gifts.yaml`: the app (family,
   kids, extended-family), the invitation flow `extended-family-invite` (`setup-ssh.sh invite NAME [DAYS]`), Google's
-  flows into `extended-family-pending` (`setup-ssh.sh pending|approve USER`); `gifts-google.yaml` only with
+  flows into `extended-family-pending` (the push's and mail's button: flow `extended-family-approve`, admins over
+  NetBird with their passkey, Caddy refuses it elsewhere (`caddy/components/gifts/authentik.caddy`); or `setup-ssh.sh
+  pending|approve USER`); `gifts-google.yaml` only with
   GOOGLE_CLIENT_ID/SECRET. `extended-family` is for Gifts only (`tests/unit/test_extended_family.py`,
   `tests/authentik/gifts_check.py`). `site/about.html`, `site/privacy.html`: home.*'s only public pages (Google's consent screen).
 - `ntfy/setup.sh` (`token NAME TOPIC KEY`: an app's write-only token, `n8n-token`, `user NAME [TOPIC]`, `status`): ntfy's
