@@ -268,7 +268,7 @@ stage_authentik() {
   fi
   say "Applies authentik/<component>.yaml for each: one OIDC client per app, family only; Chores and Games also kids."
   on gifts && say "Gifts: forward-auth for family, kids and extended-family; the invitation flow; Wishlist's client removed."
-  on philobiblos && say "Philobiblos: forward-auth for family, kids and authentik Admins; the name for it, percent-encoded."
+  on philobiblos && say "Philobiblos: forward-auth for family and authentik Admins, not kids; the name for it, percent-encoded."
   ./authentik/setup-ssh.sh family-apps || FAILED+=("authentik/setup-ssh.sh family-apps")
   docker compose up -d --force-recreate --no-deps caddy || FAILED+=("recreate caddy")
   # Caddy takes a few seconds to listen again after the recreate

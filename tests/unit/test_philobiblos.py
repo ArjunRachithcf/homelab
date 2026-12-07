@@ -94,6 +94,18 @@ class Edge(unittest.TestCase):
         self.assertNotIn(":8444", code)
         self.assertEqual(engine.components()["philobiblos"]["public_names"], [])
 
+    def test_adults_only(self):
+        # Philobiblos is for adults (a kid gets "not allowed"): the tile is for family alone and Authentik refuses kids,
+        # admins among them (mode all, kids negated); never the extended family
+        bp = (ROOT / "authentik/philobiblos.yaml").read_text()
+        self.assertRegex(bp, r"group: !Find \[authentik_core\.group, \[name, kids\]\]\n\s+order: \d+\n\s+attrs:\n\s+negate: true")
+        self.assertIn("policy_engine_mode: all", bp)
+        self.assertNotIn("policy_engine_mode: any", bp)
+        self.assertIn('for g in ("family", "authentik Admins")', bp)
+        self.assertNotIn("extended-family", bp)
+        tiles = engine.components()["philobiblos"]["tiles"]
+        self.assertEqual({t["audience"] for t in tiles}, {"family"})
+
     def test_opt_in(self):
         c = engine.components()["philobiblos"]
         self.assertTrue(c.get("opt_in"))

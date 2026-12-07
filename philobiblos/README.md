@@ -13,7 +13,7 @@ attestation); nothing is built here. It is opt-in (only when `COMPONENTS` lists 
   (`PHILOBIBLOS_TRUSTED_PROXY=172.21.1.11`), and only because Caddy keeps the promise
   `PHILOBIBLOS_EDGE_IDENTITY=homerslab-v1` names:
   - every `X-HomersLab-*` header a client sends is deleted first, on every path; there is no path without Authentik;
-  - forward-auth through the embedded outpost (`authentik/philobiblos.yaml`: family, kids, authentik Admins);
+  - forward-auth through the embedded outpost (`authentik/philobiblos.yaml`: family and authentik Admins, never kids: Philobiblos is for adults);
   - then Caddy sets the person (Authentik's stable uid, never the username), the name and the role (`admin` for
     `authentik Admins`, `kid` for `kids`, else `adult`; whole group names only).
 - **The name** is percent-encoded UTF-8, as Philobiblos reads it (a raw byte above 127 would make the person
@@ -35,7 +35,7 @@ attestation); nothing is built here. It is opt-in (only when `COMPONENTS` lists 
 - **Anyone but an admin waits.** In HomersLab mode a person the edge sends for the first time waits for an admin,
   and approving them needs a recent sign-in, which Philobiblos asks the edge for (`X-HomersLab-Auth-Time`,
   homeward#253) and 0.1.0 never reads: under HomersLab every such change is refused. So for now only `authentik
-  Admins` use it; family members see "waiting", kids are refused (Philobiblos is for adults; adults act for them).
+  Admins` use it; family members see "waiting". Kids aren't let in at all (Authentik refuses them; Philobiblos would only say "not allowed").
   The same rule refuses, under HomersLab: enabling a bookshop connector, a new notification key, the mail-domain rule.
 - **No verified address** (`homerslab-v2`'s `X-HomersLab-Email`): Authentik doesn't tell Caddy whether an address was
   verified, so Caddy promises v1 only and the mail-domain rule isn't offered.

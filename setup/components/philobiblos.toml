@@ -28,7 +28,7 @@ icon = "/apps/philobiblos.png"
 status = "philobiblos"
 group = "life"
 netbird = true
-audience = "family-and-kids"
+audience = "family"
 
 # What Authentik needs beyond the blueprint (lib/authentik.py): a list addition the blueprint would replace
 [authentik]

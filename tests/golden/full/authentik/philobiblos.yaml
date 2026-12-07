@@ -32,6 +32,13 @@ entries:
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/oauth2/scope-profile]]
         - !Find [authentik_providers_oauth2.scopemapping, [managed, goauthentik.io/providers/proxy/scope-proxy]]
         - !KeyOf philobiblos-name
+  - model: authentik_policies_expression.expressionpolicy
+    id: philobiblos-member
+    identifiers:
+      name: philobiblos-family-or-admins
+    attrs:
+      expression: |
+        return any(ak_is_group_member(request.user, name=g) for g in ("family", "authentik Admins"))
   - model: authentik_core.application
     id: philobiblos-app
     identifiers:
@@ -40,19 +47,16 @@ entries:
       name: Philobiblos
       provider: !KeyOf philobiblos-provider
       meta_launch_url: https://philobiblos.example.com:9443/
-      policy_engine_mode: any
+      policy_engine_mode: all
   - model: authentik_policies.policybinding
     identifiers:
       target: !KeyOf philobiblos-app
-      group: !Find [authentik_core.group, [name, family]]
+      policy: !KeyOf philobiblos-member
       order: 0
   - model: authentik_policies.policybinding
     identifiers:
       target: !KeyOf philobiblos-app
       group: !Find [authentik_core.group, [name, kids]]
       order: 1
-  - model: authentik_policies.policybinding
-    identifiers:
-      target: !KeyOf philobiblos-app
-      group: !Find [authentik_core.group, [name, authentik Admins]]
-      order: 2
+    attrs:
+      negate: true

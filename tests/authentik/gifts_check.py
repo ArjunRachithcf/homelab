@@ -815,6 +815,7 @@ def may(u):
     e.build()
     return e.result.passing
 people = {"family": ["family"], "kid": ["family", "kids"], "admin": ["authentik Admins"], "ext": ["extended-family"],
+          "adminkid": ["authentik Admins", "kids", "family"], "kidonly": ["kids"],
           "pending": ["extended-family-pending"], "nobody": [], "op": ["operators"]}
 access = {n: may(user("pb-" + n, g)) for n, g in people.items()}
 prov = ProxyProvider.objects.get(name="Provider for Philobiblos")
@@ -835,7 +836,9 @@ def philobiblos():
     print("Philobiblos")
     r = ak(PHILOBIBLOS) or {}
     a = r.get("access", {})
-    check("Philobiblos: family, kids and authentik Admins get in", a.get("family") and a.get("kid") and a.get("admin"), r)
+    check("Philobiblos: family and authentik Admins get in", a.get("family") and a.get("admin"), r)
+    check("Philobiblos: never kids (in family or not, admins too)",
+          a.get("kid") is False and a.get("kidonly") is False and a.get("adminkid") is False, r)
     check("Philobiblos: never the extended family (waiting or not), operators alone or anyone in no group",
           a.get("ext") is False and a.get("pending") is False and a.get("nobody") is False and a.get("op") is False, r)
     check("Philobiblos: the outpost gets the name percent-encoded (X-Authentik-Name-Encoded)",

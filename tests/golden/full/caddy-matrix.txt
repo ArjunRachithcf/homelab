@@ -17776,7 +17776,7 @@ home.example.com:8444 GET / user=- → 302 https://auth.example.com/outpost.goau
 home.example.com:8444 GET / user=admin → 200 - text/html sha=c36346ba27ce
 home.example.com:8444 GET / user=anna → 200 - text/html sha=04b2d6d25a70
 home.example.com:8444 GET / user=ext → 200 - text/html sha=5dbcc180697c
-home.example.com:8444 GET / user=kim → 200 - text/html sha=e1bd2034058f
+home.example.com:8444 GET / user=kim → 200 - text/html sha=540139c96bb9
 home.example.com:8444 GET / user=nog → 200 - text/html sha=3bcbb9f4f5fa
 home.example.com:8444 GET / user=op → 200 - text/html sha=a87df33ab82a
 home.example.com:8444 GET /.well-known/openid-configuration user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
@@ -17813,7 +17813,7 @@ home.example.com:8444 GET /apps.json user=- → 302 https://auth.example.com/out
 home.example.com:8444 GET /apps.json user=admin → 200 - application/json sha=88912d5c78ce
 home.example.com:8444 GET /apps.json user=anna → 200 - application/json sha=794f2c8716fb
 home.example.com:8444 GET /apps.json user=ext → 200 - application/json sha=3f3243196514
-home.example.com:8444 GET /apps.json user=kim → 200 - application/json sha=8688041df9c0
+home.example.com:8444 GET /apps.json user=kim → 200 - application/json sha=9274abfab183
 home.example.com:8444 GET /apps.json user=nog → 200 - application/json sha=b4d730e63ece
 home.example.com:8444 GET /apps.json user=op → 200 - application/json sha=8ad9932d1d4b
 home.example.com:8444 GET /brand/fonts/inter.woff2 user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
@@ -18028,7 +18028,7 @@ home.example.com:9443 GET / user=- → 302 https://auth.example.com/outpost.goau
 home.example.com:9443 GET / user=admin → 200 - text/html sha=c36346ba27ce
 home.example.com:9443 GET / user=anna → 200 - text/html sha=04b2d6d25a70
 home.example.com:9443 GET / user=ext → 200 - text/html sha=5dbcc180697c
-home.example.com:9443 GET / user=kim → 200 - text/html sha=e1bd2034058f
+home.example.com:9443 GET / user=kim → 200 - text/html sha=540139c96bb9
 home.example.com:9443 GET / user=nog → 200 - text/html sha=3bcbb9f4f5fa
 home.example.com:9443 GET / user=op → 200 - text/html sha=a87df33ab82a
 home.example.com:9443 GET /.well-known/openid-configuration user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
@@ -18065,7 +18065,7 @@ home.example.com:9443 GET /apps.json user=- → 302 https://auth.example.com/out
 home.example.com:9443 GET /apps.json user=admin → 200 - application/json sha=88912d5c78ce
 home.example.com:9443 GET /apps.json user=anna → 200 - application/json sha=794f2c8716fb
 home.example.com:9443 GET /apps.json user=ext → 200 - application/json sha=3f3243196514
-home.example.com:9443 GET /apps.json user=kim → 200 - application/json sha=8688041df9c0
+home.example.com:9443 GET /apps.json user=kim → 200 - application/json sha=9274abfab183
 home.example.com:9443 GET /apps.json user=nog → 200 - application/json sha=b4d730e63ece
 home.example.com:9443 GET /apps.json user=op → 200 - application/json sha=8ad9932d1d4b
 home.example.com:9443 GET /brand/fonts/inter.woff2 user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -

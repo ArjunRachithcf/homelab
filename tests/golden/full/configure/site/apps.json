@@ -108,7 +108,7 @@
 {{- if and (not $kids) (not $extended) }}
   {{- $apps = append $apps (dict "id" "account" "name" "My account" "desc" "Password and authenticator" "url" (printf "https://auth.%s/if/user/" $u) "icon" "/mark.png" "status" "auth" "group" "account") -}}
 {{- end }}
-{{- if or $family $kids }}
+{{- if and (or $family $kids) (not $kids) }}
   {{- $apps = append $apps (dict "id" "philobiblos" "name" "Philobiblos" "desc" "What to read next, and the month's book order" "url" (printf "https://philobiblos.%s/" $u) "icon" "/apps/philobiblos.png" "status" "philobiblos" "group" "life" "netbird" true) -}}
 {{- end }}
 {{- if not $kids }}
