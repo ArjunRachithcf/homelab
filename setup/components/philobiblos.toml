@@ -1,0 +1,35 @@
+title = "Reading plan (Philobiblos)"
+description = "What the family reads next, and the month's book order within its budget. The published image, pinned by digest; Caddy is its edge (HomersLab mode), sign-in through Authentik. NetBird only for now."
+category = "apps"
+core = false
+# Opt-in (a test for now): not part of "everything an older install ran" (engine.infer) nor of the family preset
+opt_in = true
+requires = ["core"]
+suggests = ["backups", "local-ai"]
+conflicts = []
+gpu = "none"
+platforms = ["fedora", "debian", "ubuntu", "arch"]
+services = ["philobiblos", "philobiblos-worker"]
+public_names = []
+peer_names = ["philobiblos"]
+blueprints = ["philobiblos.yaml"]
+jobs = []
+ansible = ""
+stages = ["family:secrets", "family:authentik", "family:start", "family:zones", "family:first", "family:backup"]
+
+
+[[tiles]]
+order = 141
+id = "philobiblos"
+name = "Philobiblos"
+desc = "What to read next, and the month's book order"
+url = "https://philobiblos.%s/"
+icon = "/apps/philobiblos.png"
+status = "philobiblos"
+group = "life"
+netbird = true
+audience = "family"
+
+# What Authentik needs beyond the blueprint (lib/authentik.py): a list addition the blueprint would replace
+[authentik]
+outpost = ["Provider for Philobiblos"]

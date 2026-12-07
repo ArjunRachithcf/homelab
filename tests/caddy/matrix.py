@@ -38,6 +38,7 @@ import subprocess
 import tempfile
 import threading
 import time
+import urllib.parse
 from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
@@ -80,7 +81,10 @@ USERS = {
 ROW_USERS = {"sshadm": ("sam", "authentik Admins|ssh-admins|family", "Sam Example"),
              # Gifts' role from the groups: whole names only
              "kidsf": ("kai", "family|kids-friends", "Kai Example"), "ext": ("erna", "extended-family", "Erna Example"),
-             "adkid": ("aki", "kids|authentik Admins|family", "Aki Example"), "admins2": ("ada", "authentik Admins 2|family", "Ada Example")}
+             "adkid": ("aki", "kids|authentik Admins|family", "Aki Example"),
+             "admins2": ("ada", "authentik Admins 2|family", "Ada Example"),
+             # Philobiblos: a name beyond ASCII, with a percent sign (the outpost sends it percent-encoded as well)
+             "zoe": ("zoe", "family", "Zoë 50% Ünal")}
 # Requests that sign in with something other than the cookie: (host, method, path, headers), on every TLS listener
 CREDENTIALS = [
     ("paperless", "GET", "/api/documents/", {"Authorization": "Basic YWRtaW46eA=="}),
@@ -113,6 +117,15 @@ CREDENTIALS = [
         ("GET", "/assets/../api/people"), ("GET", "/assets/%2e%2e/api/people"), ("GET", "/api/guest/../people"),
         ("GET", "//api/people"))],
     ("gifts", "GET", "/api/people", {"X-Matrix-Probe": "homerslab", "Cookie": "__Host-keepsake_session=x"}),
+    # Philobiblos (its edge, NetBird only): no path without Authentik, its health, its web shell's files and a phone
+    # share's token included; a client's own X-HomersLab-* and encoded name never reach it
+    *[("philobiblos", m, path,
+       {"X-Matrix-Probe": "homerslab", "X-Authentik-Name-Encoded": "Forged", **FORGED_HOMERSLAB, **h})
+      for m, path, h in (
+        ("GET", "/", {}), ("GET", "/api/health", {}), ("GET", "/api/household", {}), ("GET", "/assets/index-abc.js", {}),
+        ("GET", "/sw.js", {}), ("GET", "/manifest.webmanifest", {}), ("GET", "/favicon.svg", {}),
+        ("POST", "/api/shares", {"Authorization": "Bearer abcdefghijklmnopqrstuvwxyz0123"}),
+        ("POST", "/api/auth/session", {}), ("GET", "/api/connectors", {}))],
     # Downloads (qBittorrent, Prowlarr, Radarr, Sonarr, Lidarr, Bazarr, Bindery): Authentik before every path, whatever
     # key comes along; their API keys never leave the downloads network
     *[(h, "GET", path, hdrs) for h in ("qbit", "prowlarr", "radarr", "sonarr", "lidarr", "subs", "bindery")
@@ -154,6 +167,11 @@ SIGNED_IN = [
     *[("gifts", "GET", "/api/people", {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB}, u)
       for u in ("anna", "kim", "admin", "nog", "kidsf", "ext", "adkid", "admins2")],
     ("gifts", "GET", "/guest", {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB}, "anna"),
+    # Philobiblos: signed in, Caddy says who (Authentik's uid, the name percent-encoded) and the role; a client's own
+    # claims never survive
+    *[("philobiblos", "GET", "/api/household", {"X-Matrix-Probe": "homerslab", "X-Authentik-Name-Encoded": "Forged",
+                                                **FORGED_HOMERSLAB}, u)
+      for u in ("anna", "kim", "admin", "nog", "kidsf", "adkid", "admins2", "zoe")],
     # The extended family on home.*: the page and its app list (Gifts' tile only), never the other apps' up/down
     # checks, the heartbeat, the console or the admins' sheets
     *[("home", m, path, {}, "ext") for m, path in (
@@ -270,6 +288,8 @@ def stub_handler(name: str, domain: str):
                     if user[1]:
                         self.send_header("X-Authentik-Groups", user[1])
                     self.send_header("X-Authentik-Name", user[2])
+                    # authentik/philobiblos.yaml's scope mapping (Philobiblos's provider; Caddy copies it there only)
+                    self.send_header("X-Authentik-Name-Encoded", urllib.parse.quote(user[2], safe="-._~"))
                     self.send_header("X-Authentik-Uid", "uid-" + (user[0] or "admin"))
                     self.send_header("X-Authentik-Email", user[0] + "@example.org")
                     self.send_header("Content-Length", "0")

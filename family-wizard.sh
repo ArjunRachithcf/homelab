@@ -19,7 +19,8 @@ source "$(dirname "$(readlink -f "$0")")/lib/wizard.sh"
 # Homelab step 7f (2026-10-27): the family apps, one component each (the ones chosen in COMPONENTS):
 # chores (Donetick, chores.*), gifts (Keepsake, gifts.*, built here from a pinned commit), things (Homebox, stuff.*), family-tree (Gramps Web, tree.*), notes (Memos,
 # notes.*, our patched build), wiki (Outline, wiki.*), news (FreshRSS, news.*), games (RomM, games.*),
-# places (Dawarich, places.*). RUNBOOK.md step 7f.
+# places (Dawarich, places.*); and, only when COMPONENTS lists it (opt-in), philobiblos (Philobiblos, philobiblos.*,
+# NetBird only for now). RUNBOOK.md step 7f.
 #   ./family-wizard.sh           walk through every stage (re-runnable; finished stages can be skipped)
 #   ./family-wizard.sh --check   only run the automatic checks
 
@@ -38,26 +39,29 @@ PEER=$(_existing NETBIRD_PEER || hostname -s)   # this PC in the NetBird dashboa
 FR_ADMIN="admin"
 for k in ADMIN_USER ADMIN_LOGIN FRESHRSS_ADMIN_USER; do v=$(_existing "$k" || true); [[ -n $v ]] && FR_ADMIN=$v; done
 GAMES="$(_existing MEDIA_DIR || echo /srv/media)/Games"
-# component → its name (NetBird zone, public service, Caddy site), Authentik OIDC slug (none: Gifts is forward-auth),
-# health path through Caddy (Gifts: one of Keepsake's guest paths, the only ones without a sign-in)
-declare -A NAME=([chores]=chores [gifts]=gifts [things]=stuff [family-tree]=tree [notes]=notes [wiki]=wiki [news]=news
-                 [games]=games [places]=places)
+# component → its name (NetBird zone, public service, Caddy site), Authentik OIDC slug (none: Gifts and Philobiblos are
+# forward-auth), health path through Caddy (Gifts: one of Keepsake's guest paths, the only ones without a sign-in;
+# Philobiblos has none: philobiblos_up)
+declare -A NAME=([chores]=chores [gifts]=gifts [philobiblos]=philobiblos [things]=stuff [family-tree]=tree [notes]=notes
+                 [wiki]=wiki [news]=news [games]=games [places]=places)
 declare -A SLUG=([chores]=donetick [things]=homebox [family-tree]=gramps [notes]=memos [wiki]=outline
                  [news]=freshrss [games]=romm [places]=dawarich)
 declare -A HEALTH=([chores]=/api/v1/health [gifts]=/site.webmanifest [things]=/api/v1/status [family-tree]=/ready [notes]=/healthz
                    [wiki]=/_health [news]=/api/ [games]=/api/heartbeat [places]=/api/v1/health)
 # its app containers, their databases and caches
-declare -A APP=([chores]=donetick [gifts]=keepsake [things]=homebox [family-tree]="gramps gramps-celery" [notes]=memos
-                [wiki]=outline [news]=freshrss [games]=romm [places]=dawarich)
+declare -A APP=([chores]=donetick [gifts]=keepsake [philobiblos]="philobiblos philobiblos-worker" [things]=homebox
+                [family-tree]="gramps gramps-celery" [notes]=memos [wiki]=outline [news]=freshrss [games]=romm [places]=dawarich)
 declare -A HELPERS=([family-tree]=gramps-redis [wiki]="outline-db outline-redis" [games]=romm-db
                     [places]="dawarich-db dawarich-redis")
-# Run as HOST_UID: their new named volumes come up root's and must be handed over once
-declare -A UID_VOLS=([chores]=donetick-data [gifts]=keepsake-data [things]=homebox-data
+# Run as HOST_UID: their new named volumes come up root's and must be handed over once (philobiblos-work only at its top,
+# in stage_start: the worker's own files are in it)
+declare -A UID_VOLS=([chores]=donetick-data [gifts]=keepsake-data [philobiblos]=philobiblos-data [things]=homebox-data
                      [games]="romm-resources romm-assets romm-config romm-redis"
                      [places]="dawarich-public dawarich-storage dawarich-watched")
 declare -A SECRETS_OF=(
   [chores]="DONETICK_OIDC_CLIENT_SECRET DONETICK_JWT_SECRET"
   [gifts]=""
+  [philobiblos]=""
   [things]="HOMEBOX_OIDC_CLIENT_SECRET HOMEBOX_API_KEY_PEPPER"
   [family-tree]="GRAMPS_OIDC_CLIENT_SECRET GRAMPS_SECRET_KEY GRAMPS_TREE"
   [notes]="MEMOS_OIDC_CLIENT_SECRET"
@@ -65,12 +69,14 @@ declare -A SECRETS_OF=(
   [news]="FRESHRSS_OIDC_CLIENT_SECRET FRESHRSS_OIDC_CRYPTO_KEY"
   [games]="ROMM_OIDC_CLIENT_SECRET ROMM_AUTH_SECRET_KEY ROMM_DB_PASSWORD ROMM_DB_ROOT_PASSWORD"
   [places]="DAWARICH_OIDC_CLIENT_SECRET DAWARICH_SECRET_KEY_BASE DAWARICH_DB_PASSWORD")
-# The chosen ones, in this order
-ON=() NAMES=() SLUGS=() APPS=() NEW_SERVICES=() UID_VOLUMES=() SECRETS=()
+# The chosen ones, in this order (the opt-in ones only when COMPONENTS lists them); PUB_NAMES: the public ones
+ON=() NAMES=() PUB_NAMES=() SLUGS=() APPS=() NEW_SERVICES=() UID_VOLUMES=() SECRETS=()
+NETBIRD_ONLY=(philobiblos)
 # shellcheck disable=SC2206  # the tables hold space-separated word lists
-for c in chores gifts things family-tree notes wiki news games places; do
-  component_on "$c" || continue
+for c in chores gifts philobiblos things family-tree notes wiki news games places; do
+  if [[ $c == philobiblos ]]; then component_listed "$c" || continue; else component_on "$c" || continue; fi
   ON+=("$c"); NAMES+=("${NAME[$c]}"); [[ -n ${SLUG[$c]:-} ]] && SLUGS+=("${SLUG[$c]}")
+  [[ " ${NETBIRD_ONLY[*]} " == *" $c "* ]] || PUB_NAMES+=("${NAME[$c]}")
   APPS+=(${APP[$c]}); NEW_SERVICES+=(${HELPERS[$c]:-} ${APP[$c]}); UID_VOLUMES+=(${UID_VOLS[$c]:-}); SECRETS+=(${SECRETS_OF[$c]})
 done
 on() { [[ " ${ON[*]} " == *" $1 "* ]]; }
@@ -80,15 +86,22 @@ FAILED=()
 # ── Helpers for this wizard (shared: lib/wizard.sh, lib/wizard-checks.sh) ──
 
 secrets_ok() { local k; for k in "${SECRETS[@]}"; do [[ -n "$(_existing "$k" || true)" ]] || return 1; done
-               ! on gifts || keepsake_keys; }
+               { ! on gifts || keepsake_keys; } && { ! on philobiblos || philobiblos_keys; }; }
 # Keepsake's keys (keepsake/setup.sh: files in keepsake/keys/, never .env, never shown)
 keepsake_keys() { ./keepsake/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
+# Philobiblos's sealing key (philobiblos/setup.sh: a file in philobiblos/keys/, never .env, never shown)
+philobiblos_keys() { ./philobiblos/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
 memos_image() { docker image inspect "homelab-memos:$(_existing MEMOS_TAG || echo 0.31.0)-sso"; }
 keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 7357aaf503e37d9d6a404372d3d6f9682ecfd769)"; }
 all_running() { local s; for s in "${NEW_SERVICES[@]}"; do running "$s" || return 1; done; }
 all_oidc()    { local s; for s in "${SLUGS[@]}"; do oidc_app "$s" || return 1; done; }
 # Each app's own health path through Caddy (the same as the home page's status lines)
-all_answer() { local c; for c in "${ON[@]}"; do answers "${NAME[$c]}" "${HEALTH[$c]}" || return 1; done; }
+all_answer() { local c; for c in "${ON[@]}"; do
+                 if [[ $c == philobiblos ]]; then philobiblos_up || return 1; else answers "${NAME[$c]}" "${HEALTH[$c]}" || return 1; fi
+               done; }
+# Philobiblos: healthy (its own check, /api/health) and, through Caddy, Authentik first (every path needs a sign-in)
+philobiblos_up() { [[ "$(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q philobiblos)" 2>/dev/null)" == healthy \
+                      && "$(code philobiblos /)" == 302 ]]; }
 # No new host listener: none of the new containers publishes a port (they stay on the compose network)
 no_new_ports() { local s; for s in "${NEW_SERVICES[@]}"; do
                    [[ "$(docker inspect -f '{{len .NetworkSettings.Ports}}{{range $p, $b := .NetworkSettings.Ports}}{{if $b}}X{{end}}{{end}}' \
@@ -118,6 +131,11 @@ forward_app() { [[ "$(docker compose exec -T authentik-worker ak shell -c \
   "from authentik.core.models import Application as A; print('OUT:', A.objects.filter(slug='$1').exists())" 2>/dev/null \
   | sed -n 's/^OUT: //p')" == True ]]; }
 keepsake_admin() { ./keepsake/setup.sh admins 2>/dev/null | grep -q .; }
+# Philobiblos's edge (caddy/components/philobiblos/sites.caddy): no path without Authentik, a forged identity included
+philobiblos_gated() { [[ "$(code philobiblos /api/health)" == 302 && "$(code philobiblos /api/household -H 'X-HomersLab-Role: admin' \
+                         -H 'X-HomersLab-Person: forged' -H 'X-HomersLab-Name: Forged')" == 302 ]]; }
+# Its media worker (no network) takes a job and gives it back
+philobiblos_media() { ./philobiblos/setup.sh media 2>/dev/null | grep -q '^media worker: ok'; }
 # Google sign-in (optional): its client in .env and the source in Authentik
 google_on() { [[ -n "$(_existing GOOGLE_CLIENT_ID || true)" && -n "$(_existing GOOGLE_CLIENT_SECRET || true)" ]]; }
 google_source() { [[ "$(code auth /source/oauth/login/google/)" =~ ^30[27]$ ]]; }
@@ -137,6 +155,7 @@ run_checks() {
   on notes && { check "our Memos build (memos/build.sh)"       memos_image || true; }
   on gifts && { check "Keepsake's keys (keepsake/keys/, not shown)" keepsake_keys || true; }
   on gifts && { check "our Keepsake build (keepsake/build.sh)" keepsake_image || true; }
+  on philobiblos && { check "Philobiblos's key (philobiblos/keys/, not shown)" philobiblos_keys || true; }
   on games && { check "RomM's folder $GAMES"                   test -d "$GAMES/roms" || true; }
   check "the apps and their databases running"                 all_running || true
   check "no new host listener"                                 no_new_ports || true
@@ -144,6 +163,7 @@ run_checks() {
   say "${BOLD}Authentik + Caddy (NetBird path)${RESET}"
   check "an Authentik OIDC app for each"                       all_oidc || true
   on gifts && { check "Authentik's Gifts app (forward-auth)"   forward_app gifts || true; }
+  on philobiblos && { check "Authentik's Philobiblos app (forward-auth)" forward_app philobiblos || true; }
   check "each answers on the NetBird listener"                 all_answer || true
   on family-tree && { check "Gramps: owner token without login refused (403)" gramps_owner_shut || true; }
   on games  && { check "RomM: local accounts and password login refused" romm_local_shut || true; }
@@ -154,11 +174,14 @@ run_checks() {
   on gifts  && { check "Gifts: you're its admin (authentik Admins)"       keepsake_admin || true; }
   on gifts  && google_on && { check "Gifts: Sign in with Google offered" google_source || true; }
   on gifts  && { check "home.$DOMAIN/about and /privacy public"         legal_pages || true; }
+  on philobiblos && { check "Philobiblos: Authentik first on every path, a forged X-HomersLab-* signs no one in" philobiblos_gated || true; }
+  on philobiblos && { check "Philobiblos: its media worker (no network) answers" philobiblos_media || true; }
   on news   && { check "FreshRSS: a forged Remote-User signs no one in"   freshrss_header_shut || true; }
   on places && { check "Dawarich: you're admin, the demo admin is gone"   eval 'dawarich_admin && dawarich_demo_gone' || true; }
   on wiki   && { check "Outline: an admin exists, passkeys off"           eval 'outline_admin && outline_no_passkeys' || true; }
   say "${BOLD}Public internet${RESET}"
-  local n; for n in "${NAMES[@]}"; do check "$n.$DOMAIN public (TLS passthrough, Let's Encrypt)" pub_ok "$n" || true; done
+  local n; for n in "${PUB_NAMES[@]}"; do check "$n.$DOMAIN public (TLS passthrough, Let's Encrypt)" pub_ok "$n" || true; done
+  on philobiblos && say "  (philobiblos.$DOMAIN: NetBird only for now, not public)"
   say "${BOLD}Backup${RESET}"
   check "last backup has the family apps"                      backup_has_7f || true
 }
@@ -167,7 +190,7 @@ run_checks() {
 
 stage_secrets() {
   stage "Secrets$(on games && echo " (and, optional, IGDB for game covers)")" || return 0
-  if secrets_ok; then say "All in .env$(on gifts && echo ", Keepsake's keys in keepsake/keys/")."; skip_offer && return; fi
+  if secrets_ok; then say "All in .env$(on gifts && echo ", Keepsake's keys in keepsake/keys/")$(on philobiblos && echo ", Philobiblos's in philobiblos/keys/")."; skip_offer && return; fi
   say "Secrets go straight into .env (never shown):"
   local s A="openssl rand -base64 48 | tr -d '\n/+='"
   for s in "${SLUGS[@]}"; do gen "${s^^}_OIDC_CLIENT_SECRET" "$A"; done
@@ -175,6 +198,11 @@ stage_secrets() {
     say "Keepsake's two keys go into keepsake/keys/ as files (0600, never shown, never in .env or the hourly backup:"
     say "with the data they would open every draw). Copy them to your password manager once (RUNBOOK.md 7f)."
     ./keepsake/setup.sh keys || FAILED+=("keepsake/setup.sh keys")
+  fi
+  if on philobiblos; then
+    say "Philobiblos's sealing key goes into philobiblos/keys/ as a file (0600, never shown, never in .env or the hourly"
+    say "backup: with the data it would open the delivery address). Copy it to your password manager once (philobiblos/README.md)."
+    ./philobiblos/setup.sh keys || FAILED+=("philobiblos/setup.sh keys")
   fi
   on chores && gen DONETICK_JWT_SECRET      "openssl rand -base64 48 | tr -d '\n'"
   on things && gen HOMEBOX_API_KEY_PEPPER   "openssl rand -base64 48 | tr -d '\n'"
@@ -235,15 +263,19 @@ stage_keepsake() {
 
 stage_authentik() {
   stage "Authentik: the apps, Caddy's new sites" || return 0
-  if all_oidc && { ! on gifts || forward_app gifts; }; then say "Apps exist."; skip_offer && return; fi
+  if all_oidc && { ! on gifts || forward_app gifts; } && { ! on philobiblos || forward_app philobiblos; }; then
+    say "Apps exist."; skip_offer && return
+  fi
   say "Applies authentik/<component>.yaml for each: one OIDC client per app, family only; Chores and Games also kids."
   on gifts && say "Gifts: forward-auth for family, kids and extended-family; the invitation flow; Wishlist's client removed."
+  on philobiblos && say "Philobiblos: forward-auth for family and authentik Admins, not kids; the name for it, percent-encoded."
   ./authentik/setup-ssh.sh family-apps || FAILED+=("authentik/setup-ssh.sh family-apps")
   docker compose up -d --force-recreate --no-deps caddy || FAILED+=("recreate caddy")
   # Caddy takes a few seconds to listen again after the recreate
   local i; for i in {1..30}; do all_oidc && break; sleep 2; done
   retry_check "an Authentik OIDC app for each" all_oidc || true
   on gifts && { retry_check "Authentik's Gifts app (forward-auth)" forward_app gifts || true; }
+  on philobiblos && { retry_check "Authentik's Philobiblos app (forward-auth)" forward_app philobiblos || true; }
   pause
 }
 
@@ -260,6 +292,12 @@ stage_start() {
   if (( ${#args[@]} )); then
     docker run --rm --network none --user 0 --entrypoint chown "${args[@]}" docker.io/library/python:3.13.9-alpine3.22 \
       -R "$(id -u):$(id -g)" /v || FAILED+=("volume owners")
+  fi
+  # Philobiblos's media folder: only its top is the server's to hand over (it makes in/ and out/ there at its start;
+  # out/ holds the worker's own files, user 61000)
+  if on philobiblos; then
+    docker run --rm --network none --user 0 --entrypoint chown -v homelab_philobiblos-work:/w \
+      docker.io/library/python:3.13.9-alpine3.22 "$(id -u):$(id -g)" /w || FAILED+=("philobiblos-work owner")
   fi
   docker compose up -d "${NEW_SERVICES[@]}" >/dev/null || FAILED+=("docker compose up")
   say "Waiting for them (first starts migrate their databases$(on games && echo "; RomM takes ~2 min"))…"
@@ -315,6 +353,11 @@ stage_first() {
     step "${BOLD}Gifts${RESET}: you're its admin at once (authentik Admins: Keepsake takes the role from Caddy, no setup"
     step "  link). Then in Gifts → Household: the currency, and who manages which kid."
   fi
+  if on philobiblos; then
+    step "${BOLD}Philobiblos${RESET} (NetBird only): you're its admin at once (authentik Admins; no setup link). Then Settings:"
+    step "  the currency, the delivery address. Others the family sends wait for an admin; Philobiblos 0.1.0 can't approve"
+    step "  them under HomersLab yet (it asks for a recent sign-in Caddy can't vouch for): philobiblos/README.md."
+  fi
   if on things; then
     step "${BOLD}Things${RESET}: you get a collection \"Home\"; family members get their own until you invite them"
     step "  (Collection → Invite → send them the link)."
@@ -325,17 +368,19 @@ stage_first() {
 }
 
 stage_proxy() {
-  stage "NetBird reverse proxy: $(( 2 * ${#NAMES[@]} )) public services" || return 0
-  local all=1 n; for n in "${NAMES[@]}"; do pub_ok "$n" >/dev/null 2>&1 || all=0; done
+  stage "NetBird reverse proxy: $(( 2 * ${#PUB_NAMES[@]} )) public services" || return 0
+  (( ${#PUB_NAMES[@]} )) || { say "Nothing public here (NetBird only)."; pause; return 0; }
+  local all=1 n; for n in "${PUB_NAMES[@]}"; do pub_ok "$n" >/dev/null 2>&1 || all=0; done
   if (( all )); then say "All are public."; skip_offer && return; fi
   open_url "https://app.netbird.io/reverse-proxy"
   step "Reverse Proxy → Services → Add, exactly like books, for each of:"
-  for n in "${NAMES[@]}"; do step "    $n.$DOMAIN   $n.$ALIAS"; done
+  for n in "${PUB_NAMES[@]}"; do step "    $n.$DOMAIN   $n.$ALIAS"; done
+  on philobiblos && note "Not philobiblos: NetBird only for now."
   step "  Mode ${BOLD}TLS${RESET} (passthrough, never HTTP) · listen ${BOLD}$(pub_port)${RESET} · target peer $PEER, port ${BOLD}8444${RESET} ·"
   step "  Preserve Client Source IP ${BOLD}on${RESET} (PROXY v2)."
   note "No Infomaniak change: the wildcard CNAME covers the new names."
   pause "Press Enter when done…"
-  for n in "${NAMES[@]}"; do retry_check "$n.$DOMAIN public" pub_ok "$n" || true; done
+  for n in "${PUB_NAMES[@]}"; do retry_check "$n.$DOMAIN public" pub_ok "$n" || true; done
   pause
 }
 

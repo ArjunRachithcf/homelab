@@ -35,6 +35,12 @@ SPDX-FileCopyrightText = "2026 Arjun Rachith (Keepsake's icon, github.com/ArjunR
 SPDX-License-Identifier = "Apache-2.0"
 
 [[annotations]]
+path = "site/apps/philobiblos.png"
+precedence = "override"
+SPDX-FileCopyrightText = "2026 Arjun Rachith (Philobiblos's icon, github.com/ArjunRachithcf/philobiblos)"
+SPDX-License-Identifier = "Apache-2.0"
+
+[[annotations]]
 path = "site/apps/bindery.svg"
 precedence = "override"
 SPDX-FileCopyrightText = "2026 vavallee (Bindery's logo, github.com/vavallee/bindery)"

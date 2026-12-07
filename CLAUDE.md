@@ -172,6 +172,12 @@ two differ, `INSTANCE.md` wins.
   pending|approve USER`); `gifts-google.yaml` only with
   GOOGLE_CLIENT_ID/SECRET. `extended-family` is for Gifts only (`tests/unit/test_extended_family.py`,
   `tests/authentik/gifts_check.py`). `site/about.html`, `site/privacy.html`: home.*'s only public pages (Google's consent screen).
+- `philobiblos/` (component philobiblos, opt-in, NetBird only, its `README.md`): the published image pinned by digest
+  (server + media worker: no network, own user, `philobiblos-work` shared by subpath), its sealing key as a file in
+  `philobiblos/keys/` (`setup.sh keys`; never in `.env` or `backup.sh`'s archive). Caddy is its HomersLab edge
+  (`homerslab-v1`): client `X-HomersLab-*` stripped on every path, Authentik on every path; the name percent-encoded by
+  the outpost (`authentik/philobiblos.yaml`'s scope mapping → `X-Authentik-Name-Encoded`). Family-wizard stages;
+  `tests/unit/test_philobiblos.py`.
 - `ntfy/setup.sh` (`token NAME TOPIC KEY`: an app's write-only token, `n8n-token`, `user NAME [TOPIC]`, `status`): ntfy's
   users in its `user.db` (deny-all otherwise; RUNBOOK.md 7g).
 - `authentik/n8n.yaml`: n8n's forward-auth (admins; `setup-ssh.sh n8n`, also run by `hardening`; RUNBOOK.md 7h).
@@ -179,7 +185,7 @@ two differ, `INSTANCE.md` wins.
   `refresh-console`: the console's backend with the choice after an Apply); `jobs/jobs.toml`
   is the job registry it reads (also Ansible's unit list and polkit rule, `live-safe.sh`'s locks, ops' actions);
   `lib/` holds `render.py`, `configure.py`, `jobs.py`, `portable.sh` (GNU/BSD), `platform/{systemd,launchd}.sh`.
-- `setup/components/*.toml` (42 components: services + compose profile, `.env` options, jobs, blueprints, wizard
+- `setup/components/*.toml` (44 components: services + compose profile, `.env` options, jobs, blueprints, wizard
   stages) and `setup/presets/` (`minimal`, `family` = this box, `everything`); `lib/setup/engine.py` resolves them
   (`./homelab components`, `./homelab setup --plan|--apply|--export-answers`); `COMPONENTS` / `COMPOSE_PROFILES` in `.env`.
   A new app = a component file plus its compose service (with `profiles: [<id>]`).

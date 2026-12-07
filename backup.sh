@@ -150,12 +150,19 @@ pg_app() {
 pg_app sharry sharry-db
 # The family apps (RUNBOOK.md 7f), each only when its component is chosen
 family=(chores gifts things family-tree notes wiki news games places)
-for c in "${family[@]}"; do component_on "$c" && { echo "Apps (RUNBOOK.md 7f)…"; break; }; done
+in_7f=false
+for c in "${family[@]}"; do component_on "$c" && in_7f=true; done
+component_listed philobiblos && in_7f=true   # opt-in: only when listed
+$in_7f && echo "Apps (RUNBOOK.md 7f)…"
 component_on chores && vol_tar donetick-data "$NONE" donetick.db
 # Keepsake: its database (and the wishes' pictures beside it). Not its keys (keepsake/keys/: the draws' sealing key, the
 # push key): they are not in `config` below, so a copy of this archive opens no draw (Keepsake's ADR 0004); their copy
 # lives in the password manager (keepsake/README.md)
 component_on gifts && vol_tar keepsake-data "$NONE" keepsake.sqlite
+# Philobiblos: its database, covers and shares' files (not philobiblos-work: only the media jobs in flight). Not its key
+# (philobiblos/keys/sealing.key): not in `config` below, so a copy of this archive opens nothing sealed (the delivery
+# address, the bookshop's address, the push keys); its copy lives in the password manager (philobiblos/README.md)
+component_listed philobiblos && vol_tar philobiblos-data "$NONE" shelf.sqlite
 component_on things && vol_tar homebox-data "$NONE" homebox.db      # also the attachments (receipts, manuals, photos)
 if component_on family-tree; then
   vol_tar gramps-users "$NONE" users.sqlite
@@ -205,7 +212,8 @@ for d in netbird plex; do [[ -d "${RUNTIME_DIRECTORY:-/nonexistent}/$d" ]] && st
 (( ${#staged[@]} )) || echo "Run by hand: no netbird/ or plex/ in this archive (they come from homelab-backup.service)."
 
 echo "Encrypting → $out"
-# Never keepsake/ (its keys): tests/unit/test_extended_family.py holds this list to that
+# Never keepsake/ or philobiblos/ (their keys): tests/unit/test_extended_family.py and test_philobiblos.py hold this
+# list to that
 config=(.env docker-compose.yml Caddyfile caddy site authentik ssh immich proton-drive homeassistant sharry memos)
 component_on paperless && config=(export "${config[@]}")
 profile=()   # Immich's profile pictures (not in Proton Photos)

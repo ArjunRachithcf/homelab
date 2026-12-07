@@ -2000,7 +2000,7 @@
         "/app/server.py"
       ],
       "environment": {
-        "OPS_COMPONENTS": "core,mesh,public-access,paperless,local-ai,media-library,jellyfin,plex,music,photos,second-disk,backups,offsite,heartbeat,audiobooks,budget,bookmarks,pdf,reading,files,share,ssh-sso,terminal,home-assistant,adblock,chores,gifts,things,family-tree,notes,wiki,news,games,places,ntfy,n8n,albums,book-requests,byparr,downloads,movies-tv,requests,subtitles",
+        "OPS_COMPONENTS": "core,mesh,public-access,paperless,local-ai,media-library,jellyfin,plex,music,photos,second-disk,backups,offsite,heartbeat,audiobooks,budget,bookmarks,pdf,reading,files,share,ssh-sso,terminal,home-assistant,adblock,chores,gifts,things,family-tree,notes,wiki,news,games,places,ntfy,n8n,albums,book-requests,byparr,downloads,movies-tv,philobiblos,requests,subtitles",
         "OPS_ORIGINS": "https://home.example.com:9443 https://home.example.com",
         "OPS_TRUSTED_PROXY": "172.21.1.11"
       },
@@ -2362,6 +2362,124 @@
       "restart": "unless-stopped",
       "security_opt": [
         "no-new-privileges:true"
+      ]
+    },
+    "philobiblos": {
+      "cap_drop": [
+        "ALL"
+      ],
+      "cpus": 0.5,
+      "environment": {
+        "OLLAMA_URL": "http://ollama:11434",
+        "PHILOBIBLOS_DATA_DIR": "/data",
+        "PHILOBIBLOS_EDGE_IDENTITY": "homerslab-v1",
+        "PHILOBIBLOS_EGRESS": "on",
+        "PHILOBIBLOS_KEYS_DIR": "/keys",
+        "PHILOBIBLOS_MODE": "homerslab",
+        "PHILOBIBLOS_ORIGIN": "https://philobiblos.example.com:9443",
+        "PHILOBIBLOS_SEALING_KEY_FILE": "/keys/sealing.key",
+        "PHILOBIBLOS_TRUSTED_PROXY": "172.21.1.11",
+        "PHILOBIBLOS_TZ": "Europe/Zurich",
+        "PHILOBIBLOS_WORK_DIR": "/work"
+      },
+      "image": "ghcr.io/arjunrachithcf/philobiblos:0.1.0@sha256:ba18db3b5f48670316884f2abc9c8964c0005ed8ff3f5d964ee7547f5266c426",
+      "mem_limit": "536870912",
+      "memswap_limit": "536870912",
+      "networks": {},
+      "pids_limit": 128,
+      "profiles": [
+        "philobiblos"
+      ],
+      "read_only": true,
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp"
+      ],
+      "user": "1000:1000",
+      "volumes": [
+        {
+          "source": "philobiblos-data",
+          "target": "/data",
+          "type": "volume",
+          "volume": {}
+        },
+        {
+          "bind": {
+            "selinux": "Z"
+          },
+          "read_only": true,
+          "source": "$REPO/philobiblos/keys",
+          "target": "/keys",
+          "type": "bind"
+        },
+        {
+          "source": "philobiblos-work",
+          "target": "/work",
+          "type": "volume",
+          "volume": {}
+        }
+      ]
+    },
+    "philobiblos-worker": {
+      "cap_drop": [
+        "ALL"
+      ],
+      "command": [
+        "node",
+        "--disable-sigusr1",
+        "/app/worker/dist/main.js"
+      ],
+      "cpus": 1,
+      "depends_on": {
+        "philobiblos": {
+          "condition": "service_healthy",
+          "required": true
+        }
+      },
+      "environment": {
+        "PHILOBIBLOS_WORK_DIR": "/work"
+      },
+      "healthcheck": {
+        "disable": true
+      },
+      "image": "ghcr.io/arjunrachithcf/philobiblos:0.1.0@sha256:ba18db3b5f48670316884f2abc9c8964c0005ed8ff3f5d964ee7547f5266c426",
+      "mem_limit": "805306368",
+      "memswap_limit": "805306368",
+      "network_mode": "none",
+      "pids_limit": 64,
+      "profiles": [
+        "philobiblos"
+      ],
+      "read_only": true,
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp"
+      ],
+      "user": "61000:1000",
+      "volumes": [
+        {
+          "read_only": true,
+          "source": "philobiblos-work",
+          "target": "/work/in",
+          "type": "volume",
+          "volume": {
+            "subpath": "in"
+          }
+        },
+        {
+          "source": "philobiblos-work",
+          "target": "/work/out",
+          "type": "volume",
+          "volume": {
+            "subpath": "out"
+          }
+        }
       ]
     },
     "prowlarr": {
@@ -3082,6 +3200,12 @@
     },
     "paperless-redis": {
       "name": "homelab_paperless-redis"
+    },
+    "philobiblos-data": {
+      "name": "homelab_philobiblos-data"
+    },
+    "philobiblos-work": {
+      "name": "homelab_philobiblos-work"
     },
     "prowlarr-config": {
       "name": "homelab_prowlarr-config"

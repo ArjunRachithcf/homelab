@@ -1,6 +1,7 @@
 """tests/authentik/gifts_check.py: the extended family (authentik/gifts.yaml, gifts-google.yaml) against the test's real
 Authentik (tests/authentik/run.sh: project homelab-aktest, components core, mesh, ssh-sso, gifts, a made-up Google
-client). Each case one line, ✓ or ✗; exits 1 when any failed.
+client); and Philobiblos (authentik/philobiblos.yaml): who gets in, the name its outpost sends. Each case one line, ✓ or
+✗; exits 1 when any failed.
 
   python3 gifts_check.py WORK
 """
@@ -250,6 +251,7 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-in
     approve_flow()
     invite_create_flow()
     sign_out()
+    philobiblos()
     print(f"{passed} passed, {failed} failed")
     sys.exit(1 if failed else 0)
 
@@ -787,6 +789,62 @@ def sign_out():
     check("/flows/-/default/invalidation/: the Authentik session ended", r.get("default_status") == 200
           and r.get("after_brand") == 403, r)
     check("... the session itself gone (the outposts end theirs with it)", n0 is not None and ak(count) == n0, (n0, r))
+
+
+# Philobiblos (authentik/philobiblos.yaml): who may open it, and the claims its outpost gets, as Authentik's userinfo
+# merges them (views/userinfo.py get_claims: every mapping of a requested scope, deep-merged): the name percent-encoded
+# for X-HomersLab-Name, beside what the managed scope-proxy mapping gives
+PHILOBIBLOS = """
+import json
+from deepmerge import always_merger
+from authentik.core.models import Application, Group, User
+from authentik.policies.engine import PolicyEngine
+from authentik.providers.oauth2.models import ScopeMapping
+from authentik.providers.proxy.models import ProxyProvider
+app = Application.objects.get(slug="philobiblos")
+def user(name, groups, full=None):
+    u, _ = User.objects.get_or_create(username=name, defaults={"name": full or name, "email": name + "@example.net"})
+    u.ak_groups.set([Group.objects.get(name=g) for g in groups])
+    if full:
+        u.name = full
+        u.save()
+    return u
+def may(u):
+    e = PolicyEngine(app, u)
+    e.use_cache = False
+    e.build()
+    return e.result.passing
+people = {"family": ["family"], "kid": ["family", "kids"], "admin": ["authentik Admins"], "ext": ["extended-family"],
+          "adminkid": ["authentik Admins", "kids", "family"], "kidonly": ["kids"],
+          "pending": ["extended-family-pending"], "nobody": [], "op": ["operators"]}
+access = {n: may(user("pb-" + n, g)) for n, g in people.items()}
+prov = ProxyProvider.objects.get(name="Provider for Philobiblos")
+u = user("pb-zoe", ["family"], "Zo\u00eb 50% \u00dcnal")
+claims = {}
+for m in ScopeMapping.objects.filter(provider=prov, scope_name__in=["openid", "email", "profile", "ak_proxy"]).order_by("scope_name"):
+    v = m.evaluate(user=u, request=None, provider=prov)
+    if isinstance(v, dict):
+        always_merger.merge(claims, v)
+ak_proxy = claims.get("ak_proxy", {})
+print("OUT:" + json.dumps({"access": access, "headers": ak_proxy.get("user_attributes", {}).get("additionalHeaders"),
+                           "superuser_key": "is_superuser" in ak_proxy, "name": claims.get("name"),
+                           "app_provider": app.provider_id == prov.pk}))
+"""
+
+
+def philobiblos():
+    print("Philobiblos")
+    r = ak(PHILOBIBLOS) or {}
+    a = r.get("access", {})
+    check("Philobiblos: family and authentik Admins get in", a.get("family") and a.get("admin"), r)
+    check("Philobiblos: never kids (in family or not, admins too)",
+          a.get("kid") is False and a.get("kidonly") is False and a.get("adminkid") is False, r)
+    check("Philobiblos: never the extended family (waiting or not), operators alone or anyone in no group",
+          a.get("ext") is False and a.get("pending") is False and a.get("nobody") is False and a.get("op") is False, r)
+    check("Philobiblos: the outpost gets the name percent-encoded (X-Authentik-Name-Encoded)",
+          r.get("headers") == {"X-Authentik-Name-Encoded": "Zo%C3%AB%2050%25%20%C3%9Cnal"}, r)
+    check("Philobiblos: merged with the managed scope-proxy mapping's claims, the name as before",
+          r.get("superuser_key") is True and r.get("name") == "Zo\u00eb 50% \u00dcnal" and r.get("app_provider") is True, r)
 
 
 if __name__ == "__main__":

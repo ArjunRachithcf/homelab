@@ -88,6 +88,8 @@ volumes:
   sharry-files: {}
   donetick-data: {}
   keepsake-data: {}
+  philobiblos-data: {}
+  philobiblos-work: {}
   homebox-data: {}
   gramps-users: {}
   gramps-index: {}
@@ -804,6 +806,78 @@ services:
       - keepsake-data:/data
       - ./keepsake/keys:/keys:ro,Z
     networks: [internal]
+
+  # --- Philobiblos (philobiblos.<domain>): what the family reads next, and the month's book order within its budget.
+  # The published image, pinned by digest (amd64 + arm64, attested by GitHub), never built here. HomersLab mode with
+  # Caddy as its edge: Philobiblos believes X-HomersLab-Person/-Name/-Role only from Caddy's fixed address, and Caddy
+  # deletes every client-sent one and sets them after Authentik (caddy/components/philobiblos/sites.caddy). The first
+  # admin is whoever Authentik calls admin (authentik Admins): no setup link. Its data in the volume philobiblos-data
+  # (backup.sh); the sealing key (delivery address, the bookshop's address, the push keys) as a file in
+  # philobiblos/keys/ (philobiblos/setup.sh keys), read-only here, never in the data's backup. The media worker decodes
+  # shared images, covers and invoices away from it (Philobiblos's ADR 0009); the two share only philobiblos-work.
+  philobiblos:
+    profiles: [philobiblos]
+    <<: *hardening
+    image: ghcr.io/arjunrachithcf/philobiblos:0.1.0@sha256:ba18db3b5f48670316884f2abc9c8964c0005ed8ff3f5d964ee7547f5266c426
+    restart: unless-stopped
+    user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    # The manifest's resources (memory 512Mi, cpu 0.5)
+    mem_limit: 512m
+    memswap_limit: 512m
+    pids_limit: 128
+    cpus: 0.5
+    environment:
+      PHILOBIBLOS_MODE: homerslab
+      PHILOBIBLOS_ORIGIN: https://philobiblos.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}
+      PHILOBIBLOS_TRUSTED_PROXY: 172.21.1.11
+      # v1: Person, Name, Role. Not v2: Caddy can't promise a verified X-HomersLab-Email
+      PHILOBIBLOS_EDGE_IDENTITY: homerslab-v1
+      PHILOBIBLOS_TZ: ${TIME_ZONE:-UTC}
+      PHILOBIBLOS_DATA_DIR: /data
+      PHILOBIBLOS_KEYS_DIR: /keys
+      PHILOBIBLOS_WORK_DIR: /work
+      # A file, never a value: a value would show in `docker inspect`
+      PHILOBIBLOS_SEALING_KEY_FILE: /keys/sealing.key
+      # Open Library, covers, an enabled bookshop's prices, Web Push; AI on the stack's Ollama (no Anthropic key)
+      PHILOBIBLOS_EGRESS: "on"
+      OLLAMA_URL: ${OLLAMA_URL:-http://ollama:11434}
+      # No mailbox (IMAP) and no SMTP yet: the bookshop's mail isn't read
+    volumes:
+      - philobiblos-data:/data
+      - ./philobiblos/keys:/keys:ro,Z
+      - philobiblos-work:/work
+    networks: [internal]
+
+  # Philobiblos's media worker, as Philobiblos's own compose runs it: no network at all, its own user (never HOST_UID,
+  # never 0) in Philobiblos's group, the worker as PID 1 (no init: it refuses to start without its sandbox). It reads
+  # work/in (read-only) and writes only work/out, which the server makes at its start (in/ 0750, out/ 3770).
+  philobiblos-worker:
+    profiles: [philobiblos]
+    <<: *hardening
+    image: ghcr.io/arjunrachithcf/philobiblos:0.1.0@sha256:ba18db3b5f48670316884f2abc9c8964c0005ed8ff3f5d964ee7547f5266c426
+    restart: unless-stopped
+    user: "61000:${HOST_GID:-1000}"
+    # --disable-sigusr1: a job's child must not open the worker's inspector with a signal
+    command: ["node", "--disable-sigusr1", "/app/worker/dist/main.js"]
+    environment:
+      PHILOBIBLOS_WORK_DIR: /work
+    volumes:
+      - {type: volume, source: philobiblos-work, target: /work/in, read_only: true, volume: {subpath: in}}
+      - {type: volume, source: philobiblos-work, target: /work/out, volume: {subpath: out}}
+    depends_on:
+      philobiblos: {condition: service_healthy}
+    network_mode: none
+    read_only: true
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    mem_limit: 768m
+    memswap_limit: 768m
+    pids_limit: 64
+    cpus: 1.0
+    healthcheck: {disable: true}
 
   # --- Homebox (stuff.<domain>): what the family owns, where it is, receipts and warranties.
   # OIDC is set up once at start: started after Caddy and Authentik (family-wizard.sh restarts it
