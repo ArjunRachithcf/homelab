@@ -21,6 +21,7 @@
 # component's blueprints applied and the extended family in none of their apps; and Google end to end against a stub
 # (stubs.py): sign-up waits (mail and ntfy to stubs, the waiting page), approval gives a session, family who kept
 # extended-family, an unverified address and a taken one are refused.
+# Philobiblos (authentik/philobiblos.yaml): family, kids and admins only, the name percent-encoded for its outpost.
 # Needs docker, openssl, ssh-keygen and the internet (the images). CI: .github/workflows/authentik.yml.
 set -euo pipefail
 cd "$(dirname "$(readlink -f "$0")")/../.."

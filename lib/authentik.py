@@ -8,7 +8,8 @@ sign-in (run through ./authentik/setup-ssh.sh, as yourself, docker group). Idemp
   setup-ssh.sh family        family sign-up, the brand's wording (family.yaml) + jellyfin, photos, music
   setup-ssh.sh apps          the chosen ones of audiobooks, bookmarks, budget, pdf, adblock (7d)
   setup-ssh.sh files         the chosen ones of reading, files, share (RUNBOOK.md 7e)
-  setup-ssh.sh family-apps   the chosen ones of Chores, Gifts, Things, Family tree, Notes, Wiki, News, Games, Places (7f)
+  setup-ssh.sh family-apps   the chosen ones of Chores, Gifts, Philobiblos, Things, Family tree, Notes, Wiki, News,
+                             Games, Places (7f)
   setup-ssh.sh kid USER      USER into group kids, out of paperless-users (RUNBOOK.md 7e)
   setup-ssh.sh invite NAME [DAYS]  an invitation for NAME to Gifts (extended family; single use, DAYS days, default 14):
                              prints the link (RUNBOOK.md 7f "Extended family")
@@ -56,7 +57,8 @@ GROUPS = {
     "family": ["jellyfin", "photos", "music"],
     "apps": ["audiobooks", "bookmarks", "budget", "pdf", "adblock"],
     "files": ["reading", "files", "share"],
-    "family-apps": ["chores", "gifts", "things", "family-tree", "notes", "wiki", "news", "games", "places"],
+    "family-apps": ["chores", "gifts", "philobiblos", "things", "family-tree", "notes", "wiki", "news", "games",
+                    "places"],
 }
 SECRET_LINE = re.compile(r"password|token", re.I)
 

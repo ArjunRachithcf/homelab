@@ -1,0 +1,2 @@
+# caddy/components/philobiblos/status.caddy (component philobiblos; copied into caddy/enabled/ by ./homelab configure)
+import status philobiblos philobiblos:8080 /api/health

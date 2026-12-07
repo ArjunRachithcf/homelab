@@ -1,0 +1,52 @@
+# caddy/components/philobiblos/sites.caddy (component philobiblos; copied into caddy/enabled/ by ./homelab configure)
+# Philobiblos (RUNBOOK.md 7f, philobiblos/README.md): HomersLab mode, this Caddy its edge
+# (PHILOBIBLOS_EDGE_IDENTITY=homerslab-v1, Philobiblos's contracts/homerslab-app.yaml). Philobiblos believes
+# X-HomersLab-Person, -Name and -Role only from Caddy's address (PHILOBIBLOS_TRUSTED_PROXY=172.21.1.11), so:
+#   - every X-HomersLab-* header a client sends is deleted first, on every path (there are no guest paths: a phone
+#     share's Bearer token goes through Authentik like everything else);
+#   - everything goes through forward-auth, and Caddy then sets the three headers itself from what the outpost said:
+#     the person is Authentik's stable uid (never the username), the name is the outpost's X-Authentik-Name-Encoded
+#     (the name percent-encoded as UTF-8, as Philobiblos reads it: authentik/philobiblos.yaml), the role from the groups.
+# Not homerslab-v2: Caddy can't promise a verified X-HomersLab-Email; nor X-HomersLab-Auth-Time (Philobiblos 0.1.0
+# never reads it). NetBird only for now: no :8444 site, no NetBird reverse-proxy service.
+(philobiblos) {
+	route {
+		request_header -X-HomersLab-*
+		# Belt and braces: the ones Philobiblos reads or will read, by name as well
+		request_header -X-HomersLab-Person
+		request_header -X-HomersLab-Name
+		request_header -X-HomersLab-Role
+		request_header -X-HomersLab-Email
+		request_header -X-HomersLab-Auth-Time
+		# (forward_auth) with the uid and the encoded name: a client's own X-Authentik-* never survive
+		request_header -X-Authentik-*
+		reverse_proxy /outpost.goauthentik.io/* authentik-server:9000
+		forward_auth authentik-server:9000 {
+			uri /outpost.goauthentik.io/auth/caddy
+			copy_headers X-Authentik-Uid X-Authentik-Name-Encoded X-Authentik-Groups
+		}
+		# The role from the groups (Authentik joins them with |): whole names only, so "kids-friends" or
+		# "authentik Admins 2" match nothing; an admin who is also a kid is an admin
+		map {http.request.header.X-Authentik-Groups} {philobiblos_role} {
+			"~(^|\|)authentik Admins(\||$)" admin
+			"~(^|\|)kids(\||$)" kid
+			default adult
+		}
+		request_header X-HomersLab-Person {http.request.header.X-Authentik-Uid}
+		request_header X-HomersLab-Name {http.request.header.X-Authentik-Name-Encoded}
+		request_header X-HomersLab-Role {philobiblos_role}
+		reverse_proxy philobiblos:8080
+	}
+}
+
+# NetBird only (no :8444 site, no public service; the DNS zones for NetBird peers): one origin (Philobiblos's passkeys,
+# its Origin check and push subscriptions are bound to it), every other name redirects there
+philobiblos.{$DOMAIN}:{$PUBLIC_PORT} {
+	import headers
+	import philobiblos
+}
+
+philobiblos.{$DOMAIN}, philobiblos.{$DOMAIN_ALIAS}, philobiblos.{$DOMAIN_ALIAS}:{$PUBLIC_PORT} {
+	import headers
+	import canonical philobiblos
+}

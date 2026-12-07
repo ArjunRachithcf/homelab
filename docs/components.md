@@ -4,7 +4,7 @@
 
 Every app or feature is a component (`setup/components/<id>.toml`). Choose them with a preset and `./homelab setup --plan/--apply`, the setup app, or an assistant (docs/getting-started.md). What one needs comes along by itself.
 
-Presets: **everything** (43 components); **family** (36 components); **minimal** (5 components).
+Presets: **everything** (44 components); **family** (36 components); **minimal** (5 components).
 
 ## Always there
 
@@ -434,6 +434,15 @@ Workflow automation for admins, mesh only; it can send to ntfy.
 |---|---|---|
 | `N8N_TAG` | default `2.45.6` | n8n version |
 | `N8N_ENCRYPTION_KEY` | secret, generated | Encrypts n8n's stored credentials; in the backup with .env |
+
+### Reading plan (Philobiblos) (`philobiblos`)
+
+What the family reads next, and the month's book order within its budget. The published image, pinned by digest; Caddy is its edge (HomersLab mode), sign-in through Authentik. NetBird only for now.
+
+- needs `core`
+- goes well with `backups`, `local-ai`
+- runs on fedora, debian, ubuntu, arch
+- containers `philobiblos`, `philobiblos-worker`
 
 ## Watch, listen, read
 
