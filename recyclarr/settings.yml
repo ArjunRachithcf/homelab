@@ -1,4 +1,4 @@
-# yaml-language-server: $schema=https://schemas.recyclarr.dev/v8/settings-schema.json
+# yaml-language-server: $schema=https://schemas.recyclarr.dev/v9/settings-schema.json
 # recyclarr/settings.yml (component movies-tv): Recyclarr's settings, mounted read-only at /config/settings.yml.
 # This homelab's own custom formats (recyclarr/custom-formats/<service>/*.json, TRaSH Guides' JSON shape), synced
 # like the guide's by trash_id: Language: Not Only Original (DOWNLOADS_ORIGINAL_LANGUAGE in recyclarr.src.yml) and
@@ -14,3 +14,9 @@ resource_providers:
     type: custom-formats
     service: radarr
     path: /config/homelab-cf/radarr
+# Recyclarr 9 runs as a server: a sync every week (in TIME_ZONE), its log as text for `docker compose logs`
+server:
+  schedule:
+    cron: "@weekly"
+  logging:
+    format: text

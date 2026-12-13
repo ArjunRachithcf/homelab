@@ -62,12 +62,14 @@ rnd() { openssl rand -hex 16; }
 DN=198.18.10 RN=198.18.11
 secrets=(VPN_WIREGUARD_PRIVATE_KEY GLUETUN_CONTROL_KEY QBITTORRENT_API_KEY QBITTORRENT_PASSWORD PROWLARR_API_KEY
          PROWLARR_PASSWORD RADARR_API_KEY RADARR_PASSWORD SONARR_API_KEY SONARR_PASSWORD LIDARR_API_KEY LIDARR_PASSWORD
-         BAZARR_API_KEY BAZARR_AUTH BINDERY_API_KEY BINDERY_OIDC_CLIENT_SECRET SEERR_API_KEY)
+         BAZARR_API_KEY BAZARR_AUTH BINDERY_API_KEY BINDERY_OIDC_CLIENT_SECRET SEERR_API_KEY RECYCLARR_API_KEY)
 export ADMIN_USER=tester JELLYFIN_ADMIN_USER=jfadmin VPN_WIREGUARD_PRIVATE_KEY GLUETUN_CONTROL_KEY QBITTORRENT_API_KEY \
   QBITTORRENT_PASSWORD PROWLARR_API_KEY PROWLARR_PASSWORD RADARR_API_KEY RADARR_PASSWORD SONARR_API_KEY SONARR_PASSWORD \
-  LIDARR_API_KEY LIDARR_PASSWORD BAZARR_API_KEY BAZARR_AUTH BINDERY_API_KEY BINDERY_OIDC_CLIENT_SECRET SEERR_API_KEY
+  LIDARR_API_KEY LIDARR_PASSWORD BAZARR_API_KEY BAZARR_AUTH BINDERY_API_KEY BINDERY_OIDC_CLIENT_SECRET SEERR_API_KEY \
+  RECYCLARR_API_KEY
 VPN_WIREGUARD_PRIVATE_KEY=$(head -c32 /dev/urandom | base64)
 QBITTORRENT_API_KEY=qbt_$(openssl rand -hex 14); BINDERY_API_KEY=$(openssl rand -hex 32); SEERR_API_KEY=$(openssl rand -hex 24)
+RECYCLARR_API_KEY=$(openssl rand -hex 24)
 BAZARR_AUTH=$(printf 'homelab:%s' "$(rnd)" | base64 | tr -d '\n')
 for k in GLUETUN_CONTROL_KEY QBITTORRENT_PASSWORD PROWLARR_API_KEY PROWLARR_PASSWORD RADARR_API_KEY RADARR_PASSWORD \
          SONARR_API_KEY SONARR_PASSWORD LIDARR_API_KEY LIDARR_PASSWORD BAZARR_API_KEY BINDERY_OIDC_CLIENT_SECRET; do
@@ -95,11 +97,17 @@ env = render.read_env(Path(sys.argv[1]))
 src = configure.ROOT / "recyclarr/recyclarr.src.yml"
 open(sys.argv[2], "w").write(render.render(src.read_text(), render.values(env) | configure.recyclarr(env), src.name))
 PY
+# its settings and this homelab's custom formats as compose mounts them (Recyclarr 9 refuses a config that names a
+# format it can't find; 8 skipped it)
+cp recyclarr/settings.yml "$work/recyclarr-settings.yml"
+cp -r recyclarr/custom-formats "$work/recyclarr-cf"
 cat >> "$work/override.yml" <<EOF
   recyclarr:
     volumes: !override
       - {type: volume, source: recyclarr-config, target: /config, volume: {nocopy: true}}
       - $work/recyclarr:/config/configs:ro,z
+      - $work/recyclarr-settings.yml:/config/settings.yml:ro,z
+      - $work/recyclarr-cf:/config/homelab-cf:ro,z
 EOF
 APPS=(qbittorrent prowlarr byparr radarr sonarr recyclarr lidarr bazarr)
 [[ $(docker compose config --format json | python3 -c 'import json, sys; print(json.load(sys.stdin)["name"])') == homelab-dltest ]] \
@@ -316,7 +324,12 @@ out=$(req homelab-dltest_requests "" POST http://seerr:5055/api/v1/auth/jellyfin
 expect "Seerr: nobody points it at another Jellyfin afterwards ($out)" bash -c '! [[ $1 == 200* ]]' _ "$out"
 
 echo "== apply, twice"
-docker compose exec -T recyclarr recyclarr sync >/dev/null || true
+# Recyclarr 9 is a server: it fetches the guides before it answers (its image's healthcheck says when)
+for _ in $(seq 1 60); do
+  [[ $(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q recyclarr)" 2>/dev/null) == healthy ]] && break
+  sleep 3
+done
+docker compose exec -T recyclarr recyclarr sync >"$work/recyclarr-sync.log" 2>&1 || sed 's/^/    recyclarr: /' "$work/recyclarr-sync.log"
 for _ in $(seq 1 30); do bash downloads/run.sh status 2>/dev/null | grep -q '"categories"' && break; sleep 3; done
 out=$(JELLYFIN_URL=http://jellyfin:8096 bash downloads/run.sh apply 2>&1) && code=0 || code=$?
 # Prowlarr tests Byparr by fetching through it, so through the dead tunnel: whether that passes varies (Proton
@@ -381,6 +394,7 @@ time.sleep(10)
 print("requests", sorted((r["requestedBy"]["jellyfinUsername"], r["status"]) for r in call("GET", "/request?take=10")["results"]))
 r = u.urlopen(u.Request("http://radarr:7878/api/v3/movie", headers={"X-Api-Key": os.environ["RADARR_API_KEY"]}))
 print("radarr", [m["tmdbId"] for m in json.load(r)])' 2>&1) || true
+[[ $out == *"requests [('adult', 2), ('kid', 1)]"* ]] || sed 's/^/    /' <<<"$out"   # what Seerr said, when it goes wrong
 expect "an adult approved automatically, a kid only asks (160, 32)" grep -qx "perms 160 32" <<<"$out"
 expect "the kid's request waits, the adult's approved" grep -qx "requests \[('adult', 2), ('kid', 1)\]" <<<"$out"
 expect "the adult's film in Radarr, the kid's not" grep -qx "radarr \[11236\]" <<<"$out"

@@ -91,7 +91,7 @@ secrets_ok() { local k; for k in "${SECRETS[@]}"; do [[ -n "$(_existing "$k" || 
 keepsake_keys() { ./keepsake/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
 # Philobiblos's sealing key (philobiblos/setup.sh: a file in philobiblos/keys/, never .env, never shown)
 philobiblos_keys() { ./philobiblos/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
-memos_image() { docker image inspect "homelab-memos:$(_existing MEMOS_TAG || echo 0.31.0)-sso"; }
+memos_image() { docker image inspect "homelab-memos:$(_existing MEMOS_TAG || echo 26.11.3)-sso"; }
 keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 7357aaf503e37d9d6a404372d3d6f9682ecfd769)"; }
 all_running() { local s; for s in "${NEW_SERVICES[@]}"; do running "$s" || return 1; done; }
 all_oidc()    { local s; for s in "${SLUGS[@]}"; do oidc_app "$s" || return 1; done; }
@@ -116,7 +116,7 @@ romm_local_shut()   { [[ "$(code games /api/users -X POST -H 'Content-Type: appl
 # validateOnly: Memos runs every refusal first and then returns without writing, so this check never
 # creates anyone (an admin, while Memos has no users) even where the patch isn't in effect
 memos_pw_shut() {
-  body notes /memos.api.v1.UserService/CreateUser -X POST -H 'Content-Type: application/json' \
+  body notes /memos.api.UserService/CreateUser -X POST -H 'Content-Type: application/json' \
     -d '{"user":{"username":"wizard-check","password":"wizard-check-password-1","email":"x@example.invalid"},"validateOnly":true}' \
     | grep -q 'password signup is not allowed'
 }

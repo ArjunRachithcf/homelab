@@ -644,7 +644,7 @@
       "extra_hosts": [
         "host.docker.internal=host-gateway"
       ],
-      "image": "homelab-caddy:2.11.7-infomaniak",
+      "image": "homelab-caddy:2.11.9-infomaniak",
       "networks": {
         "arr": {
           "aliases": [
@@ -1725,7 +1725,7 @@
     },
     "memos": {
       "command": [
-        "cp /config/*.json /etc/secrets/\nsed -e \"s|__SECRET__|$$MEMOS_OIDC_CLIENT_SECRET|\" -e \"s|__AUTH__|$$MEMOS_AUTH|g\" -e \"s|__BRAND__|$$MEMOS_BRAND|\" \\\n  /config/idp-authentik.json.in > /etc/secrets/memos-idp-authentik.json\nchmod 644 /etc/secrets/*.json\nexec /usr/local/memos/entrypoint.sh /usr/local/memos/memos\n"
+        "sed -e \"s|__AUTH__|$$MEMOS_AUTH|g\" /config/config.json.in > /etc/memos/config/homelab.json\nchmod 644 /etc/memos/config/homelab.json\nexec /usr/local/memos/entrypoint.sh /usr/local/memos/memos\n"
       ],
       "entrypoint": [
         "/bin/sh",
@@ -1739,7 +1739,7 @@
         "MEMOS_SSO_ADMIN_GROUP": "authentik Admins",
         "MEMOS_TRUSTED_PROXIES": "172.21.1.11"
       },
-      "image": "homelab-memos:0.31.0-sso",
+      "image": "homelab-memos:26.11.3-sso",
       "networks": {},
       "profiles": [
         "notes"
@@ -1751,7 +1751,7 @@
         "no-new-privileges:true"
       ],
       "tmpfs": [
-        "/etc/secrets"
+        "/etc/memos/config"
       ],
       "volumes": [
         {
@@ -2656,12 +2656,12 @@
         "ALL"
       ],
       "environment": {
-        "CRON_SCHEDULE": "@weekly",
         "RADARR_API_KEY": "goldenradarrapikey00000000000000",
+        "RECYCLARR_API_KEY": "goldenrecyclarrapikey000000000000000000000000000",
         "SONARR_API_KEY": "goldensonarrapikey00000000000000",
         "TZ": "Europe/Zurich"
       },
-      "image": "ghcr.io/recyclarr/recyclarr:8.8.1",
+      "image": "ghcr.io/recyclarr/recyclarr:9.1.0",
       "networks": {},
       "profiles": [
         "movies-tv"
@@ -2762,7 +2762,8 @@
       ],
       "tmpfs": [
         "/tmp",
-        "/etc/nginx/conf.d"
+        "/etc/nginx/conf.d",
+        "/run:exec,mode=755,uid=1000,gid=1000"
       ],
       "user": "1000:1000",
       "volumes": [

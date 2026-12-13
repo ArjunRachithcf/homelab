@@ -331,7 +331,7 @@ Quick private notes; our build has no password sign-in (memos/build.sh, about 8 
 
 | Setting | | What it is |
 |---|---|---|
-| `MEMOS_TAG` | default `0.31.0` | Memos version (Notes): upstream's tag, built with our patch by memos/build.sh |
+| `MEMOS_TAG` | default `26.11.3` | Memos version (Notes): upstream's tag, built with our patch by memos/build.sh |
 | `MEMOS_OIDC_CLIENT_SECRET` | secret, generated | Memos's Authentik client secret |
 
 ### Wiki (Outline) (`wiki`)
@@ -615,9 +615,10 @@ Ask for a film or a series and it arrives in Movies or TV Shows (through Downloa
 | `DOWNLOADS_ORIGINAL_LANGUAGE` | default `true` | Only the original audio: a release without it, or with other audio besides it (Italian + English, MULTi, dual audio), is refused, and a file already downloaded is replaced when an original-only release turns up (TRaSH Guides' Language: Not Original, recyclarr/custom-formats' Not Only Original) |
 | `DOWNLOADS_BLOCKED_GROUPS` | default `` | Release groups never to download from, comma separated (e.g. one whose "English" track is really a dub); a file already downloaded from one is replaced |
 | `DOWNLOADS_PREFER_X265` | default `false` | Prefer x265 (HEVC) at 1080p: smaller files, but often re-encodes, which TRaSH Guides' profiles refuse otherwise |
-| `RECYCLARR_TAG` | default `8.8.1` | Recyclarr version |
+| `RECYCLARR_TAG` | default `9.1.0` | Recyclarr version |
 | `RADARR_API_KEY` | secret, generated | Radarr's API key |
 | `SONARR_API_KEY` | secret, generated | Sonarr's API key |
+| `RECYCLARR_API_KEY` | secret, generated | Recyclarr's own API key (Recyclarr 9 is a server and won't start without one; nothing outside its container uses it) |
 | `RADARR_PASSWORD` | secret, generated | The password of Radarr's own login (break-glass: Authentik's sign-in is the way in) |
 | `SONARR_PASSWORD` | secret, generated | The password of Sonarr's own login (break-glass: Authentik's sign-in is the way in) |
 

@@ -31,7 +31,7 @@ audience = "family"
 [options.MEMOS_TAG]
 help = "Memos version (Notes): upstream's tag, built with our patch by memos/build.sh"
 type = "tag"
-default = "0.31.0"
+default = "26.11.3"
 advanced = true
 [options.MEMOS_OIDC_CLIENT_SECRET]
 help = "Memos's Authentik client secret"

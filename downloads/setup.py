@@ -384,8 +384,10 @@ def apply_qbittorrent() -> None:
 # ── Radarr, Sonarr, Lidarr, Prowlarr ──────────────────────────────────────
 
 def signed_in(base: str, user: str, password: str) -> bool:
-    """Servarr's form login: 302 to / with a cookie when it works, to /login?…loginFailed=true when not."""
-    code, _, hdrs = http("POST", base + "/login", form={"username": user, "password": password, "rememberMe": "on"})
+    """Servarr's form login: 302 to / with a cookie when it works, to /login?…loginFailed=true when not. rememberMe is
+    "true", not the browser's "on": Radarr 7 answers "on" with 400 (its model binder wants a boolean), the others take
+    either."""
+    code, _, hdrs = http("POST", base + "/login", form={"username": user, "password": password, "rememberMe": "true"})
     loc = hdrs.get("Location", "")
     return code in (302, 303) and "loginFailed" not in loc and "login" not in loc.lower().split("?")[0]
 

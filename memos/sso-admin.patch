@@ -26,11 +26,11 @@ index 150547d..3549ea6 100644
 +	}
  	return userInfo, nil
  }
-diff --git a/server/api/v1/auth_service.go b/server/api/v1/auth_service.go
-index 28ab5f2..001a373 100644
---- a/server/api/v1/auth_service.go
-+++ b/server/api/v1/auth_service.go
-@@ -91,7 +91,8 @@ func (s *APIV1Service) SignIn(ctx context.Context, request *v1pb.SignInRequest)
+diff --git a/server/api/auth_service.go b/server/api/auth_service.go
+index d0580f8..18f06a8 100644
+--- a/server/api/auth_service.go
++++ b/server/api/auth_service.go
+@@ -91,7 +91,8 @@ func (s *APIService) SignIn(ctx context.Context, request *apipb.SignInRequest) (
  			return nil, status.Errorf(codes.Internal, "failed to get instance general setting, error: %v", err)
  		}
  		// Check if the password auth in is allowed.
@@ -40,7 +40,7 @@ index 28ab5f2..001a373 100644
  			return nil, status.Errorf(codes.PermissionDenied, "password signin is not allowed")
  		}
  		existingUser = user
-@@ -108,6 +109,10 @@ func (s *APIV1Service) SignIn(ctx context.Context, request *v1pb.SignInRequest)
+@@ -108,6 +109,10 @@ func (s *APIService) SignIn(ctx context.Context, request *apipb.SignInRequest) (
  			attempt.succeeded()
  			return nil, err
  		}
@@ -51,29 +51,30 @@ index 28ab5f2..001a373 100644
  		existingUser = user
  	}
  
-diff --git a/server/api/v1/auth_service_sso.go b/server/api/v1/auth_service_sso.go
-index 95e6888..7f6fc7c 100644
---- a/server/api/v1/auth_service_sso.go
-+++ b/server/api/v1/auth_service_sso.go
-@@ -3,7 +3,9 @@ package v1
- import (
+diff --git a/server/api/auth_service_sso.go b/server/api/auth_service_sso.go
+index 00fa717..ab86efa 100644
+--- a/server/api/auth_service_sso.go
++++ b/server/api/auth_service_sso.go
+@@ -4,7 +4,9 @@ import (
  	"context"
  	"log/slog"
+ 	"net/url"
 +	"os"
  	"regexp"
 +	"slices"
  
  	"github.com/pkg/errors"
- 	"golang.org/x/crypto/bcrypt"
-@@ -317,3 +319,27 @@ func (s *APIV1Service) bindSSOIdentityToUser(ctx context.Context, currentUser *s
+ 	"google.golang.org/grpc/codes"
+@@ -344,3 +346,34 @@ func (s *APIService) bindSSOIdentityToUser(ctx context.Context, currentUser *sto
  // 2. Stores refresh token metadata in user_setting.
  // 3. Sets refresh token as HttpOnly cookie.
  // 4. Returns access token and its expiry time.
 +
 +// syncSSORole makes an SSO user ADMIN while the identity provider puts them in the group
 +// MEMOS_SSO_ADMIN_GROUP, and USER otherwise; checked at every SSO sign-in, so the provider decides.
-+// Unset, roles are left alone (upstream behaviour).
-+func (s *APIV1Service) syncSSORole(ctx context.Context, user *store.User, userInfo *idp.IdentityProviderUserInfo) (*store.User, error) {
++// Unset, roles are left alone (upstream behaviour). The instance's last admin is never demoted
++// (upstream's guard): their sign-in is refused instead.
++func (s *APIService) syncSSORole(ctx context.Context, user *store.User, userInfo *idp.IdentityProviderUserInfo) (*store.User, error) {
 +	group := os.Getenv("MEMOS_SSO_ADMIN_GROUP")
 +	if group == "" {
 +		return user, nil
@@ -86,6 +87,12 @@ index 95e6888..7f6fc7c 100644
 +		return user, nil
 +	}
 +	updated, err := s.Store.UpdateUser(ctx, &store.UpdateUser{ID: user.ID, Role: &role})
++	if errors.Is(err, store.ErrLastInstanceAdmin) {
++		// Out of the admin group but the instance's last admin: refuse the sign-in rather than keep them admin.
++		slog.Warn("sign-in refused: the identity provider took the last admin out of the admin group",
++			slog.String("username", user.Username))
++		return nil, status.Errorf(codes.PermissionDenied, "no longer in the admin group, and the last admin: make another admin first")
++	}
 +	if err != nil {
 +		return nil, status.Errorf(codes.Internal, "failed to update user role, error: %v", err)
 +	}
@@ -93,12 +100,12 @@ index 95e6888..7f6fc7c 100644
 +		slog.String("username", user.Username), slog.String("role", string(role)))
 +	return updated, nil
 +}
-diff --git a/server/api/v1/test/sso_admin_group_test.go b/server/api/v1/test/sso_admin_group_test.go
+diff --git a/server/api/test/sso_admin_group_test.go b/server/api/test/sso_admin_group_test.go
 new file mode 100644
-index 0000000..9a92c1e
+index 0000000..56f4271
 --- /dev/null
-+++ b/server/api/v1/test/sso_admin_group_test.go
-@@ -0,0 +1,113 @@
++++ b/server/api/test/sso_admin_group_test.go
+@@ -0,0 +1,126 @@
 +package test
 +
 +import (
@@ -110,7 +117,7 @@ index 0000000..9a92c1e
 +
 +	"github.com/stretchr/testify/require"
 +
-+	v1pb "github.com/usememos/memos/proto/gen/api/v1"
++	apipb "github.com/usememos/memos/proto/gen/api"
 +	storepb "github.com/usememos/memos/proto/gen/store"
 +	"github.com/usememos/memos/store"
 +)
@@ -143,12 +150,24 @@ index 0000000..9a92c1e
 +
 +	response, err := signInWithTestingSSO(ctx, ts, idpName, "code")
 +	require.NoError(t, err)
-+	require.Equal(t, v1pb.User_ADMIN, response.User.Role, "in the admin group: admin from the first sign-in")
++	require.Equal(t, apipb.User_ADMIN, response.User.Role, "in the admin group: admin from the first sign-in")
 +
++	// The last admin is never demoted (upstream's guard): out of the group, the sign-in is refused instead.
 +	groups = []string{"family"}
++	_, err = signInWithTestingSSO(ctx, ts, idpName, "code")
++	require.Error(t, err)
++	require.Contains(t, err.Error(), "no longer in the admin group")
++	alexName := "alex"
++	alex, err := ts.Store.GetUser(ctx, &store.FindUser{Username: &alexName})
++	require.NoError(t, err)
++	require.Equal(t, store.RoleAdmin, alex.Role)
++
++	// With another admin, leaving the group makes them a plain user at the next sign-in.
++	_, err = ts.Store.CreateUser(ctx, &store.User{Username: "other", Role: store.RoleAdmin, Email: "other@example.com"})
++	require.NoError(t, err)
 +	response, err = signInWithTestingSSO(ctx, ts, idpName, "code")
 +	require.NoError(t, err)
-+	require.Equal(t, v1pb.User_USER, response.User.Role, "left the admin group: plain user at the next sign-in")
++	require.Equal(t, apipb.User_USER, response.User.Role, "left the admin group: plain user at the next sign-in")
 +}
 +
 +func TestSSORoleUntouchedWithoutAdminGroup(t *testing.T) {
@@ -164,7 +183,7 @@ index 0000000..9a92c1e
 +
 +	response, err := signInWithTestingSSO(ctx, ts, idpName, "code")
 +	require.NoError(t, err)
-+	require.Equal(t, v1pb.User_USER, response.User.Role)
++	require.Equal(t, apipb.User_USER, response.User.Role)
 +}
 +
 +func disallowPasswordAuth(ctx context.Context, t *testing.T, ts *TestService) {
@@ -183,11 +202,12 @@ index 0000000..9a92c1e
 +	defer ts.Cleanup()
 +	ctx := context.Background()
 +
-+	_, err := ts.Service.CreateUser(ctx, &v1pb.CreateUserRequest{
-+		User: &v1pb.User{Username: "admin", Email: "admin@example.com", Password: "password123"},
++	_, err := ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
++		User: &apipb.User{Username: "admin", Email: "admin@example.com", Password: "password123"},
 +	})
 +	require.NoError(t, err)
-+	admin, err := ts.Store.GetUser(ctx, &store.FindUser{Username: ptr("admin")})
++	adminName := "admin"
++	admin, err := ts.Store.GetUser(ctx, &store.FindUser{Username: &adminName})
 +	require.NoError(t, err)
 +	require.Equal(t, store.RoleAdmin, admin.Role)
 +
@@ -203,8 +223,8 @@ index 0000000..9a92c1e
 +	ctx := context.Background()
 +
 +	disallowPasswordAuth(ctx, t, ts)
-+	_, err := ts.Service.CreateUser(ctx, &v1pb.CreateUserRequest{
-+		User: &v1pb.User{Username: "first", Email: "first@example.com", Password: "password123"},
++	_, err := ts.Service.CreateUser(ctx, &apipb.CreateUserRequest{
++		User: &apipb.User{Username: "first", Email: "first@example.com", Password: "password123"},
 +	})
 +	require.Error(t, err)
 +	require.Contains(t, err.Error(), "password signup is not allowed")
@@ -212,11 +232,11 @@ index 0000000..9a92c1e
 +	require.NoError(t, err)
 +	require.Empty(t, users)
 +}
-diff --git a/server/api/v1/user_service.go b/server/api/v1/user_service.go
-index 2f19958..78945f9 100644
---- a/server/api/v1/user_service.go
-+++ b/server/api/v1/user_service.go
-@@ -225,6 +225,15 @@ func (s *APIV1Service) CreateUser(ctx context.Context, request *v1pb.CreateUserR
+diff --git a/server/api/user_service.go b/server/api/user_service.go
+index 1204474..637786a 100644
+--- a/server/api/user_service.go
++++ b/server/api/user_service.go
+@@ -233,6 +233,15 @@ func (s *APIService) CreateUser(ctx context.Context, request *apipb.CreateUserRe
  			return nil, status.Errorf(codes.Internal, "failed to list users: %v", err)
  		}
  		if len(allUsers) == 0 {
@@ -233,26 +253,26 @@ index 2f19958..78945f9 100644
  			if !request.ValidateOnly {
  				passwordHash, err := bcrypt.GenerateFromPassword([]byte(request.User.Password), bcrypt.DefaultCost)
 diff --git a/web/src/pages/AuthCallback.tsx b/web/src/pages/AuthCallback.tsx
-index bd04f6f..4696c29 100644
+index a00d190..e23d94c 100644
 --- a/web/src/pages/AuthCallback.tsx
 +++ b/web/src/pages/AuthCallback.tsx
-@@ -4,6 +4,7 @@ import { useSearchParams } from "react-router-dom";
- import { setAccessToken } from "@/auth-state";
+@@ -6,6 +6,7 @@ import { setAccessToken } from "@/auth-state";
+ import AuthPageLayout, { AuthBackLink } from "@/components/AuthPageLayout";
  import { authServiceClient, userServiceClient } from "@/connect";
  import { useAuth } from "@/contexts/AuthContext";
 +import { useInstance } from "@/contexts/InstanceContext";
  import useNavigateTo from "@/hooks/useNavigateTo";
  import { absolutifyLink } from "@/lib/browser";
  import { handleError } from "@/lib/error";
-@@ -19,6 +20,7 @@ interface State {
- const AuthCallback = () => {
+@@ -23,6 +24,7 @@ const AuthCallback = () => {
+   const t = useTranslate();
    const navigateTo = useNavigateTo();
    const { currentUser, initialize, isInitialized } = useAuth();
 +  const { initialize: initInstance } = useInstance();
    const [searchParams] = useSearchParams();
    const handledRef = useRef(false);
    const [state, setState] = useState<State>({
-@@ -118,6 +120,8 @@ const AuthCallback = () => {
+@@ -122,6 +124,8 @@ const AuthCallback = () => {
            errorMessage: "",
          });
          await initialize();
@@ -261,38 +281,62 @@ index bd04f6f..4696c29 100644
          // Defense-in-depth: even though `returnUrl` was sanitized before being
          // stored (see storeOAuthState in SignIn), re-validate on the way out so
          // a corrupted state entry can never be used for an open redirect.
-@@ -135,7 +139,7 @@ const AuthCallback = () => {
+@@ -139,7 +143,7 @@ const AuthCallback = () => {
          });
        }
      })();
 -  }, [currentUser?.name, initialize, isInitialized, navigateTo, searchParams]);
 +  }, [currentUser?.name, initialize, initInstance, isInitialized, navigateTo, searchParams]);
  
-   if (state.loading) return null;
- 
+   // A success navigates away, so without an error the page only ever shows the wait.
+   if (!state.errorMessage) {
 diff --git a/web/src/pages/SignUp.tsx b/web/src/pages/SignUp.tsx
-index adc111f..909ee0c 100644
+index e338c64..35b2ddb 100644
 --- a/web/src/pages/SignUp.tsx
 +++ b/web/src/pages/SignUp.tsx
-@@ -40,8 +40,9 @@ const SignUp = () => {
+@@ -5,12 +5,14 @@ import { useState } from "react";
+ import { Navigate, useSearchParams } from "react-router-dom";
+ import { setAccessToken } from "@/auth-state";
+ import AuthNotice from "@/components/AuthNotice";
+-import AuthPageLayout, { AuthLinkPrompt } from "@/components/AuthPageLayout";
++import AuthPageLayout, { AuthLinkPrompt, AuthOptionsLoading } from "@/components/AuthPageLayout";
+ import ChallengeWidget, { CHALLENGE_TOKEN_HEADER } from "@/components/ChallengeWidget";
+ import CredentialFields from "@/components/CredentialFields";
++import IdentityProviderButtons from "@/components/IdentityProviderButtons";
+ import { authServiceClient, userServiceClient } from "@/connect";
+ import { useAuth } from "@/contexts/AuthContext";
+ import { useInstance } from "@/contexts/InstanceContext";
++import { useIdentityProviderList } from "@/hooks/useIdentityProviderQueries";
+ import useLoading from "@/hooks/useLoading";
+ import useNavigateTo from "@/hooks/useNavigateTo";
+ import { ERROR_REASON_CHALLENGE_REQUIRED, getErrorMessage, hasErrorReason } from "@/lib/error";
+@@ -43,6 +45,10 @@ const SignUp = () => {
+   const passwordAuthAllowed = !instanceGeneralSetting.disallowPasswordAuth;
    const registrationOpen = !instanceGeneralSetting.disallowUserRegistration;
    const needsSetup = profile.needsSetup;
-   // Provider buttons only render on the SSO-provisioned branch below; skip the request elsewhere.
-+  // With password sign-in off, the first run also signs in through the identity provider.
-   const { identityProviderList, isLoading: identityProvidersLoading } = useIdentityProviderList(
--    !needsSetup && registrationOpen && !passwordAuthAllowed,
-+    (needsSetup || registrationOpen) && !passwordAuthAllowed,
-   );
-   const hasIdentityProviders = identityProviderList.length > 0;
++  // With password sign-in off, the first run signs in through the identity provider (the server makes its
++  // first account the admin): no password form for the instance owner.
++  const ssoSetup = needsSetup && !passwordAuthAllowed;
++  const { identityProviderList, isLoading: identityProvidersLoading } = useIdentityProviderList(ssoSetup);
  
-@@ -117,8 +118,8 @@ const SignUp = () => {
+   const handleFormSubmit = async (e: React.FormEvent<HTMLFormElement>) => {
+     e.preventDefault();
+@@ -104,6 +110,18 @@ const SignUp = () => {
+     return <Navigate to={appendSearchParams(ROUTES.AUTH, params)} replace />;
+   }
  
-   const signInPrompt = <AuthLinkPrompt prompt={t("auth.sign-in-tip")} to={signInPath} label={t("common.sign-in")} />;
++  if (ssoSetup) {
++    return (
++      <AuthPageLayout title={t("auth.setup-title")} description={t("auth.setup-description")}>
++        {identityProvidersLoading ? (
++          <AuthOptionsLoading />
++        ) : (
++          <IdentityProviderButtons identityProviderList={identityProviderList} redirectTarget={redirectTarget} />
++        )}
++      </AuthPageLayout>
++    );
++  }
++
+   const submitLabel = needsSetup ? t("auth.create-admin-account") : t("common.sign-up");
  
--  // First run: create the instance owner account.
--  if (needsSetup) {
-+  // First run: create the instance owner account (with a password, unless password sign-in is off).
-+  if (needsSetup && passwordAuthAllowed) {
-     return (
-       <AuthPageLayout
-         chip={
+   return (

@@ -165,9 +165,9 @@ services:
   # --- Entry point: HTTPS, bound to the NetBird IP only ---
   caddy:
     <<: *hardening
-    # caddy:2.11.7 + caddy-dns/infomaniak, built from ./caddy/Dockerfile
+    # caddy:2.11.9 + caddy-dns/infomaniak, built from ./caddy/Dockerfile
     build: ./caddy
-    image: homelab-caddy:2.11.7-infomaniak
+    image: homelab-caddy:2.11.9-infomaniak
     restart: unless-stopped
     # Root in the container, but with only the capability to bind 80/443
     cap_drop: [ALL]
@@ -986,31 +986,30 @@ services:
   # --- Memos (notes.<domain>): quick notes, private by default. Our build (memos/build.sh):
   # upstream's source + memos/sso-admin.patch, so that with password auth off nobody signs in or
   # signs up with a password, admins included, and authentik Admins are its admins (checked at every
-  # sign-in). Configured from files in /etc/secrets at every start (memos/*.json; the Authentik
-  # one is written from the env here).
+  # sign-in). Configured by its declarative configuration at every start (memos/config.json.in).
   memos:
     profiles: [notes]
     <<: *hardening
-    image: homelab-memos:${MEMOS_TAG:-0.31.0}-sso
+    image: homelab-memos:${MEMOS_TAG:-26.11.3}-sso
     # Built locally, never pulled
     pull_policy: never
     restart: unless-stopped
     read_only: true
-    tmpfs: [/etc/secrets]
+    # Memos' declarative configuration (memos/config.json.in, applied at every start): only the URL is filled
+    # in here; the secret and the button's name stay in the environment (${env:…} in the file).
+    tmpfs: [/etc/memos/config]
     entrypoint: ["/bin/sh", "-c"]
     command:
       - |
-        cp /config/*.json /etc/secrets/
-        sed -e "s|__SECRET__|$$MEMOS_OIDC_CLIENT_SECRET|" -e "s|__AUTH__|$$MEMOS_AUTH|g" -e "s|__BRAND__|$$MEMOS_BRAND|" \
-          /config/idp-authentik.json.in > /etc/secrets/memos-idp-authentik.json
-        chmod 644 /etc/secrets/*.json
+        sed -e "s|__AUTH__|$$MEMOS_AUTH|g" /config/config.json.in > /etc/memos/config/homelab.json
+        chmod 644 /etc/memos/config/homelab.json
         exec /usr/local/memos/entrypoint.sh /usr/local/memos/memos
     environment:
       MEMOS_INSTANCE_URL: https://notes.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}
       MEMOS_TRUSTED_PROXIES: 172.21.1.11
       MEMOS_SSO_ADMIN_GROUP: authentik Admins
       MEMOS_AUTH: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}
-      # The sign-in button's name (idp-authentik.json.in)
+      # The sign-in button's name (config.json.in)
       MEMOS_BRAND: ${BRAND:-Home}
       MEMOS_OIDC_CLIENT_SECRET: ${MEMOS_OIDC_CLIENT_SECRET:-}
     volumes:
@@ -1135,7 +1134,8 @@ services:
     restart: unless-stopped
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     read_only: true
-    tmpfs: [/tmp, /etc/nginx/conf.d]
+    # /run: s6-overlay (RomM 5.5+) writes and runs its supervision tree there
+    tmpfs: [/tmp, /etc/nginx/conf.d, "/run:exec,mode=755,uid=${HOST_UID:-1000},gid=${HOST_GID:-1000}"]
     environment:
       DB_HOST: romm-db
       DB_NAME: romm
@@ -1495,11 +1495,11 @@ services:
     networks: [arr, requests]
 
   # TRaSH Guides' qualities and sizes into Radarr and Sonarr (recyclarr/recyclarr.src.yml, rendered by ./homelab
-  # configure), weekly by its own schedule
+  # configure), weekly by its own schedule (recyclarr/settings.yml)
   recyclarr:
     profiles: [movies-tv]
     <<: *hardening
-    image: ghcr.io/recyclarr/recyclarr:${RECYCLARR_TAG:-8.8.1}
+    image: ghcr.io/recyclarr/recyclarr:${RECYCLARR_TAG:-9.1.0}
     restart: unless-stopped
     user: "${HOST_UID:-1000}:${HOST_GID:-1000}"
     cap_drop: [ALL]
@@ -1507,7 +1507,9 @@ services:
     tmpfs: [/tmp]
     environment:
       TZ: ${TIME_ZONE:-Europe/Zurich}
-      CRON_SCHEDULE: "@weekly"
+      # Recyclarr 9 is a server (port 7982 in the container, never published; `recyclarr sync` by exec talks to it):
+      # it won't start without its own key. Its schedule is in recyclarr/settings.yml
+      RECYCLARR_API_KEY: ${RECYCLARR_API_KEY:-}
       RADARR_API_KEY: ${RADARR_API_KEY:-}
       SONARR_API_KEY: ${SONARR_API_KEY:-}
     volumes:

@@ -352,6 +352,11 @@ stage_quality() {
   say "DOWNLOADS_PREFER_X265 in .env, then ./homelab configure and this step again."
   # Its config folder as configure last wrote it (an older container had the single-file mount)
   docker compose up -d recyclarr >/dev/null || FAILED+=("start recyclarr")
+  # Recyclarr 9 is a server: it fetches the guides before it answers (its image's healthcheck says when)
+  for _ in $(seq 1 60); do
+    [[ $(docker inspect -f '{{.State.Health.Status}}' "$(docker compose ps -q recyclarr)" 2>/dev/null) == healthy ]] && break
+    sleep 3
+  done
   docker compose exec -T recyclarr recyclarr sync || FAILED+=("recyclarr sync")
   retry_check "the two profiles are there" profiles_ok || true
   pause
