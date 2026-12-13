@@ -531,7 +531,11 @@ AuthenticatorValidateStage.objects.filter(name__in=["extended-family-approve-pas
                                                   "admin-webauthn"]).update(device_classes=["static"])
 a, _ = User.objects.get_or_create(username="gc-adm", defaults={"name": "Admin", "email": "gc-adm@example.org"})
 pw = secrets.token_urlsafe(18)
-a.set_password(pw)
+try:   # Authentik 2026.11: passwords live in PasswordDevice
+    from authentik.stages.password.models import PasswordDevice
+    PasswordDevice.set_password(a, pw, signal=False)
+except ImportError:
+    a.set_password(pw)
 a.attributes["phone"] = "+15555550100"
 a.save()
 a.ak_groups.set([Group.objects.get(name="authentik Admins")])

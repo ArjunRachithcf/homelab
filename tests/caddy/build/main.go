@@ -1,4 +1,4 @@
-// tests/caddy/build: Caddy as caddy/Dockerfile builds it (2.11.7 + caddy-dns/infomaniak), for
+// tests/caddy/build: Caddy as caddy/Dockerfile builds it (2.11.9 + caddy-dns/infomaniak), for
 // tests/caddy/matrix.py outside Docker (CI): go build -o caddy . (keep both versions in step)
 package main
 

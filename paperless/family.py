@@ -15,7 +15,14 @@ import os
 
 from django.contrib.auth.models import Group, Permission, User
 from documents.models import Document, Workflow, WorkflowAction as A, WorkflowTrigger as T
-from documents.permissions import set_permissions_for_object
+try:   # Paperless 3.6 grants many objects at once (set_permissions_for_objects); before, one at a time
+    from documents.permissions import set_permissions_for_objects
+except ImportError:
+    from documents.permissions import set_permissions_for_object
+
+    def set_permissions_for_objects(permissions, model, pks, *, merge=False):
+        for obj in model.objects.filter(pk__in=list(pks)):
+            set_permissions_for_object(permissions, obj, merge=merge)
 from documents.serialisers import WorkflowSerializer
 
 GROUP, WORKFLOW = "paperless-users", "Share with the family"
@@ -50,9 +57,8 @@ if share and w is None:
         raise SystemExit(1)
     s.save()
     both = {"view": {"users": [], "groups": [g.pk]}, "change": {"users": [], "groups": [g.pk]}}
-    docs = list(Document.objects.all())
-    for d in docs:
-        set_permissions_for_object(both, d, merge=True)
+    docs = list(Document.objects.values_list("pk", flat=True))
+    set_permissions_for_objects(both, Document, docs, merge=True)
     print(f"✓ shared with the family: every new document (workflow {WORKFLOW}), and the {len(docs)} already here")
 elif share:
     was_off = not w.enabled

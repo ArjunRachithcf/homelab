@@ -80,7 +80,7 @@ advanced = true
 [options.RECYCLARR_TAG]
 help = "Recyclarr version"
 type = "tag"
-default = "8.8.1"
+default = "9.1.0"
 advanced = true
 [options.RADARR_API_KEY]
 help = "Radarr's API key"
@@ -92,6 +92,11 @@ help = "Sonarr's API key"
 type = "secret"
 required = true
 generate = "openssl rand -hex 16"
+[options.RECYCLARR_API_KEY]
+help = "Recyclarr's own API key (Recyclarr 9 is a server and won't start without one; nothing outside its container uses it)"
+type = "secret"
+required = true
+generate = "openssl rand -hex 24"
 [options.RADARR_PASSWORD]
 help = "The password of Radarr's own login (break-glass: Authentik's sign-in is the way in)"
 type = "secret"

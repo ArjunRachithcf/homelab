@@ -1,0 +1,26 @@
+{
+  "identityProviders": [
+    {
+      "name": "identity-providers/authentik",
+      "type": "OAUTH2",
+      "title": "${env:MEMOS_BRAND}",
+      "config": {
+        "oauth2Config": {
+          "clientId": "memos",
+          "clientSecret": "${env:MEMOS_OIDC_CLIENT_SECRET}",
+          "authUrl": "__AUTH__/application/o/authorize/",
+          "tokenUrl": "__AUTH__/application/o/token/",
+          "userInfoUrl": "__AUTH__/application/o/userinfo/",
+          "scopes": ["openid", "profile", "email"],
+          "fieldMapping": {"identifier": "preferred_username", "displayName": "name", "email": "email"}
+        }
+      }
+    }
+  ],
+  "instanceSettings": [
+    {"name": "instance/settings/ACCESS", "accessSetting": {"accessMode": "INSTANCE_ACCESS_MODE_PRIVATE"}},
+    {"name": "instance/settings/GENERAL", "generalSetting": {"disallowUserRegistration": false, "disallowPasswordAuth": true,
+      "disallowChangeUsername": true, "weekStartDayOffset": 1}},
+    {"name": "instance/settings/AI", "aiSetting": {}}
+  ]
+}

@@ -96,9 +96,14 @@ print("R:" + json.dumps({"admin": admin.username, "docs": Document.objects.count
     print("A document made private, then the script again: it stays private")
     shell(r'''
 from documents.models import Document
-from documents.permissions import set_permissions_for_object
 d = Document.objects.get(title="Test 0")
-set_permissions_for_object({"view": {"users": [], "groups": []}, "change": {"users": [], "groups": []}}, d)
+none = {"view": {"users": [], "groups": []}, "change": {"users": [], "groups": []}}
+try:   # Paperless 3.6
+    from documents.permissions import set_permissions_for_objects
+    set_permissions_for_objects(none, Document, [d.pk])
+except ImportError:
+    from documents.permissions import set_permissions_for_object
+    set_permissions_for_object(none, d)
 ''')
     said, rc, tail = family("true")
     s = state()

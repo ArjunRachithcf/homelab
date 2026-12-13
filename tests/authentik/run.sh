@@ -149,7 +149,11 @@ out = {"_bind_password": os.environ["BIND"]}
 for name, member in (("sam", True), ("other", False)):
     u, _ = User.objects.get_or_create(username=name, defaults={"name": name, "email": name + "@example.org"})
     pw = secrets.token_urlsafe(18)
-    u.set_password(pw)
+    try:   # Authentik 2026.11: passwords live in PasswordDevice
+        from authentik.stages.password.models import PasswordDevice
+        PasswordDevice.set_password(u, pw, signal=False)
+    except ImportError:
+        u.set_password(pw)
     u.attributes["phone"] = "+15555550100"   # hardening asks for one after the code otherwise (a made-up number)
     u.save()
     if member:

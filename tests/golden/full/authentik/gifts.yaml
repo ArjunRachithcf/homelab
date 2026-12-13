@@ -180,8 +180,12 @@ entries:
       expression: |
         u = request.context.get("pending_user")
         if u and u.pk and u.has_usable_password():
-            u.set_unusable_password()
-            u.save(update_fields=["password"])
+            try:   # Authentik 2026.11: passwords live in PasswordDevice; before, on the user
+                from authentik.stages.password.models import PasswordDevice
+                PasswordDevice.set_unusable_password(u)
+            except ImportError:
+                u.set_unusable_password()
+                u.save(update_fields=["password"])
         return True
 
   - model: authentik_flows.flowstagebinding
@@ -291,8 +295,12 @@ entries:
             u = request.context.get("pending_user")
             if u and u.pk:
                 if u.has_usable_password():
-                    u.set_unusable_password()
-                    u.save(update_fields=["password"])
+                    try:   # Authentik 2026.11: passwords live in PasswordDevice; before, on the user
+                        from authentik.stages.password.models import PasswordDevice
+                        PasswordDevice.set_unusable_password(u)
+                    except ImportError:
+                        u.set_unusable_password()
+                        u.save(update_fields=["password"])
                 to = [a.email for a in User.objects.filter(
                     is_active=True, groups__name="authentik Admins").exclude(email="")]
                 member = {
