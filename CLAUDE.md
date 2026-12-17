@@ -159,6 +159,11 @@ two differ, `INSTANCE.md` wins.
   book-requests}.yaml`, `recyclarr/recyclarr.src.yml` (TRaSH Guides' profiles; `./homelab configure` renders it into
   `recyclarr/configs/` with `.env`'s sizes and x265 choice, a folder mount). Tests: `tests/unit/test_downloads.py`,
   `tests/downloads/run.sh` (the real images in project homelab-dltest, never `homelab`, on other ranges).
+- `fridrive/` (component fridrive, opt-in, its `README.md`): this box as a Device in the admin's FriDrive Library, a Store
+  on the second disk. `build.sh` builds `fri` + `fridrive-agent` from `FRIDRIVE_REF` (a full SHA) into `~/.local/bin`;
+  `ansible/roles/fridrive` (linger, drop-in `FRIDRIVE_LINKS=direct` beside the unit `fri service install` writes, the
+  Store's folder); `fridrive-wizard.sh` (build, host, service, join in a terminal only, store, NetBird policy). Not in
+  `backup.sh` (encrypted Copies already); the recovery phrase never on this box.
 - `memos/`: Memos' settings (JSON, read at start), `sso-admin.patch` + `build.sh` (our image), `README.md`.
 - `keepsake/` (component gifts, RUNBOOK.md 7f, its `README.md`): Keepsake built from `KEEPSAKE_REF` (`build.sh`, which
   refuses a commit whose manifest `guest_paths` differ from `caddy/components/gifts/sites.caddy`), its keys as files in

@@ -1,0 +1,5 @@
+# ~/.config/systemd/user/fridrive-agent.service.d/homelab.conf (fridrive/README.md): beside the unit
+# `fri service install` writes, so a reinstall keeps it.
+# Written by Ansible from ansible/roles/fridrive/templates: edit there, then --tags fridrive.
+[Service]
+Environment=FRIDRIVE_LINKS=direct

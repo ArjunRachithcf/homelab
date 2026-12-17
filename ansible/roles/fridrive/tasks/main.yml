@@ -1,0 +1,53 @@
+# FriDrive (component fridrive, opt-in; fridrive/README.md): what the host needs for ADMIN_USER's Agent. The Agent
+# itself is a systemd user service that `fri service install` writes (fridrive-wizard.sh stage service); this role
+# never writes that unit, only a drop-in beside it, so a reinstall by fri keeps ours.
+
+# A user service stops at logout unless the user lingers: this box has nobody signed in
+- name: ADMIN_USER lingers (their user services run without a login)
+  ansible.builtin.command: loginctl enable-linger {{ homelab_user }}
+  args:
+    creates: /var/lib/systemd/linger/{{ homelab_user }}
+
+# Each level its own task's item: file would make missing parents root's
+- name: The Agent's drop-in folder, ADMIN_USER's at every level
+  ansible.builtin.file:
+    path: "{{ homelab_home }}/{{ item }}"
+    state: directory
+    owner: "{{ homelab_user }}"
+    group: "{{ homelab_user }}"
+    mode: "0755"
+  loop: [.config, .config/systemd, .config/systemd/user, .config/systemd/user/fridrive-agent.service.d]
+
+# Peers only over NetBird: no relays, no address lookup (FriDrive's crates/agent/src/link.rs)
+- name: The Agent links directly, over NetBird only
+  ansible.builtin.template:
+    src: homelab.conf.j2
+    dest: "{{ homelab_home }}/.config/systemd/user/fridrive-agent.service.d/homelab.conf"
+    owner: "{{ homelab_user }}"
+    group: "{{ homelab_user }}"
+    mode: "0644"
+  register: fridrive_dropin
+
+# The Store on the second disk: only ADMIN_USER's Agent reads or writes it (its packs are encrypted anyway)
+- name: The Store's folder on the second disk
+  ansible.builtin.file:
+    path: "{{ fridrive_store_dir }}"
+    state: directory
+    owner: "{{ homelab_user }}"
+    group: "{{ homelab_user }}"
+    mode: "0700"
+  when: second_disk_enabled
+
+# Picked up at the Agent's next start; restarted only if it runs (stage service starts it the first time).
+# --machine USER@: their user manager, from root, without a login of theirs
+- name: The Agent restarted with the drop-in
+  ansible.builtin.shell: |
+    set -eu
+    systemctl --user --machine={{ homelab_user }}@ daemon-reload
+    if systemctl --user --machine={{ homelab_user }}@ -q is-active fridrive-agent.service; then
+      systemctl --user --machine={{ homelab_user }}@ restart fridrive-agent.service
+    fi
+  args:
+    executable: /usr/bin/bash
+  when: fridrive_dropin.changed and not ansible_check_mode
+  changed_when: true

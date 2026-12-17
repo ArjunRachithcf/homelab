@@ -1,0 +1,30 @@
+title = "FriDrive (this box in your Library)"
+description = "This box joins your FriDrive Library as a Device and keeps encrypted Copies in a Store on the second disk. One Agent, the admin's, as a systemd user service; peers over NetBird only. Built from a pinned commit (no releases yet)."
+category = "storage"
+core = false
+# Opt-in (pre-v1, its protocol still changing): not part of "everything an older install ran" (engine.infer) nor of a preset
+opt_in = true
+requires = ["core", "mesh"]
+suggests = ["second-disk"]
+conflicts = []
+gpu = "none"
+platforms = ["fedora", "debian", "ubuntu", "arch"]
+services = []
+public_names = []
+peer_names = []
+blueprints = []
+jobs = []
+ansible = "fridrive_enabled"
+stages = ["fridrive:build", "fridrive:host", "fridrive:service", "fridrive:join", "fridrive:store", "fridrive:netbird"]
+
+[options.FRIDRIVE_REF]
+help = "FriDrive's commit: a full commit SHA of github.com/ArjunRachithcf/fridrive, built by fridrive/build.sh"
+type = "tag"
+default = "2ee55da064d9f2cd74d7fd50e568a07fc906f37c"
+advanced = true
+
+[options.FRIDRIVE_STORE_DIR]
+help = "Where this box's Store keeps its packs (on the second disk; already encrypted, so backup.sh leaves it alone)"
+type = "path"
+default = "/srv/nvme1/fridrive"
+advanced = true

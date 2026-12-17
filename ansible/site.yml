@@ -64,4 +64,5 @@
     - { role: storage, tags: storage }
     - { role: smarthome, tags: smarthome, when: smarthome_enabled }
     - { role: ssh, tags: ssh }
+    - { role: fridrive, tags: fridrive, when: fridrive_enabled }
     - { role: timers, tags: timers }

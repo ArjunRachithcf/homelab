@@ -2000,7 +2000,7 @@
         "/app/server.py"
       ],
       "environment": {
-        "OPS_COMPONENTS": "core,mesh,public-access,paperless,local-ai,media-library,jellyfin,plex,music,photos,second-disk,backups,offsite,heartbeat,audiobooks,budget,bookmarks,pdf,reading,files,share,ssh-sso,terminal,home-assistant,adblock,chores,gifts,things,family-tree,notes,wiki,news,games,places,ntfy,n8n,albums,book-requests,byparr,downloads,movies-tv,philobiblos,requests,subtitles",
+        "OPS_COMPONENTS": "core,mesh,public-access,paperless,local-ai,media-library,jellyfin,plex,music,photos,second-disk,backups,offsite,heartbeat,audiobooks,budget,bookmarks,pdf,reading,files,share,ssh-sso,terminal,home-assistant,adblock,chores,gifts,things,family-tree,notes,wiki,news,games,places,ntfy,n8n,albums,book-requests,byparr,downloads,fridrive,movies-tv,philobiblos,requests,subtitles",
         "OPS_ORIGINS": "https://home.example.com:9443 https://home.example.com",
         "OPS_TRUSTED_PROXY": "172.21.1.11"
       },

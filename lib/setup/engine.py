@@ -42,7 +42,8 @@ PRESETS_DIR = ROOT / "setup/presets"
 # Wizards in RUNBOOK order; stages run in this order, then in file order within a wizard
 WIZARDS = {"wizard": "wizard.sh", "public": "public-wizard.sh", "hardening": "hardening-wizard.sh",
            "immich": "immich-wizard.sh", "apps": "apps-wizard.sh", "music": "music-wizard.sh",
-           "files": "files-wizard.sh", "family": "family-wizard.sh", "downloads": "downloads-wizard.sh"}
+           "files": "files-wizard.sh", "family": "family-wizard.sh", "downloads": "downloads-wizard.sh",
+           "fridrive": "fridrive-wizard.sh"}
 TYPES = {
     "domain": re.compile(r"^(?=.{1,253}$)([a-z0-9]([a-z0-9-]{0,61}[a-z0-9])?\.)+[a-z]{2,63}$"),
     "email": re.compile(r"^[^@\s]+@[^@\s]+\.[^@\s]+$"),

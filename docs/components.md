@@ -4,7 +4,7 @@
 
 Every app or feature is a component (`setup/components/<id>.toml`). Choose them with a preset and `./homelab setup --plan/--apply`, the setup app, or an assistant (docs/getting-started.md). What one needs comes along by itself.
 
-Presets: **everything** (44 components); **family** (36 components); **minimal** (5 components).
+Presets: **everything** (45 components); **family** (36 components); **minimal** (5 components).
 
 ## Always there
 
@@ -672,6 +672,19 @@ A dedicated NVMe (XFS with reflinks) for the photo library and the files; the wi
 | `PHOTOS_DISK` | needed | The disk's stable name: ls -l /dev/disk/by-id/ / grep -v part (it gets wiped) |
 | `PHOTOS_UUID` | optional | Its filesystem UUID (written by the wizard after formatting) |
 | `NVME1_DIR` | default `/srv/nvme1` | Where the disk is mounted |
+
+### FriDrive (this box in your Library) (`fridrive`)
+
+This box joins your FriDrive Library as a Device and keeps encrypted Copies in a Store on the second disk. One Agent, the admin's, as a systemd user service; peers over NetBird only. Built from a pinned commit (no releases yet).
+
+- needs `core`, `mesh`
+- goes well with `second-disk`
+- runs on fedora, debian, ubuntu, arch
+
+| Setting | | What it is |
+|---|---|---|
+| `FRIDRIVE_REF` | default `2ee55da064d9f2cd74d7fd50e568a07fc906f37c` | FriDrive's commit: a full commit SHA of github.com/ArjunRachithcf/fridrive, built by fridrive/build.sh |
+| `FRIDRIVE_STORE_DIR` | default `/srv/nvme1/fridrive` | Where this box's Store keeps its packs (on the second disk; already encrypted, so backup.sh leaves it alone) |
 
 ## Backups
 
