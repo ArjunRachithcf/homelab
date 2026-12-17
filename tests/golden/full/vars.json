@@ -5,6 +5,8 @@
     "downloads_enabled": true,
     "files_copy_dir": "/srv/files-copy",
     "files_dir": "/srv/files",
+    "fridrive_enabled": true,
+    "fridrive_store_dir": "/srv/nvme1/fridrive",
     "gpu_enabled": true,
     "homelab_components": [
         "core",
@@ -47,6 +49,7 @@
         "book-requests",
         "byparr",
         "downloads",
+        "fridrive",
         "movies-tv",
         "philobiblos",
         "requests",

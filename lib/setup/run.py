@@ -42,7 +42,7 @@ from pathlib import Path
 
 ROOT = Path(__file__).resolve().parents[2]
 # RUNBOOK order. The setup engine (Phase 2b-2) narrows this to the chosen components.
-WIZARDS = ["wizard", "public", "hardening", "immich", "apps", "music", "files", "family", "downloads"]
+WIZARDS = ["wizard", "public", "hardening", "immich", "apps", "music", "files", "family", "downloads", "fridrive"]
 ASKS = {"pause", "confirm", "input", "secret", "lines", "danger", "terminal"}
 
 
