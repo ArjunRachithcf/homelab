@@ -3,9 +3,9 @@
 # Run every 5 min by homelab-backup-watch.timer; `./backup-watch.sh fingerprint` shows what it watches.
 #
 # A fingerprint of what matters, from cheap read-only queries: Immich assets/albums/people,
-# Paperless documents/notes/tags/users, Authentik users/groups/MFA devices, and .env. When it
-# changes, the watcher waits until things have been quiet for QUIET (phones syncing, Immich's ML
-# jobs), at most MAX_WAIT after the first change, and no sooner than MIN_GAP after its last push.
+# Paperless documents/notes/tags/users, Infisical secrets/versions/identities (opt-in), Authentik users/groups/MFA
+# devices, and .env. When it changes, the watcher waits until things have been quiet for QUIET (phones syncing,
+# Immich's ML jobs), at most MAX_WAIT after the first change, and no sooner than MIN_GAP after its last push.
 # Then it starts the same units the timers use, so every archive is made the same way:
 #   homelab-backup.service        backup.sh (+ root-only files)          also hourly
 #   homelab-photos-copy.service   photos-local.sh copy (second disk)     also hourly
@@ -26,7 +26,7 @@ psql_in() {  # psql_in SERVICE SQL: one line of output, from the service's own D
 }
 
 fingerprint() {  # fails (and so does the unit) if any source can't be read
-  local immich=off paperless=off authentik
+  local immich=off paperless=off infisical=off authentik
   component_on photos && immich=$(psql_in immich-db "
     SELECT count(*), max(\"updatedAt\"), max(\"deletedAt\") FROM asset;
     SELECT count(*), max(\"updatedAt\") FROM album;
@@ -39,6 +39,16 @@ for q in ('SELECT count(*), max(modified) FROM documents_document',
           'SELECT count(*) FROM documents_note', 'SELECT count(*) FROM documents_tag',
           'SELECT count(*) FROM documents_document_tags', 'SELECT count(*) FROM auth_user'):
     print(*c.execute(q).fetchone())" | paste -sd' ')
+  # Secrets store (opt-in): a changed secret adds a version row. A stopped Infisical (opt-in, maybe not set up yet)
+  # must not stop the watch for everything else; backup.sh skips it the same way, and the heartbeat reports it
+  if component_listed secrets; then
+    infisical=stopped
+    [[ -z "$(docker compose ps -q --status running infisical-db 2>/dev/null)" ]] || infisical=$(psql_in infisical-db "
+      SELECT count(*) FROM secrets_v2;
+      SELECT count(*) FROM secret_versions_v2;
+      SELECT count(*) FROM identities;
+      SELECT count(*) FROM users;" | paste -sd' ')
+  fi
   authentik=$(psql_in authentik-db "
     SELECT count(*), max(last_updated) FROM authentik_core_user;
     SELECT count(*) FROM authentik_core_user_groups;
@@ -46,8 +56,8 @@ for q in ('SELECT count(*), max(modified) FROM documents_document',
     SELECT (SELECT count(*) FROM authentik_stages_authenticator_totp_totpdevice)
          + (SELECT count(*) FROM authentik_stages_authenticator_webauthn_webauthndevice)
          + (SELECT count(*) FROM authentik_stages_authenticator_static_statictoken);" | paste -sd' ')
-  [[ -n $immich && -n $paperless && -n $authentik ]] || { echo "fingerprint: a source returned nothing" >&2; return 1; }
-  printf 'immich %s\npaperless %s\nauthentik %s\nenv %s\n' "$immich" "$paperless" "$authentik" "$(sha256sum .env | cut -c1-16)"
+  [[ -n $immich && -n $paperless && -n $infisical && -n $authentik ]] || { echo "fingerprint: a source returned nothing" >&2; return 1; }
+  printf 'immich %s\npaperless %s\ninfisical %s\nauthentik %s\nenv %s\n' "$immich" "$paperless" "$infisical" "$authentik" "$(sha256sum .env | cut -c1-16)"
 }
 
 if [[ ${1:-} == fingerprint ]]; then fingerprint; exit 0; fi

@@ -6,9 +6,9 @@
 # (users, plugins, watch state) + Caddy's certificates + the step 7d apps (Home Assistant, Matter
 # fabric, AdGuard config, Navidrome, Audiobookshelf, Actual, Karakeep) + the step 7e apps (Kavita, OpenCloud's
 # config and metadata without the files themselves, Sharry's shares without the uploaded files) + the step 7f family apps (their databases and
-# uploads; not RomM's games) + .env + stack config, tarred and encrypted
-# with age to BACKUP_AGE_RECIPIENT (a public key). The private key that decrypts it is NOT on this
-# box (laptop + Proton Pass), so a stolen disk can't read it. Run by the unit, the tar also holds
+# uploads; not RomM's games) + the opt-in apps (downloads' settings, Infisical's database) + .env + stack config,
+# tarred and encrypted with age to BACKUP_AGE_RECIPIENT (a public key). The private key that decrypts it is NOT on
+# this box (laptop + Proton Pass), so a stolen disk can't read it. Run by the unit, the tar also holds
 # netbird/ and plex/ from backup-stage.sh (root); a run by hand leaves them out.
 # Output: backups/homelab-YYYY-MM-DD-HHMM.tar.age. Kept: everything from the last 48 h, then the
 # first archive of each day for 14 days. backup-photos.sh copies them to Proton Drive.
@@ -205,6 +205,13 @@ component_listed albums && vol_tar lidarr-config '^(logs|logs\.db|Backups|MediaC
 component_listed subtitles && vol_tar bazarr-config '^(log|cache|backup|restore)' db/bazarr.db
 component_listed book-requests && vol_tar bindery-config "$NONE" bindery.db
 component_listed requests && vol_tar seerr-config '^(logs|cache)' db/db.sqlite3   # also settings.json: its settings
+# Secrets store (opt-in, so only when listed): Infisical's database. Its ENCRYPTION_KEY and AUTH_SECRET are in .env
+# (in `config` below), so this archive alone restores it, like everything else here. Not its Valkey: queues and
+# schedules, re-created at start
+if component_listed secrets; then
+  echo "Secrets (Infisical)…"
+  pg_app infisical infisical-db
+fi
 
 # Root-only files from backup-stage.sh (only when run by homelab-backup.service)
 staged=()

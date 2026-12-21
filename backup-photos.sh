@@ -31,6 +31,9 @@
 # reflink copy (no extra space) with its time set to Immich's. Done checksums are listed in
 # $STATE/proton-photos.done; deletions aren't mirrored.
 #
+# Sundays with the secrets store (component secrets): Infisical's database is dumped and restored into an empty
+# Postgres, and its tables compared.
+#
 # Session: `proton-drive auth login` once, stored in `pass` (GPG key without passphrase) so
 # the timer works without a desktop login. RUNBOOK.md step 9.
 set -euo pipefail
@@ -143,6 +146,37 @@ if component_on files && [[ $MODE == all && -n "$FILES_SNAP" && -d "$FILES_SNAP/
   # The folder itself goes up: $REMOTE/files/users/<person>/…
   up files "$FILES_SNAP/storage/users" "$REMOTE/files"
   [[ $(date +%u) != 7 ]] || restore_test OpenCloud "$FILES_SNAP/storage/users" "$REMOTE/files/users"
+fi
+
+# ── Infisical's database (opt-in component secrets) ──────────────────────
+# Sundays: a fresh dump, taken as backup.sh takes it (its archive can't be opened here: the age key isn't on this box),
+# goes into an empty Postgres of the same image (no network, not in the compose project, so the heartbeat and the
+# console never see it), then row counts are compared with the live database. Decrypting with the key:
+# tests/infisical/run.sh.
+# pg_restore_test NAME SERVICE TABLE…
+pg_restore_test() {
+  local name=$1 svc=$2 id img c t live got bad=0; shift 2
+  id=$(docker compose ps -q --status running "$svc" 2>/dev/null) || id=""
+  [[ -n $id ]] || { echo "✗ $name restore test: $svc not running" >&2; return 1; }
+  img=$(docker inspect -f '{{.Config.Image}}' "$id")
+  # The same role and database names as the live one: the dump sets owners. Trust without a network: no password
+  c=$(docker run -d --rm --network none --security-opt no-new-privileges:true --tmpfs /var/lib/postgresql/data \
+        -e POSTGRES_USER=infisical -e POSTGRES_DB=infisical -e POSTGRES_HOST_AUTH_METHOD=trust "$img") || return 1
+  # -h 127.0.0.1: the entrypoint's first server listens on the socket only, so this waits for the real one
+  for _ in $(seq 90); do docker exec "$c" pg_isready -q -h 127.0.0.1 -U infisical && break; sleep 1; done
+  docker compose exec -T "$svc" sh -c 'pg_dump --clean --if-exists -U "$POSTGRES_USER" "$POSTGRES_DB"' \
+    | docker exec -i "$c" psql -X -q -v ON_ERROR_STOP=1 -U infisical -d infisical >/dev/null 2>&1 || bad=1
+  for t in "$@"; do
+    live=$(docker compose exec -T "$svc" sh -c 'psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<<"SELECT count(*) FROM $t") || live=""
+    got=$(docker exec -i "$c" psql -X -At -U infisical -d infisical <<<"SELECT count(*) FROM $t" 2>/dev/null) || got=""
+    [[ -n $live && $live == "$got" ]] || bad=1
+  done
+  docker rm -f "$c" >/dev/null 2>&1 || true
+  if (( bad )); then echo "✗ $name restore test: the dump didn't restore, or counts differ" >&2; return 1; fi
+  echo "$name restore test: the dump restored into an empty database, $# tables identical."
+}
+if component_listed secrets && [[ $MODE == all && $(date +%u) == 7 ]]; then
+  pg_restore_test Infisical infisical-db secrets_v2 secret_versions_v2 projects users identities || failed=1
 fi
 
 # ── Proton Photos ─────────────────────────────────────────────────────────

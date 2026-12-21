@@ -29,6 +29,8 @@ the parts only they can do. The design is decided; don't redesign it.
   password prompt.
 - With the downloads: the VPN's key; with the request page, Jellyfin's own admin password once (Seerr's first admin,
   never stored).
+- With the secrets store: Infisical's first account and its 2FA; every key that goes into it is pasted there by
+  hand, never through a chat or an assistant (and no assistant gets an Infisical token).
 
 ## How to work
 

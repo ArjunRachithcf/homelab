@@ -4,7 +4,7 @@
 
 Every app or feature is a component (`setup/components/<id>.toml`). Choose them with a preset and `./homelab setup --plan/--apply`, the setup app, or an assistant (docs/getting-started.md). What one needs comes along by itself.
 
-Presets: **everything** (44 components); **family** (36 components); **minimal** (5 components).
+Presets: **everything** (45 components); **family** (36 components); **minimal** (5 components).
 
 ## Always there
 
@@ -443,6 +443,25 @@ What the family reads next, and the month's book order within its budget. The pu
 - goes well with `backups`, `local-ai`
 - runs on fedora, debian, ubuntu, arch
 - containers `philobiblos`, `philobiblos-worker`
+
+### Secrets store (Infisical) (`secrets`)
+
+Keys and tokens shared by this box, a Mac and VMs in one place, with renewal reminders. NetBird only, admins only, its own sign-in (email, password, 2FA; not Authentik). Opt-in.
+
+- needs `core`
+- goes well with `backups`, `offsite`, `ntfy`
+- runs on fedora, debian, ubuntu, arch, macos
+- containers `infisical`, `infisical-db`, `infisical-redis`
+
+| Setting | | What it is |
+|---|---|---|
+| `INFISICAL_TAG` | default `v0.167.29` | Infisical version |
+| `INFISICAL_PG_TAG` | default `16-alpine` | Postgres for Infisical (16: the version Infisical tests most) |
+| `INFISICAL_ENCRYPTION_KEY` | secret, generated | Encrypts every stored secret; without it the database backup can't be read. In the backup with .env; keep a copy in your password manager |
+| `INFISICAL_AUTH_SECRET` | secret, generated | Signs Infisical's sessions and tokens |
+| `INFISICAL_DB_PASSWORD` | secret, generated | Infisical's Postgres password |
+| `INFISICAL_REDIS_PASSWORD` | secret, generated | Infisical's Valkey password (its queue, login lockouts, revoked tokens) |
+| `INFISICAL_SETUP_TOKEN` | secret, generated | Needed to make the first (admin) account; the setup sends it itself, it is never shown |
 
 ## Watch, listen, read
 

@@ -138,6 +138,9 @@
   {{- $apps = append $apps (dict "id" "ntfy" "name" "Notifications" "desc" "Push messages to your phone" "url" (printf "https://ntfy.%s/" $u) "icon" "/apps/ntfy.svg" "status" "ntfy" "group" "admin" "netbird" true) -}}
 {{- end }}
 {{- if and $admin (not $kids) }}
+  {{- $apps = append $apps (dict "id" "secrets" "name" "Secrets" "desc" "Shared keys and renewal reminders" "url" (printf "https://secrets.%s/" $u) "icon" "/apps/infisical.svg" "status" "secrets" "group" "admin" "netbird" true) -}}
+{{- end }}
+{{- if and $admin (not $kids) }}
   {{- $apps = append $apps (dict "id" "n8n" "name" "Automations" "desc" "Workflows" "url" (printf "https://n8n.%s/" $u) "icon" "/apps/n8n.svg" "status" "n8n" "group" "admin" "netbird" true) -}}
 {{- end }}
 {{- if and $admin (not $kids) }}
