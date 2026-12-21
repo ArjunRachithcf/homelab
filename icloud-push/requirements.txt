@@ -1,0 +1,4 @@
+# icloud-push on the Mac: install.sh puts these in a venv and writes the exact versions it got to
+# ~/Library/Application Support/icloud-push/requirements.lock. Phase 0 records the versions that passed (README.md).
+osxphotos
+pyobjc-framework-Photos

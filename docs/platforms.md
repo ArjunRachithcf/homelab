@@ -35,3 +35,9 @@ and `./homelab setup --plan` refuses one that doesn't run on the machine (`--pla
   The scripts need bash 4.4+: Homebrew's (`brew install bash`; the playbook and `setup/bootstrap.sh` install it).
   macOS's own `/bin/bash` is 3.2; `./homelab`, the wizards and the jobs switch to Homebrew's by themselves
   (`lib/need-bash.sh`), and `./homelab doctor` checks it.
+
+## A Mac as a satellite
+
+A Mac can also serve the homelab without running it: `icloud-push/` runs on an always-on Mac with Photos.app and
+copies Immich's photos into iCloud Photos (its `README.md`). It needs only NetBird and a read-only Immich key;
+nothing of the stack runs there.
