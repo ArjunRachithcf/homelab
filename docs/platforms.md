@@ -38,6 +38,7 @@ and `./homelab setup --plan` refuses one that doesn't run on the machine (`--pla
 
 ## A Mac as a satellite
 
-A Mac can also serve the homelab without running it: `icloud-push/` runs on an always-on Mac with Photos.app and
-copies Immich's photos into iCloud Photos (its `README.md`). It needs only NetBird and a read-only Immich key;
-nothing of the stack runs there.
+A Mac can also serve the homelab without running it: `icloud-push/` runs on an always-on Mac with Photos.app,
+brings Immich's photos that iCloud lacks into iCloud Photos and stages Immich's deletions for you to confirm (its
+`README.md`). It needs only NetBird and read-only Immich keys; nothing of the stack runs there. On a family Mac it runs
+in its owner's login session (fast user switching keeps it running; after a reboot with FileVault, log in once).

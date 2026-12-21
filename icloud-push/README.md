@@ -1,149 +1,170 @@
 # icloud-push: Immich → iCloud Photos, from an always-on Mac
 
-Your phones already back up to Immich. **icloud-push covers the other direction.** It copies every photo in one Immich account that iCloud Photos doesn't have into iCloud, into the **iCloud Shared Library** if you use one. It also mirrors deletions: delete a photo in Immich, and it goes from iCloud too.
+Your phones already back up to Immich. **icloud-push covers the other direction**:
 
-Apple has no API for iCloud Photos, so the bridge is a Mac that stays on and keeps Photos.app open. A Mac mini is enough. icloud-push runs on it every 15 minutes, as a satellite of the homelab, not as a homelab host.
+- **Brings back what iCloud lacks.** Photos that one or more Immich accounts have and iCloud Photos doesn't are imported into iCloud, then moved to the **iCloud Shared Library**. These are photos removed from iCloud earlier, web uploads, and saved WhatsApp images.
+- **Stages Immich's deletions.** When a photo is gone from *every* configured Immich account, its iCloud item goes into an album. You delete that album's items on your iPhone, after seeing them.
 
-> **Status: Phase 1 (read-only logic, tested).** The parts that touch Photos (import, Move to Shared Library, deletion, and the dialog that confirms it) are written but **untested on a real Mac**. They wait for [Phase 0](#phase-0-on-the-real-mac). Until then, run `icloud-push run --dry-run` only.
+Apple has no API for iCloud Photos, so the bridge is a Mac that stays on with Photos.app. icloud-push runs there every 15 minutes, as a satellite of the homelab rather than as a homelab host. **It never deletes or moves a photo itself.** Those two steps are yours, on your iPhone, from two albums the job keeps exact.
+
+> **Status: version 0.2, logic tested, macOS parts untested.** The Photos side (reading the database, `osxphotos import`, the albums) waits for [Phase 0](#phase-0-on-the-real-mac). Until it passes, run `icloud-push run --dry-run` only.
+
+## How it knows what iCloud has
+
+**Every photo the Immich iPhone app uploads carries the photo's iCloud identity.** Immich stores it as asset metadata (`mobile-app` → `iCloudId`), in the form `<Photos cloud GUID>:<version>:<fingerprint>`. Photos on a Mac keeps the same two values for the same item, and osxphotos reads them from the Photos database (`cloud_guid`, `fingerprint`). **No original has to be on the Mac,** so Optimize Mac Storage is fine. Phase 0 test 2 proves the match on your library.
+
+Each **content** is one SHA-1, the same file in one or both accounts, handled once, the way `backup-photos.sh` handles it for Proton. Matching tries these in order:
+
+| | Match | Then |
+|---|---|---|
+| 1 | Already linked | Present: done. Deleted in iCloud: **never imported again.** Restored by you after the job staged it: **kept, never staged again.** |
+| 2 | **Same iCloud GUID, or same fingerprint**, or the SHA-1 of a local original (for uploads without an iCloud identity) | Linked: both have it. Every exact twin is linked. |
+| 3 | The same in Photos' **Recently Deleted** | Remembered as deleted in iCloud: never imported. Restore it in Photos if you want it back. |
+| 4 | **Probable**: same name stem (`IMG_1234.HEIC` ~ `IMG_1234.jpeg`), same kind, taken within 2 s | Left alone, never imported, never deleted (usually an edited photo). |
+| 5 | Nothing in Photos | Import, but only if all of these hold:<br>- on the **timeline** (the archive keeps an iCloud copy but never brings one);<br>- either in Immich **before the first real run** (the *backlog*, imported once you approve it), or with no iCloud identity at all (web uploads, WhatsApp). An iPhone upload after the first real run that isn't in Photos was deleted in iCloud, or is still syncing: **never imported**;<br>- uploaded at least 48 h ago, and Photos has caught up after any gap between runs (asleep, logged out). |
 
 ## What a run does
 
-1. **Checks before touching anything.**
-   - Immich must answer for the right account, and the Photos library must be readable.
-   - **Neither listing may be empty or shrink below 90% of the last run's.** If one does, the run stops: a broken API must never look like "everything was deleted".
-2. **Lists Immich:** the account's own photos and videos on the timeline and in the archive. A Live Photo's motion part goes along with its still. The Locked Folder is never included.
-3. **Indexes Photos:** the SHA-1 of every original on this Mac, cached. An item whose original hasn't downloaded yet is *unknown*, never *missing*.
-4. **Matches:**
-   - **Same SHA-1 as a Photos original:** linked. Your iPhone's photos match this way, because the Immich app uploads the original bytes.
-   - **Same file name and capture time (±2 s), but different bytes** (often an edited iPhone photo): reported as *probable* and **left alone**. It is never imported, and never deleted.
-   - **Linked once, then deleted in iCloud:** never imported again (no resurrection).
-   - **Uploaded to Immich less than 48 h ago:** wait. iCloud may still be bringing that iPhone photo to this Mac, and importing it now would make a duplicate.
-   - **Anything else:** imported.
-5. **Imports**, at most 200 per run:
-   - Downloads each original from Immich and checks it against Immich's SHA-1.
-   - Imports it with `osxphotos import` into the album **"From Immich"**.
-6. **Moves it to the Shared Library** (UI scripting: Image → Move to Shared Library), then reads every item's flag again to check. If anything didn't move, the run reports it.
-7. **Mirrors deletions:**
-   - **Which photos:** linked photos whose Immich asset has been in the trash, or gone, for **at least 24 h**. Restoring it in Immich within that time cancels the deletion.
-   - **Limits:** at most 25 per run and 100 per day.
-   - **How:** one PhotoKit batch. macOS asks for confirmation, and `ui/confirm_delete.js` clicks **Delete** only if the dialog names this batch's exact count.
-   - **Safety net:** deleted items go to Recently Deleted, in iCloud too, for 30 days.
-8. **Reports:**
-   - `reports/last.md` for people, `reports/last.json` for tools.
-   - Pings your health check (healthchecks.io): `<url>` when healthy, `<url>/fail` with the summary otherwise. The check also alerts when pings stop.
+1. **Checks before touching anything.** Any one of these stops the run with nothing changed:
+   - an Immich or Photos error;
+   - an empty listing, or one below 90% of the last run's, for any account or for Photos;
+   - an API key that now belongs to another Immich user (each account is pinned on first use);
+   - two accounts that are the same user;
+   - a clock more than 10 minutes off Immich's;
+   - a state file from another Mac.
+
+   If a smaller listing is real (Immich's trash emptied, many photos deleted on purpose), check, then run `icloud-push accept-listing`.
+   
+   A new macOS, osxphotos or icloud-push version makes the run a dry run until you `accept-env`.
+2. **Lists each account:** its own assets on the timeline and in the archive. Partners' assets are dropped. The Locked Folder is never listed. A Live Photo's motion part travels with its still.
+3. **Reads Photos:** items, Recently Deleted, cloud GUIDs, fingerprints, and the SHA-1 of local originals (cached). Shared albums and Shared with You items are skipped.
+4. **Follows each Immich asset:**
+   - **present**, or **unknown** (offline in Immich, or unreadable right now);
+   - **trashed** (in Immich's trash);
+   - **vanished**: no longer listed, and unreadable when asked one by one. That means deleted for good, moved to the Locked Folder, or a database restore.
+
+   A content is **gone** only when every asset holding it, in every configured account, is trashed or vanished.
+5. **Imports** (real runs only): downloads each content once and checks it against Immich's SHA-1. A Live Photo's motion part gets the still's file name stem. Each file is dated like the photo. Then `osxphotos import` puts it into the album **"From Immich"**. Limits: 200 per run, 1,000 per day; 3 failures and a content is set aside.
+6. **Keeps the two albums exact:**
+   - **"From Immich"**: the job's imports not yet in the Shared Library. You move them; moved ones leave the album. The job adds and removes only its own imports there.
+   - **"Deleted in Immich"**: exactly the iCloud items whose content has been gone from Immich for **24 h**, counted from the later of the deletion and the link. Anything no longer due, or put there by hand, is taken out. Limits: 100 per day, 1,000 per 30 days.
+7. **Reports and pings:**
+   - `reports/last.md` for people, `reports/last.json` for tools. Each list says what it means; `deleting_soon` names tomorrow's deletions.
+   - Pings the health check: `<url>` when healthy, `<url>/fail` with the summary otherwise. Problems include an album waiting more than 3 days.
+
+## What you do
+
+- **On your iPhone, when the report or the health check says so:**
+  - Albums → **Deleted in Immich** → check the thumbnails → Select → Select All → Delete. The next run sees them gone and records it.
+  - Albums → **From Immich** → Select All → ••• → **Move to Shared Library**.
+- **To keep something the job staged:** restore it in Immich. The next run takes it out of the album. If you already deleted it, restore it from Recently Deleted: the job marks it *kept* and never stages it again.
+- **If many photos vanish at once:** more than 20 Immich assets gone within 24 h puts deletions **on hold**. Nothing is staged, and anything already staged is taken out. Check Immich, then run `icloud-push ack-hold`. The next run asks Immich about each missing asset once; anything that vanished without the trash still needs `approve-vanished`.
+- **Photos gone without passing through Immich's trash** are staged only after `icloud-push approve-vanished --all`, or with the contents the report lists.
 
 ## Safety rules
 
-`tests/unit/test_icloud_push.py` checks each of these.
+`tests/unit/test_icloud_push.py` tests each rule; `icloud_push/sync.py` states them in its docstring.
 
-1. **Never writes to Immich.** The API key has only `asset.read`, `asset.download` and `user.read`.
-2. **No deletion without an exact link** (same SHA-1, or imported by this job) **and an Immich trash or removal at least `delete_grace_hours` old.**
-3. **A bad listing deletes nothing:**
-   - an empty or shrunken listing, or an Immich error, stops the run;
-   - Photos items without a local original pause deletions.
-4. **Deletions are limited per run and per 24 h.** The dialog is confirmed only when it shows the expected count.
-5. **No resurrection.**
-6. **Never the Locked Folder.**
-7. **A dry run changes nothing.** Only the SHA-1 cache persists. `apply = false` is the default.
+1. **Never writes to Immich, and never deletes or moves a photo itself.** Each API key has only `asset.read`, `asset.download` and `user.read`. Deletion and the move to the Shared Library are yours, from the albums.
+2. **Staged for deletion only when all of these hold:**
+   - an **exact link** (iCloud GUID, fingerprint or SHA-1, or imported by this job);
+   - **no configured account** still has the content;
+   - it went through the trash, or you approved it as vanished;
+   - the grace period has passed;
+   - no other content still in Immich is linked to the same iCloud item.
+3. **A doubtful listing stops everything** (the checks above). Many disappearances hold deletions until you acknowledge them.
+4. **Staging is limited** per 24 h and per 30 days, and the album only ever holds what is due.
+5. **No resurrection.** What was deleted in iCloud stays deleted: linked once and then gone, or found in Recently Deleted. iPhone uploads after the first real run are never imported.
+6. **Never the Locked Folder.** **The archive is not a deletion.**
+7. **A dry run changes nothing** except caches (SHA-1s, iCloud identities), pins (accounts, this Mac, the macOS and osxphotos versions first seen) and the run clock (when it last ran, and the catch-up wait after a gap). `apply = false` is the default.
 
-Every change goes through an **outbox**:
-- It's marked *tried* before it happens.
-- After a crash, the next run checks what actually happened instead of repeating it.
-- Every import, move and deletion is kept in `events`, which is never pruned.
-
-## Know these before you switch it on
-
-- **Deleting a photo in Immich deletes it from iCloud, and so from every phone, after 24 h.** That includes photos that came from an iPhone, and photos in the Shared Library that someone else added. That's the mirror you chose. Recently Deleted keeps them 30 days after that.
-- **Moving a photo to Immich's Locked Folder counts as deleting it.** An API key can't read Locked items, so the job can't tell them from deleted ones. It's removed from iCloud after the grace period, which also keeps it out of a shared library.
-- **The first real run may import a lot:** everything in Immich that iCloud never had, including old uploads. Read the first dry-run report: its `import_candidates` list names every one.
-- **Edited iPhone photos may show up as *probable*.** They are left alone in both directions.
+Every import and staging goes through an **outbox** first:
+- After a crash, the next run checks what happened instead of repeating it.
+- A new episode never inherits an old one's attempts.
+- `events` records every change, with its reason, and is never pruned.
 
 ## Setup (on the Mac)
 
-1. **Apple ID and Photos:**
-   - Sign in with the Apple ID whose iCloud Photos should get the photos.
-   - Photos → Settings → iCloud: **iCloud Photos** on, **Download Originals to this Mac**.
-   - Join the Shared Library.
-   - Let it finish downloading; `doctor` shows progress.
-2. **Storage:** room for the full library, both personal and shared. Move the Photos library to an external SSD if the internal disk is too small.
-3. **Always on:**
+1. **Apple ID and Photos:** sign in with the Apple ID that is in the Shared Library, and turn iCloud Photos on. Optimize Mac Storage is fine. Let the library finish syncing.
+2. **Always on, family Mac:**
    - Never sleep: `sudo pmset -a sleep 0 disksleep 0`.
-   - Automatic login, and Photos in Login Items.
    - NetBird installed, so Immich is reachable.
-   - FileVault and automatic login exclude each other: decide in Phase 0 (test 6).
-4. **Install:** `./install.sh`. This makes the venv, copies the config, writes the LaunchAgent file without loading it, and runs `doctor`. Then grant the permissions it prints:
-   - Full Disk Access
-   - Photos
-   - Accessibility
-   - Automation (Photos, System Events)
-5. **Immich API key:**
-   - In Immich: Account Settings → API Keys → New, with permissions **asset.read, asset.download, user.read** only.
-   - Store it: `security add-generic-password -s icloud-push -a immich -w`. Paste it at the prompt; it never goes in a file.
-6. **Health check:** a new check (e.g. healthchecks.io, period 15 min, grace 1 h). Put its ping URL in `config.toml` → `[health] healthchecks_url`.
-7. **Config:** `~/Library/Application Support/icloud-push/config.toml`. Set `[immich] url`; `config.example.toml` explains every setting.
-8. **Run** `bin/icloud-push doctor` until every line shows ✓.
+   - The job runs in **your own login session**. Fast user switching is fine: switched out, your session keeps running. Phase 0 test 5 confirms Photos keeps syncing then.
+   - With FileVault, **after every reboot you must log in once**. The health check alerts when pings stop.
+3. **Install:** `./install.sh`. It makes the venv, copies the config, writes the LaunchAgent file without loading it, and runs `doctor`. It then names the two permissions: **Full Disk Access**, and **Automation → Photos**. Grant them to the binary that `./install.sh --check` names.
+4. **Immich keys,** one per account. In each account: Account Settings → API Keys → New, with **asset.read, asset.download, user.read** only. Store each key with `security add-generic-password -s icloud-push -a immich-<name> -w`, where `<name>` matches `[[accounts]] name`.
+5. **Health check:** a new check (e.g. healthchecks.io, period 15 min, grace 1 h). Put its URL in `[health] healthchecks_url`.
+6. **Config:** `~/Library/Application Support/icloud-push/config.toml`, with the URL and one `[[accounts]]` per account. `config.example.toml` explains every setting. Unknown keys and wrong types are refused.
+7. **Check:** `./install.sh --check` runs `doctor` through launchd, which shows the permissions the scheduled job really has. Run it until every line shows ✓.
 
 ## Phase 0 (on the real Mac)
 
-Run these before anything else, and **record each result here**, in the table below, in the same change that updates the code. If a test fails, the design changes before any real run.
+**Run every test through launchd** (`./install.sh --check`, or `./install.sh --enable` while `apply = false`). Permissions granted to a terminal prove nothing about the scheduled job. **Record each result in this table, in the same change that updates the code.** If a test fails, the design changes before any real run.
 
 | # | Test | How | Result (date, macOS, versions) |
 |---|---|---|---|
-| 1 | osxphotos reads the library on this macOS: originals' paths, `shared_library` | `bin/icloud-push doctor` (the Photos lines); note which binary macOS asked permissions for | |
-| 2 | **Immich's SHA-1 equals the Photos original's** for the same iPhone photos (Live Photos and an edited one included) | `bin/icloud-push phase0-sha1 --sample 20` | |
-| 3 | `osxphotos import` of one photo and one Live Photo pair: one item each? In which library? Does the toolbar's library choice apply? What does `--report` JSON contain? | by hand: `venv/bin/python3 -m osxphotos import --album Test --skip-dups --report r.json a.heic b.heic b.mov` | |
-| 4 | Move to Shared Library by UI scripting works; flags read back true | `osascript -l JavaScript ui/move_to_shared.js Test 2`, then `doctor` | |
-| 5 | PhotoKit deletion of one test photo: which process shows the dialog, its words and buttons; `confirm_delete.js` clicks it with the screen locked and no display | by hand, with a throwaway photo | |
-| 6 | After a reboot, the job runs again on its own (automatic login, with or without FileVault) | reboot, wait 15 min, `bin/icloud-push status` | |
-| 7 | Only if 5 fails: a web-API soft delete as the fallback (see "Skykeep" below) | not built yet | |
+| 1 | Full Disk Access, Automation → Photos and the Keychain read all work **from launchd**; which binary macOS names | `./install.sh --check` | |
+| 2 | **Immich's `iCloudId` resolves to the same Photos item.** Which column hits: the asset GUID (`_info["cloudAssetGUID"]`, osxphotos-private), the master GUID (public `cloud_guid`), or the fingerprint? Test 20 photos, plus videos, Live Photos and an edited photo, from both accounts. Also check that `shared_library` (an osxphotos guess) is right for a few known items | `bin/icloud-push phase0 --sample 20` | |
+| 3 | A Shared Library photo another participant added resolves on this Mac; one in their personal library (if any) does not | `phase0`, with known photos | |
+| 4 | While switched out, and with the screen locked: `osxphotos import`, and adding to and removing from an album; nothing hangs (the job stops album calls after 5 min). photoscript removes items by **recreating the album** under the same name: check that the iPhone shows one album, and that a stopped call leaves no temp-named album | `--enable` with a throwaway import | |
+| 5 | Photos syncs both ways for a day while switched out | change something on the iPhone and watch `status` | |
+| 6 | `osxphotos import` of one photo and one Live Photo pair: one item each? Which library? What does the `--report` JSON hold, for an import and for a duplicate? A PNG without EXIF gets its date from the file; WebP, AVIF, NEF import | by hand, then `osxphotos query` | |
+| 7 | On the iPhone: "Move to Shared Library" from an album's Select All; deleting an album's items; restoring from Recently Deleted keeps the Photos uuid | by hand | |
+| 8 | Deleting a Shared Library photo **someone else added**: whose Recently Deleted it goes to, whether they are told, and what osxphotos shows afterwards | by hand, with a throwaway photo, together | |
+| 9 | Round trip: an import reaches both iPhones, and the Immich app does **not** upload it again as a new content (same SHA-1) | one import, then watch Immich | |
+| 10 | How long Photos' database takes to show a deletion or a move made on the iPhone | timestamps | |
+| 11 | After a reboot, logging in starts the job again | reboot, log in, `status` | |
+| 12 | On a second Mac (before moving): the same items have the same `cloud_guid` | `phase0` there | |
 
-- **If test 2 mostly fails** (no SHA-1 matches, but name and time match): don't go on. Matching would fall back to *probable* for everything, and mirroring deletions of iPhone photos needs a new design.
-- **If test 3 shows imports land in the Shared Library already:** set `shared_library = "direct"`.
+- **If only the fingerprint hits in test 2,** items without a fingerprint (many videos) look missing and would come back as backlog duplicates. Check the backlog list before `approve-backlog`.
+- **If test 2 mostly fails,** stop. Without the iCloud identity, matching falls back to SHA-1 of local originals, and the design has to change.
+- **Before the first real run:** Photos must say "Updated just now" with every photo synced. A Mac still catching up makes everything it hasn't seen yet look missing.
+
+## First runs
+
+1. `bin/icloud-push run --dry-run`, then read `reports/last.md`:
+   - `backlog`: what would come back. `backlog_<account>` gives the count per account.
+   - `probable`, `in_recently_deleted`: left alone.
+   - `deleting_soon`: what would be staged.
+2. Set `apply = true`, with `import_limit = 5` and `delete_per_day = 5` for the first week. Run `./install.sh --enable`. **The first real run fixes the backlog line;** later iPhone uploads are never imported.
+3. Read the report, then `bin/icloud-push approve-backlog`. Imports run at `import_limit` per run. Move each batch to the Shared Library on your iPhone, check it there, and raise the limits.
 
 ## Daily use
 
-- **What happened:** `bin/icloud-push status`, or read `~/Library/Application Support/icloud-push/reports/last.md`. The log is `~/Library/Logs/icloud-push.log`.
-- **Switch it on:**
-  1. Read a dry-run report.
-  2. Set `apply = true` in `config.toml`.
-  3. Start with `import_limit = 5` and `delete_per_day = 5` for a week, then raise them.
-  4. `./install.sh --enable` loads the 15-minute schedule.
-- **Pause:** `./install.sh --disable`, or `apply = false`, which makes every run a dry run again.
-- **Undo a deletion:** Photos → Recently Deleted (30 days). `events` says what was deleted and why:
+- **What happened:** `bin/icloud-push status`, or `reports/last.md`. The log is `~/Library/Logs/icloud-push.log`.
+- **Pause:** `./install.sh --disable`, or `apply = false`.
+- **After a macOS or osxphotos update:** every run is a dry run until you've run `doctor`, read a report, and run `bin/icloud-push accept-env`.
+- **Everything deleted, and why:**
 
   ```bash
   sqlite3 ~/Library/Application\ Support/icloud-push/state.sqlite \
-    "select at, detail from events where kind='deleted' order by at desc limit 20"
+    "select at, kind, detail from events where kind in ('staged','deleted','unstaged') order by at desc limit 30"
   ```
 
-- **After a macOS update:** run `bin/icloud-push doctor` and one dry run. UI scripting is the part most likely to break, and a break shows up as a problem in the report and on the health check. It never makes the job act blindly.
+## Moving to another Mac
 
-## Skykeep (an idea kept for later)
+Photos uuids differ per Mac; iCloud GUIDs don't.
+1. On the old Mac, empty "Deleted in Immich" first (delete its items, or restore them in Immich), then `./install.sh --uninstall`.
+2. Copy `~/Library/Application Support/icloud-push/` to the new Mac. Install there, and wait until Photos has synced.
+3. Run `bin/icloud-push rebind`. It re-points every link by its GUID and makes this Mac the state's home. The job refuses to run on a Mac other than the state's home, so **never run two Macs at once**.
 
-[Skykeep](https://github.com/YashwanthKamireddi/Skykeep) reads and writes iCloud Photos through the web services icloud.com uses. It was checked on 2026-12-21. **It isn't used here:**
-- it has no headless photo command line;
-- no confirmed upload into the Shared Library;
-- no Live Photo pairing on upload;
-- no checksum in its listing, which is too weak for safe deletions;
-- web sessions that need a phone-approved sign-in every few days;
-- and GPL-3.0 code can't be copied into this Apache-2.0 repo.
+## Uninstall
 
-What this tool takes from it is the **outbox** idea. If Phase 0 test 5 shows the deletion dialog can't be confirmed reliably, a clean-room `web_delete.py` (soft delete, `isDeleted=1` on the `CPLAsset` record) would be the fallback. It would be built only then, from Apple's behaviour and Skykeep's *documentation*, never its code.
+`./install.sh --uninstall` removes the LaunchAgent and the venv. It then lists what only you can remove: the state folder, the Keychain items and the Immich keys (revoke those too), the permissions, and the two albums (deleting an album keeps its photos).
 
 ## For agents working on this code
 
 - **Layout:**
   - `icloud_push/sync.py`: the run and the safety rules, pure logic against two adapters.
-  - `immich.py`: read-only client, standard library only.
-  - `photos.py` with `delete_helper.py` and `ui/*.js`: the macOS side.
+  - `immich.py`: read-only client, standard library only; redirects refused.
+  - `photos.py`: the macOS side, reading the database and running import and the albums in child processes with timeouts.
   - `state.py`: SQLite with append-only, numbered migrations. Never edit one that has run.
-  - `report.py`, `config.py`, `cli.py`.
-- **Tests:** `python3 -m unittest tests.unit.test_icloud_push` from the repo root (Python 3.11 or newer). They run anywhere, with a fake Immich, a fake Photos and a local HTTP server.
-  - A change to a safety rule changes its test first.
-  - `./homelab selftest` runs them with the rest.
+  - `model.py`, `report.py`, `config.py` (strict), `cli.py`.
+- **Tests:** `python3 -m unittest tests.unit.test_icloud_push` from the repo root (Python 3.11 or newer). They run anywhere, with a fake two-account Immich, a fake Photos with albums, and a local HTTP server. `./homelab selftest` runs them with the rest. A change to a safety rule changes its test first.
 - **Don't:**
-  - add a write call to `immich.py`;
-  - loosen a guard without a test and a reason in the README;
-  - import or delete in a dry run;
-  - put an instance's URL, names or keys in code (`config.toml` and the Keychain hold them; `tests/unit/test_public_tree.py` checks the tree).
-- **Immich API:** 3.2+ (`POST /search/metadata` with `filter` and `cursor`; the older `page`, `visibility` and `withDeleted` are deprecated). Checked against Immich 3.4.2's `/api/spec.json`.
+  - add a write call to `immich.py`, or a delete or move to `photos.py`;
+  - loosen a guard without a test and a reason here;
+  - change Photos in a dry run;
+  - put an instance's URL, names or keys in code. `config.toml` and the Keychain hold them; `tests/unit/test_public_tree.py` checks the tree.
+- **Immich API:** 3.2+. It uses `POST /search/metadata` with `filter` and `cursor`. The cursor is an offset: absence alone is never a deletion; each absent asset is asked for by id. `GET /assets/{id}/metadata/mobile-app` gives the iCloud identity. Checked against Immich 3.4.2's `/api/spec.json` and server code.
+- **Later, only if Phase 0 proves them:** Shortcuts for the move and the deletion. Before writing one, check that its action exists and runs while you're switched out.

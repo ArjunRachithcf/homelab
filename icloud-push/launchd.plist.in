@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
-<!-- icloud-push every 15 minutes in the logged-in user's session (Aqua: UI scripting needs it). Written by install.sh. -->
+<!-- icloud-push every 15 minutes in your own login session (Aqua: Photos and AppleScript need it). Written by install.sh. -->
 <plist version="1.0">
 <dict>
   <key>Label</key><string>__LABEL__</string>

@@ -218,10 +218,11 @@ two differ, `INSTANCE.md` wins.
   via `./homelab configure` and `build.rs`), signs in through the browser via
   `authentik/family-app.yaml` (`setup-ssh.sh app`); RUNBOOK.md "Family app".
 
-- `icloud-push/` (its `README.md`): a satellite on an always-on Mac (not a homelab host): copies what one Immich
-  account has and iCloud Photos lacks into iCloud (the Shared Library), and mirrors Immich's deletions, through
-  Photos.app (osxphotos, PhotoKit, UI scripting). Read-only Immich key in the Keychain; dry run by default; the
-  safety rules in `icloud_push/sync.py`, each tested in `tests/unit/test_icloud_push.py` (fake Immich and Photos).
-  The macOS parts wait for its Phase 0 on the real Mac.
+- `icloud-push/` (its `README.md`): a satellite on an always-on Mac (not a homelab host): brings what the configured
+  Immich accounts have and iCloud Photos lacks into iCloud (then the Shared Library), and stages Immich's deletions in
+  an album for a person to delete on the iPhone. Matches by the iCloud identity the Immich iPhone app records
+  (asset metadata `mobile-app`), read through osxphotos; never deletes or moves a photo itself, never writes to
+  Immich (read-only keys in the Keychain); dry run by default. Safety rules in `icloud_push/sync.py`, each tested in
+  `tests/unit/test_icloud_push.py` (fake Immich and Photos). The macOS parts wait for its Phase 0 on the real Mac.
 
 @INSTANCE.md

@@ -1,31 +1,42 @@
 # icloud-push settings: copy to ~/Library/Application Support/icloud-push/config.toml and fill in.
 # Everything about your instance lives here (or in the Keychain), never in the code. README.md explains each rule.
+# Unknown keys and wrong types are refused: a typo stops the job instead of being ignored.
 
 [immich]
-url = "https://photos.example.org:9443"   # your Immich, reachable from this Mac (over NetBird)
-# The API key is NOT here: it lives in the macOS Keychain (README.md, "Setup" step 5):
-#   security add-generic-password -s icloud-push -a immich -w
-# Give the key only asset.read, asset.download and user.read: this job never writes to Immich.
+url = "https://photos.example.org"   # your Immich, reachable from this Mac (over NetBird)
 keychain_service = "icloud-push"
-keychain_account = "immich"
+
+# One entry per Immich account whose photos belong in the Shared Library. Each has its own API key, NOT here but in
+# the macOS Keychain (README.md, "Setup"):  security add-generic-password -s icloud-push -a immich-<name> -w
+# Give each key only asset.read, asset.download and user.read: this job never writes to Immich.
+[[accounts]]
+name = "alex"
+
+[[accounts]]
+name = "sam"
 
 [photos]
-album = "From Immich"       # imported items land in this album first
-shared_library = "move"     # "move": Move to Shared Library by UI scripting after each import (checked)
-                            # "direct": imports already land there (Phase 0 test 3); only checked
-                            # "off": leave them in the personal library
+album = "From Immich"               # imports wait here until you move them to the Shared Library
+delete_album = "Deleted in Immich"  # exactly what is due for deletion: you delete it on your iPhone
+move = "manual"                     # "manual": you move the album's items (reminded); "off": keep them personal
 
 [run]
 apply = false               # false: every run is a dry run (report only). Read the first report, then set true.
-import_limit = 200          # at most this many imports per run
-import_min_age_hours = 48   # newer uploads may still be on their way from the iPhone through iCloud: wait
-deletions = true            # mirror Immich's deletions (trash or gone) into iCloud
-delete_grace_hours = 24     # restore in Immich within this time and nothing is deleted (minimum 1)
-delete_per_run = 25
-delete_per_day = 100
-max_unknown_originals = 0   # Photos items whose original isn't on this Mac yet; above this, deletions pause
+imports = true
+import_limit = 200          # per run
+import_per_day = 1000
+import_min_age_hours = 48   # newer uploads may still be on their way through iCloud: wait
+import_max_attempts = 3     # then a content is set aside and reported
+settle_after_gap_hours = 2  # after a gap this long (asleep, logged out), Photos catches up first...
+settle_hours = 6            # ...for this long, with no imports
+deletions = true            # stage Immich's deletions (trash) in the deletion album
+delete_grace_hours = 24     # restore in Immich within this time and nothing is staged (minimum 1)
+delete_per_day = 100        # staged per 24 h
+delete_per_30_days = 1000
+mass_gone_limit = 20        # more Immich assets gone within 24 h: deletions held until `icloud-push ack-hold`
 min_listing_ratio = 0.9     # a listing below 90 % of the last run's stops the run (a broken API, a locked library)
-confirm_timeout_s = 30      # how long to wait for macOS's deletion dialog
+remind_after_days = 3       # an album waiting for you this long fails the health check
+max_clock_skew_minutes = 10
 
 [health]
 healthchecks_url = ""       # e.g. a healthchecks.io check's ping URL; empty = off
