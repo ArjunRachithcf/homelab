@@ -44,6 +44,10 @@
         ]
       },
       "name": "homelab_requests"
+    },
+    "secrets": {
+      "internal": true,
+      "name": "homelab_secrets"
     }
   },
   "services": {
@@ -1427,6 +1431,130 @@
         }
       ]
     },
+    "infisical": {
+      "cap_drop": [
+        "ALL"
+      ],
+      "depends_on": {
+        "infisical-db": {
+          "condition": "service_healthy",
+          "required": true
+        },
+        "infisical-redis": {
+          "condition": "service_started",
+          "required": true
+        }
+      },
+      "environment": {
+        "ANNOUNCEMENTS_ENABLED": "false",
+        "AUTH_SECRET": "golden-infisical-auth-secret",
+        "DB_CONNECTION_URI": "postgresql://infisical:goldeninfisicaldbpassword@infisical-db:5432/infisical",
+        "DISABLE_UPDATE_CHECK": "true",
+        "ENCRYPTION_KEY": "golden-infisical-encryption-key",
+        "HTTPS_ENABLED": "true",
+        "INSTANCE_SETUP_TOKEN": "golden-infisical-setup",
+        "REDIS_URL": "redis://:goldeninfisicalredispassword@infisical-redis:6379",
+        "SITE_URL": "https://secrets.example.com:9443",
+        "SMTP_FROM_ADDRESS": "noreply@example.org",
+        "SMTP_FROM_NAME": "Example",
+        "SMTP_HELO_HOST": "secrets.example.com",
+        "SMTP_HOST": "smtp.protonmail.ch",
+        "SMTP_PASSWORD": "golden-authentik-email--password",
+        "SMTP_PORT": "587",
+        "SMTP_USERNAME": "noreply@example.org",
+        "TELEMETRY_ENABLED": "false",
+        "TRUSTED_PROXY_CIDRS": "172.21.1.11/32"
+      },
+      "healthcheck": {
+        "interval": "30s",
+        "retries": 5,
+        "start_period": "2m0s",
+        "test": [
+          "CMD",
+          "wget",
+          "-q",
+          "--spider",
+          "http://localhost:8080/api/status"
+        ],
+        "timeout": "5s"
+      },
+      "image": "docker.io/infisical/infisical:v0.167.29",
+      "mem_limit": "3221225472",
+      "networks": {},
+      "profiles": [
+        "secrets"
+      ],
+      "read_only": true,
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "tmpfs": [
+        "/tmp"
+      ]
+    },
+    "infisical-db": {
+      "environment": {
+        "POSTGRES_DB": "infisical",
+        "POSTGRES_PASSWORD": "goldeninfisicaldbpassword",
+        "POSTGRES_USER": "infisical"
+      },
+      "healthcheck": {
+        "interval": "30s",
+        "retries": 5,
+        "start_period": "20s",
+        "test": [
+          "CMD-SHELL",
+          "pg_isready -d infisical -U infisical"
+        ],
+        "timeout": "5s"
+      },
+      "image": "docker.io/library/postgres:16-alpine",
+      "networks": {},
+      "profiles": [
+        "secrets"
+      ],
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "volumes": [
+        {
+          "source": "infisical-db",
+          "target": "/var/lib/postgresql/data",
+          "type": "volume",
+          "volume": {}
+        }
+      ]
+    },
+    "infisical-redis": {
+      "command": [
+        "valkey-server",
+        "--appendonly",
+        "yes",
+        "--maxmemory-policy",
+        "noeviction",
+        "--requirepass",
+        "goldeninfisicalredispassword"
+      ],
+      "image": "docker.io/valkey/valkey:9.0-alpine",
+      "networks": {},
+      "profiles": [
+        "secrets"
+      ],
+      "restart": "unless-stopped",
+      "security_opt": [
+        "no-new-privileges:true"
+      ],
+      "volumes": [
+        {
+          "source": "infisical-redis",
+          "target": "/data",
+          "type": "volume",
+          "volume": {}
+        }
+      ]
+    },
     "jellyfin": {
       "devices": [
         {
@@ -2000,7 +2128,7 @@
         "/app/server.py"
       ],
       "environment": {
-        "OPS_COMPONENTS": "core,mesh,public-access,paperless,local-ai,media-library,jellyfin,plex,music,photos,second-disk,backups,offsite,heartbeat,audiobooks,budget,bookmarks,pdf,reading,files,share,ssh-sso,terminal,home-assistant,adblock,chores,gifts,things,family-tree,notes,wiki,news,games,places,ntfy,n8n,albums,book-requests,byparr,downloads,movies-tv,philobiblos,requests,subtitles",
+        "OPS_COMPONENTS": "core,mesh,public-access,paperless,local-ai,media-library,jellyfin,plex,music,photos,second-disk,backups,offsite,heartbeat,audiobooks,budget,bookmarks,pdf,reading,files,share,ssh-sso,terminal,home-assistant,adblock,chores,gifts,things,family-tree,notes,wiki,news,games,places,ntfy,n8n,albums,book-requests,byparr,downloads,movies-tv,philobiblos,requests,secrets,subtitles",
         "OPS_ORIGINS": "https://home.example.com:9443 https://home.example.com",
         "OPS_TRUSTED_PROXY": "172.21.1.11"
       },
@@ -3144,6 +3272,12 @@
     },
     "immich-model-cache": {
       "name": "homelab_immich-model-cache"
+    },
+    "infisical-db": {
+      "name": "homelab_infisical-db"
+    },
+    "infisical-redis": {
+      "name": "homelab_infisical-redis"
     },
     "jellyfin-cache": {
       "name": "homelab_jellyfin-cache"

@@ -17,6 +17,8 @@ there; what's missing is the copy away from this house.
 - **The CLI updated and broke**: *Proton Drive CLI update* runs on Sundays. Its log says which
   version it installed; the admin can pin the previous one (`proton-drive/README.md`).
 - **Restore test failed** (Sunday): a file came back different. Tell the admin the same day.
+- **Infisical restore test failed** (Sunday, with the secrets store): its database dump didn't restore into an
+  empty database. Tell the admin the same day; the backups themselves still ran.
 
 ## On the machine (admin)
 

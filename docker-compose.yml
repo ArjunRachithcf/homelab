@@ -7,6 +7,7 @@
 # Home Assistant, AdGuard Home, Navidrome, Audiobookshelf, Actual, Karakeep, BentoPDF: RUNBOOK.md 7d.
 # Kavita, OpenCloud, Sharry: RUNBOOK.md 7e.
 # Donetick, Homebox, Gramps Web, Memos, Outline, FreshRSS, RomM, Dawarich: RUNBOOK.md 7f.
+# Infisical (secrets.<domain>, opt-in): files-wizard.sh stage infisical.
 # gluetun (VPN) with qBittorrent and Prowlarr, Radarr, Sonarr, Recyclarr: downloads-wizard.sh (downloads on request).
 # New variables all have defaults, so an old .env keeps working (hourly backup.sh runs compose).
 # Every app belongs to a component (setup/components/*.toml) and has its compose profile: only the
@@ -54,6 +55,10 @@ networks:
         - subnet: ${REQUESTS_NET:-203.0.113}.0/24
           ip_range: ${REQUESTS_NET:-203.0.113}.128/25
           gateway: ${REQUESTS_NET:-203.0.113}.1
+  # Infisical and its Postgres and Valkey only (component secrets): no internet, no other app. Its Valkey holds login
+  # lockouts, revoked tokens and MFA state, so an app on `internal` must not reach it
+  secrets:
+    internal: true
 
 volumes:
   caddy-data: {}
@@ -110,6 +115,8 @@ volumes:
   dawarich-storage: {}
   dawarich-watched: {}
   dawarich-db: {}
+  infisical-db: {}
+  infisical-redis: {}
   gluetun-data: {}
   qbittorrent-config: {}
   prowlarr-config: {}
@@ -1339,6 +1346,93 @@ services:
     volumes:
       - n8n-data:/home/node/.n8n
     networks: [internal]
+
+  # --- Infisical (secrets.<domain>, opt-in component secrets; files-wizard.sh stage infisical): keys and tokens shared
+  # by this box, a Mac and VMs, with renewal reminders. NetBird only, admins only. Its own sign-in (email, password,
+  # 2FA), no forward-auth: its CLI and machine identities call /api with their own tokens. Its ENCRYPTION_KEY,
+  # AUTH_SECRET and DB password stay in .env (needed before Infisical is up); backup.sh dumps infisical-db.
+  infisical:
+    profiles: [secrets]
+    <<: *hardening
+    image: docker.io/infisical/infisical:${INFISICAL_TAG:-v0.167.29}
+    restart: unless-stopped
+    read_only: true
+    # Secret scanning and SSH certificates write under /tmp/infisical
+    tmpfs: [/tmp]
+    cap_drop: [ALL]
+    # The image caps Node's heap at 2 GB
+    mem_limit: 3g
+    environment:
+      # One origin: the CLI and the machines use this URL (443 redirects, and a redirect drops a POST)
+      SITE_URL: https://secrets.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}
+      HTTPS_ENABLED: "true"
+      ENCRYPTION_KEY: ${INFISICAL_ENCRYPTION_KEY:-}
+      AUTH_SECRET: ${INFISICAL_AUTH_SECRET:-}
+      # The first account (the server admin) needs it; sign-ups close by themselves once it exists
+      INSTANCE_SETUP_TOKEN: ${INFISICAL_SETUP_TOKEN:-}
+      DB_CONNECTION_URI: postgresql://infisical:${INFISICAL_DB_PASSWORD:-}@infisical-db:5432/infisical
+      REDIS_URL: redis://:${INFISICAL_REDIS_PASSWORD:-}@infisical-redis:6379
+      # Only Caddy's X-Forwarded-For counts (otherwise any client could claim any address)
+      TRUSTED_PROXY_CIDRS: 172.21.1.11/32
+      # No calls home: telemetry (PostHog), the daily release check, in-app announcements
+      TELEMETRY_ENABLED: "false"
+      DISABLE_UPDATE_CHECK: "true"
+      ANNOUNCEMENTS_ENABLED: "false"
+      # Mail (invites, login alerts, secret reminders): Authentik's account (Proton's SMTP token)
+      SMTP_HOST: ${AUTHENTIK_EMAIL__HOST:-smtp.protonmail.ch}
+      SMTP_PORT: ${AUTHENTIK_EMAIL__PORT:-587}
+      SMTP_USERNAME: ${AUTHENTIK_EMAIL__USERNAME:-}
+      SMTP_PASSWORD: ${AUTHENTIK_EMAIL__PASSWORD:-}
+      SMTP_FROM_ADDRESS: ${AUTHENTIK_EMAIL__USERNAME:-}
+      SMTP_FROM_NAME: ${BRAND:-Home}
+      SMTP_HELO_HOST: secrets.${DOMAIN}
+    healthcheck:
+      test: ["CMD", "wget", "-q", "--spider", "http://localhost:8080/api/status"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      # Migrations run before it listens (first start, upgrades)
+      start_period: 120s
+    depends_on:
+      infisical-db:
+        condition: service_healthy
+      infisical-redis:
+        condition: service_started
+    # internal: Caddy reaches it there, and it reaches the mail server; secrets: its database and Valkey
+    networks: [internal, secrets]
+
+  infisical-db:
+    profiles: [secrets]
+    <<: *hardening
+    image: docker.io/library/postgres:${INFISICAL_PG_TAG:-16-alpine}
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: infisical
+      POSTGRES_DB: infisical
+      POSTGRES_PASSWORD: ${INFISICAL_DB_PASSWORD:-}
+    volumes:
+      # Before 18 the data lives one folder down
+      - infisical-db:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -d infisical -U infisical"]
+      interval: 30s
+      timeout: 5s
+      retries: 5
+      start_period: 20s
+    networks: [secrets]
+
+  # Infisical's queue, locks and schedules (reminders, webhooks): kept on disk and never evicted, as Infisical asks.
+  # Not backed up: after a loss Infisical re-creates its schedules at start; only jobs in flight are lost.
+  infisical-redis:
+    profiles: [secrets]
+    <<: *hardening
+    image: docker.io/valkey/valkey:${VALKEY_TAG:-9.0-alpine}
+    restart: unless-stopped
+    command: ["valkey-server", "--appendonly", "yes", "--maxmemory-policy", "noeviction",
+              "--requirepass", "${INFISICAL_REDIS_PASSWORD:-}"]
+    volumes:
+      - infisical-redis:/data
+    networks: [secrets]
 
   # ── Downloads on request (components downloads, movies-tv, albums, subtitles, book-requests, byparr, requests;
   # downloads-wizard.sh) ──

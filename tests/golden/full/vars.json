@@ -50,6 +50,7 @@
         "movies-tv",
         "philobiblos",
         "requests",
+        "secrets",
         "subtitles"
     ],
     "homelab_dir": "/home/alex/homelab",

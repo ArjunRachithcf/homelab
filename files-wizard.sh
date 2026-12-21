@@ -17,7 +17,8 @@ source "$(dirname "$(readlink -f "$0")")/lib/wizard.sh"
 
 
 # Homelab step 7e (2026-10-26): Navidrome apps public, home page status + kids, Kavita (read.*),
-# OpenCloud (files.*) with the disk restructure, Sharry (share.*). RUNBOOK.md step 7e.
+# OpenCloud (files.*) with the disk restructure, Sharry (share.*). RUNBOOK.md step 7e. With the opt-in component
+# secrets: Infisical (secrets.*), the stage infisical.
 #   ./files-wizard.sh           walk through every stage (re-runnable; finished stages can be skipped)
 #   ./files-wizard.sh --check   only run the automatic checks
 
@@ -83,6 +84,28 @@ ntfy_ok()    { running ntfy && [[ "$(code ntfy /v1/health)" == 200 ]] && [[ "$(c
 ntfy_token() { [[ -n "$(_existing NTFY_N8N_TOKEN || true)" ]]; }
 n8n_dns()    { [[ "$(dig +short "n8n.$DOMAIN" | head -n1)" == "$NB_IP" ]]; }
 n8n_ok()     { running n8n && [[ "$(code n8n /)" == 302 ]]; }   # forward-auth: unauthenticated → Authentik
+# Secrets store (opt-in): Infisical's status, its public config (read before any sign-in), the setup token
+infisical_secrets() { local k; for k in INFISICAL_ENCRYPTION_KEY INFISICAL_AUTH_SECRET INFISICAL_DB_PASSWORD INFISICAL_REDIS_PASSWORD INFISICAL_SETUP_TOKEN; do
+                        [[ -n "$(_existing "$k" || true)" ]] || return 1; done; }
+infisical_ok()      { running infisical && [[ "$(code secrets /api/status)" == 200 ]]; }
+infisical_guarded() { body secrets /api/v1/admin/config | jq -e '.config.initialized or .config.isInstanceSetupTokenRequired'; }
+infisical_set_up()  { body secrets /api/v1/admin/config | jq -e '.config.initialized'; }
+# Accounts in Infisical: until the admin exists anyone on the mesh could sign up (the setup token guards only the admin)
+infisical_users()   { docker compose exec -T infisical-db sh -c 'psql -X -At -U "$POSTGRES_USER" -d "$POSTGRES_DB"' <<<"SELECT count(*) FROM users"; }
+# The admin exists, nobody else may sign up, and nobody else did
+infisical_locked()  { body secrets /api/v1/admin/config | jq -e '.config.initialized and (.config.allowSignUp | not)' >/dev/null \
+                        && [[ "$(infisical_users)" == 1 ]]; }
+# infisical_admin EMAIL NAME: the first account (server admin) with the password in $INFISICAL_ADMIN_PW, as Infisical's
+# own first page makes it; the setup token straight from .env. Neither is shown or passed as an argument
+infisical_admin() {
+  local out
+  out=$(INF_PW=$INFISICAL_ADMIN_PW INF_TOKEN=$(_existing INFISICAL_SETUP_TOKEN) \
+          jq -n --arg e "$1" --arg n "$2" '{email: $e, firstName: $n, password: env.INF_PW, setupToken: env.INF_TOKEN}' \
+        | body secrets /api/v1/admin/signup -X POST -H 'Content-Type: application/json' --data-binary @-)
+  jq -e '.user.id' <<<"$out" >/dev/null && return 0
+  warn "Infisical said: $(jq -r '.message // "no answer"' <<<"$out" 2>/dev/null || echo "no answer")"
+  return 1
+}
 ops_ok()     { systemctl is-active homelab-ops.path && timer_on storage-report && running ops \
                  && [[ -s ops/data/outside.json && -s ops/data/storage.json ]]; }
 backup_has_7e() { backup_section_ok 'Apps (RUNBOOK.md 7e)' 'not created yet|skipped'; }
@@ -140,6 +163,12 @@ run_checks() {
   fi
   if component_on n8n; then
     check "n8n behind Authentik (302 without a sign-in)"       n8n_ok || true
+  fi
+  if component_listed secrets; then
+    check "Infisical's keys in .env"                           infisical_secrets || true
+    check "secrets.$DOMAIN resolves to $NB_IP"                 zone_ok secrets || true
+    check "Infisical answers (/api/status)"                    infisical_ok || true
+    check "Infisical's admin made, sign-ups closed, no other account" infisical_locked || true
   fi
   check "last backup has Kavita, OpenCloud, Sharry"            backup_has_7e || true
 }
@@ -423,6 +452,64 @@ stage_automations() {
   pause
 }
 
+stage_infisical() {
+  component_listed secrets || return 0
+  stage "Secrets store (Infisical): shared keys, renewal reminders" || return 0
+  if infisical_ok >/dev/null && infisical_locked >/dev/null && zone_ok secrets >/dev/null; then
+    say "Infisical runs and its admin exists."; skip_offer && return
+  fi
+  say "secrets.$DOMAIN keeps the keys this box, your Mac and VMs share, with a reminder before each renewal date."
+  say "Its own sign-in (e-mail, password, 2FA), not $BRAND's: machines fetch from it with their own identities."
+  say "Its keys go straight into .env (never shown). The encryption key is the one thing that opens its database:"
+  say "it is in the backup with .env; also keep a copy in your password manager."
+  gen INFISICAL_ENCRYPTION_KEY "openssl rand -base64 32 | tr -d '\n'"
+  gen INFISICAL_AUTH_SECRET    "openssl rand -base64 32 | tr -d '\n'"
+  gen INFISICAL_DB_PASSWORD    "openssl rand -base64 36 | tr -dc A-Za-z0-9"
+  gen INFISICAL_REDIS_PASSWORD "openssl rand -hex 32"
+  gen INFISICAL_SETUP_TOKEN    "openssl rand -hex 16"
+  docker compose up -d infisical-db infisical-redis infisical >/dev/null || FAILED+=("start Infisical")
+  open_url "https://app.netbird.io/dns/zones"
+  step "DNS → Zones: ${BOLD}secrets.$DOMAIN${RESET} and ${BOLD}secrets.$ALIAS${RESET}, A record at the apex → ${BOLD}$NB_IP${RESET},"
+  step "  distribution group ${BOLD}Admin only${RESET}; later also the group of each machine that fetches from it."
+  pause "Press Enter when done…"
+  retry_check "secrets.$DOMAIN resolves to $NB_IP" zone_ok secrets || true
+  say "Waiting for Infisical (its first start sets up its database, up to 3 min)…"
+  local _; for _ in $(seq 1 36); do infisical_ok >/dev/null && break; sleep 5; done
+  retry_check "Infisical answers" infisical_ok || true
+  if ! infisical_set_up >/dev/null; then
+    retry_check "the first account needs the setup token" infisical_guarded || true
+    say "Now the first account, the ${BOLD}server admin${RESET} (sign-ups close by themselves after it). Make its password in"
+    say "your password manager first: 14 to 100 characters, a letter and a digit or symbol."
+    ask INFISICAL_ADMIN_EMAIL "Your e-mail for Infisical:" || true
+    local pw2=""
+    INFISICAL_ADMIN_PW=""
+    while :; do
+      ask_secret INFISICAL_ADMIN_PW "Its password:" || break
+      ask_secret pw2 "Once more:" || break
+      [[ -n "$INFISICAL_ADMIN_PW" && "$INFISICAL_ADMIN_PW" == "$pw2" ]] && break
+      warn "Not the same; again."
+    done
+    if [[ -n "${INFISICAL_ADMIN_EMAIL:-}" && -n "$INFISICAL_ADMIN_PW" && "$INFISICAL_ADMIN_PW" == "$pw2" ]]; then
+      infisical_admin "$INFISICAL_ADMIN_EMAIL" "$(whoami)" || FAILED+=("Infisical admin account")
+    else
+      FAILED+=("Infisical admin account (no e-mail or password)")
+    fi
+    INFISICAL_ADMIN_PW="" pw2=""
+  fi
+  if [[ -n "$(infisical_users 2>/dev/null)" && "$(infisical_users)" != 1 ]]; then
+    warn "Infisical has $(infisical_users) accounts: someone signed up before the admin existed. Server Console → Users:"
+    warn "remove every account that isn't yours."
+  fi
+  open_url "https://secrets.$DOMAIN:$(pub_port)/"
+  step "Sign in there with that e-mail and password."
+  step "Your account's settings → ${BOLD}Security${RESET}: turn on ${BOLD}two-factor authentication${RESET} (authenticator app)."
+  confirm "2FA on?" || FAILED+=("Infisical 2FA")
+  retry_check "Infisical's admin made, sign-ups closed, no other account" infisical_locked || true
+  note "The CLI and machines use ${BOLD}https://secrets.$DOMAIN:$(pub_port)${RESET} (a redirect from 443 drops their requests)."
+  note "No Infisical token for AI assistants. Keys go in by hand, in its page, never through a chat."
+  pause
+}
+
 stage_kids() {
   stage "Kids" || return 0
   say "A child signs up like everyone (@$ALIAS address), then joins ${BOLD}kids${RESET}: home and the family app show"
@@ -475,7 +562,7 @@ stage_home() {
 
 run_wizard() {
 
-TOTAL_STAGES=15
+TOTAL_STAGES=$(( 15 + $(component_listed secrets && echo 1 || echo 0) ))
 
 if [[ ${1:-} == --check ]]; then
   run_checks
@@ -483,7 +570,7 @@ if [[ ${1:-} == --check ]]; then
   printf '\n  %sAll checks passed.%s\n\n' "$GREEN" "$RESET"; exit 0
 fi
 
-banner "Homelab 7e, 7g, 7h: Reading, Files, Share, public music apps, notifications, automations, kids, home status"
+banner "Homelab 7e, 7g, 7h: Reading, Files, Share, public music apps, notifications, automations, secrets store, kids, home status"
 stage_secrets
 stage_disk
 stage_authentik
@@ -497,6 +584,7 @@ stage_navidrome
 stage_terminal
 stage_ntfy
 stage_automations
+stage_infisical
 stage_kids
 stage_home
 

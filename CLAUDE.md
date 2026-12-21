@@ -78,15 +78,15 @@ two differ, `INSTANCE.md` wins.
   NETBIRD_IP answers only wt0, lo and Docker's bridges), wt0 → `trusted` for good. `lib/firewall.sh`
   (`lan_closed`, for the heartbeat and hardening-wizard), `tests/firewall/guard.sh` (the guard in namespaces).
 - `backup.sh` + `homelab-backup.{service,timer}`: age-encrypted backup, hourly + after every change (step 9):
-  Paperless export, Authentik/Immich dumps (`.sql.zst`), Jellyfin config, Navidrome DB, Caddy certs, `.env`/config, and via
+  Paperless export, Authentik/Immich dumps (`.sql.zst`; Infisical's too when `secrets` is listed), Jellyfin config, Navidrome DB, Caddy certs, `.env`/config, and via
   `backup-stage.sh` (root, `ExecStartPre=+`) NetBird identity + Plex DBs. `backup-retention.sh`: 48 h all, then daily.
-- `backup-watch.sh` + `homelab-backup-watch.timer` (5 min): fingerprints Immich/Paperless/Authentik/.env; after a
+- `backup-watch.sh` + `homelab-backup-watch.timer` (5 min): fingerprints Immich/Paperless/Authentik/.env (and Infisical, opt-in); after a
   change (quiet 10 min, max 30) starts `homelab-backup`, `homelab-photos-copy`, `homelab-offbox` (polkit rule allows
   exactly these). Off-box fallback `homelab-offbox.timer` every 4 h (`backup-photos.sh quick`).
 - `backup-photos.sh` + `homelab-photos-backup.{service,timer}`: nightly: age tars to Proton
   Drive (60-day prune), photos to Proton Photos + album Family (`photos-only [N]` by hand), OpenCloud's files, and
   Paperless' documents as plain files (each original, `homelab/paperless/<owner>/`, also in the 4-hourly quick runs;
-  deletions not mirrored), Sunday restore tests.
+  deletions not mirrored), Sunday restore tests (with `secrets`: Infisical's dump into an empty Postgres).
 - `immich/restore-from-proton.sh`: rebuild the Immich library from Proton Photos + Immich's DB (`plan`, `verify`, `restore`).
 - `proton-drive/`: `update.sh` (weekly: official CLI from Proton's version.json + SHA-512, patched
   build from Proton's source + `live-photos.patch`), `README.md`. Patched build = Proton Photos only.
@@ -112,7 +112,7 @@ two differ, `INSTANCE.md` wins.
 - `heartbeat.sh` + `homelab-heartbeat.{service,timer}`: outside view every 5 min → healthchecks.io (`HEARTBEAT_URL`);
   also writes `site/status/heartbeat.json` for the home page (read-only key `HEARTBEAT_API_KEY_RO`).
 - `files-wizard.sh`: the walkthrough for step 7e (secrets, disk restructure, Authentik, Kavita UI, NetBird,
-  OpenCloud desktop app, Sharry test, Navidrome app passwords, Termix, ntfy (7g), n8n (7h), kids, home status); `--check`.
+  OpenCloud desktop app, Sharry test, Navidrome app passwords, Termix, ntfy (7g), n8n (7h), Infisical (opt-in), kids, home status); `--check`.
 - `authentik/{reading,files,share}.yaml`: Kavita, OpenCloud (4 clients), Sharry, one blueprint per component
   (`setup-ssh.sh files` applies the chosen ones; also run by `hardening`); `setup-ssh.sh kid <user>` puts a child into `kids`,
   `setup-ssh.sh members GROUP` lists a group's users (Seerr's permissions).
@@ -181,11 +181,18 @@ two differ, `INSTANCE.md` wins.
 - `ntfy/setup.sh` (`token NAME TOPIC KEY`: an app's write-only token, `n8n-token`, `user NAME [TOPIC]`, `status`): ntfy's
   users in its `user.db` (deny-all otherwise; RUNBOOK.md 7g).
 - `authentik/n8n.yaml`: n8n's forward-auth (admins; `setup-ssh.sh n8n`, also run by `hardening`; RUNBOOK.md 7h).
+- Secrets store (component `secrets`, opt-in, NetBird only, admins only): Infisical + its Postgres + Valkey (on disk,
+  noeviction). Its own sign-in (no forward-auth: its CLI and machine identities bring their own tokens; client
+  `X-Authentik-*` stripped). Its bootstrap keys (`INFISICAL_ENCRYPTION_KEY`, `_AUTH_SECRET`, `_DB_PASSWORD`,
+  `_SETUP_TOKEN`: the first account needs it) generated into `.env`, so the box starts unattended and the archive's
+  `.env` opens the dump. No calls home (telemetry, update check, announcements off). `files-wizard.sh` stage
+  `infisical`. Tests: `tests/unit/test_secrets.py`, `tests/infisical/run.sh` (a real Infisical in project
+  homelab-istest: setup token, sign-ups closed, dump → empty database → decrypts, a wrong key gets nothing).
 - `homelab`: the CLI (`status`, `list`, `run JOB`, `logs JOB [-f]`, `check`, `configure`, `doctor`, `selftest`, `mcp`,
   `refresh-console`: the console's backend with the choice after an Apply); `jobs/jobs.toml`
   is the job registry it reads (also Ansible's unit list and polkit rule, `live-safe.sh`'s locks, ops' actions);
   `lib/` holds `render.py`, `configure.py`, `jobs.py`, `portable.sh` (GNU/BSD), `platform/{systemd,launchd}.sh`.
-- `setup/components/*.toml` (44 components: services + compose profile, `.env` options, jobs, blueprints, wizard
+- `setup/components/*.toml` (45 components: services + compose profile, `.env` options, jobs, blueprints, wizard
   stages) and `setup/presets/` (`minimal`, `family` = this box, `everything`); `lib/setup/engine.py` resolves them
   (`./homelab components`, `./homelab setup --plan|--apply|--export-answers`); `COMPONENTS` / `COMPOSE_PROFILES` in `.env`.
   A new app = a component file plus its compose service (with `profiles: [<id>]`).
