@@ -1,0 +1,6 @@
+#!/bin/bash
+# icloud-push from this checkout, with the venv install.sh made. Works with macOS's own bash 3.2.
+here=$(cd "$(dirname "$0")/.." && pwd)
+venv="$HOME/Library/Application Support/icloud-push/venv"
+[ -x "$venv/bin/python3" ] || { echo "no venv at $venv: run $here/install.sh first" >&2; exit 1; }
+PYTHONPATH="$here${PYTHONPATH:+:$PYTHONPATH}" exec "$venv/bin/python3" -m icloud_push "$@"
