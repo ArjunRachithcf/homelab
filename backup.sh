@@ -87,11 +87,12 @@ vol_tar() {
   if ! docker volume inspect "$(vol "$name")" >/dev/null 2>&1; then echo "  $name: not created yet, skipped"; return 0; fi
   docker run --rm --network none -v "$(vol "$name")":/v "$PY_IMAGE" python3 -c '
 import glob, os, re, sqlite3, sys, tarfile, tempfile
+root = os.environ.get("VOL_ROOT", "/v")   # the tests point it elsewhere
 skip = re.compile(sys.argv[1])
 # A SQLITE may be a pattern (Gramps: <tree id>/sqlite.db, FreshRSS: users/<name>/db.sqlite)
-dbs = [rel for pat in sys.argv[2:] for rel in (sorted(p[3:] for p in glob.glob("/v/" + pat)) or [pat])]
+dbs = [rel for pat in sys.argv[2:] for rel in (sorted(p[len(root) + 1:] for p in glob.glob(root + "/" + pat)) or [pat])]
 def copy_db(rel):
-    src = "/v/" + rel
+    src = root + "/" + rel
     if not os.path.exists(src): return None
     dst = tempfile.mkdtemp() + "/db"; os.chmod(os.path.dirname(dst), 0o777)
     st = os.stat(src); os.setegid(st.st_gid); os.seteuid(st.st_uid)
@@ -102,10 +103,24 @@ def copy_db(rel):
     return dst
 copies = {rel: copy_db(rel) for rel in dbs}
 db_files = {rel + x for rel in copies for x in ("", "-wal", "-shm", "-journal")}
-flt = lambda ti: None if ti.name in db_files or skip.search(ti.name) else ti
+# A running app creates and deletes files while we walk (SQLite -shm/-journal, temp files). A file that is gone
+# by the time it is read is left out; it never aborts the backup. Skipped names are never even opened.
+def add(path, arc):
+    if arc in db_files or skip.search(arc): return
+    try:
+        ti = t.gettarinfo(path, arc)
+        if ti is None: return                     # socket or other special file
+        if ti.isreg():
+            with open(path, "rb") as f: t.addfile(ti, f)
+        else:
+            t.addfile(ti)
+        names = sorted(os.listdir(path)) if ti.isdir() else []
+    except FileNotFoundError:
+        return
+    for n in names: add(path + "/" + n, arc + "/" + n)
 with tarfile.open(fileobj=sys.stdout.buffer, mode="w|") as t:
-    for name in sorted(os.listdir("/v")):
-        t.add("/v/" + name, arcname=name, filter=flt)
+    for name in sorted(os.listdir(root)):
+        add(root + "/" + name, name)
     for rel, dst in copies.items():
         if dst: t.add(dst, arcname=rel)' "$skip" "$@" > "$work/$name.tar"
   apps+=("$name.tar")
