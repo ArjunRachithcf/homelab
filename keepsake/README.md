@@ -47,8 +47,10 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
 - **Calendar links** (`KEEPSAKE_EDGE_CALENDARS=homerslab-calendars-v1`): a member's calendar app follows
   `/api/calendar/<token>/keepsake.ics`, a guest path (exactly one segment; Caddy's matcher ignores case and repeated
   slashes, `tests/caddy/matrix.py` keeps both). The address is the key, so no log may keep it: the Caddyfile's global
-  log filter turns the token into `-` (no site keeps an access log, but Caddy's error log writes the path whenever
-  Keepsake is down). Unset, the path answers 404 and nothing changes at the edge.
+  log filter writes such a request's whole uri as `-` (no site keeps an access log, but Caddy's error log writes the
+  path whenever Keepsake is down): any uri that says "calendar" in any case or holds a %, since Caddy's matcher also
+  decodes %-escapes and drops dot segments (`/api/%63alendar/<token>/...`); `tests/caddy/logleak.py` asks every
+  spelling and reads the whole log. Unset, the path answers 404 and nothing changes at the edge.
 
 ## Building: `build.sh`
 

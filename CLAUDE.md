@@ -168,7 +168,8 @@ two differ, `INSTANCE.md` wins.
   limits to 1-40 letters, digits, spaces and . - '). Guest links and calendar links are on (KEEPSAKE_EDGE_GUESTS,
   KEEPSAKE_EDGE_CALENDARS: Caddy's promises, Keepsake's contracts/edge-paths-v1.md), from the internet too (:8444);
   `/api/calendar/*/keepsake.ics` is a guest path whose token the Caddyfile's global log filter keeps out of every log
-  (case-blind, across repeated slashes, as Caddy's matcher). "Add from a link" reads any public shop
+  (the whole uri goes for any path saying "calendar" in any case or holding a %, so every spelling Caddy's matcher
+  decodes or cleans; `tests/caddy/logleak.py`). "Add from a link" reads any public shop
   (KEEPSAKE_SHOP_HOSTS="*"). `authentik/gifts.yaml`: the app (family,
   kids, extended-family), the invitation flow `extended-family-invite` (made on the page `extended-family-invite-create`:
   admins over NetBird with their passkey, the home page's tile and Keepsake's KEEPSAKE_INVITE_URL, Caddy refuses it
