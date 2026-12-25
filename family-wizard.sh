@@ -92,7 +92,7 @@ keepsake_keys() { ./keepsake/setup.sh status 2>/dev/null | tail -n1 | grep -qx o
 # Philobiblos's sealing key (philobiblos/setup.sh: a file in philobiblos/keys/, never .env, never shown)
 philobiblos_keys() { ./philobiblos/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
 memos_image() { docker image inspect "homelab-memos:$(_existing MEMOS_TAG || echo 26.11.3)-sso"; }
-keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 7357aaf503e37d9d6a404372d3d6f9682ecfd769)"; }
+keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 699b90ab111cc18d16268711bbbedf9e33b97d27)"; }
 all_running() { local s; for s in "${NEW_SERVICES[@]}"; do running "$s" || return 1; done; }
 all_oidc()    { local s; for s in "${SLUGS[@]}"; do oidc_app "$s" || return 1; done; }
 # Each app's own health path through Caddy (the same as the home page's status lines)
@@ -124,9 +124,12 @@ memos_pw_shut() {
 freshrss_header_shut() { [[ "$(code news /i/ -H "Remote-User: $FR_ADMIN" -H "X-WebAuth-User: $FR_ADMIN")" == 302 ]]; }
 donetick_pw_shut() { [[ "$(code chores /api/v1/auth/login -X POST -H 'Content-Type: application/json' -d '{"username":"x","password":"y"}')" == 403 ]]; }
 dawarich_no_pw()   { ! body places /users/sign_in | grep -q 'type="password"'; }
-# Gifts' edge (caddy/components/gifts/sites.caddy): its pages and API need Authentik, its guest paths don't
+# Gifts' edge (caddy/components/gifts/sites.caddy): its pages and API need Authentik, its guest paths don't; signed
+# out, the front door opened as a page goes to the welcome page (curl without Accept still gets Authentik's 302)
 keepsake_gated() { [[ "$(code gifts /)" == 302 && "$(code gifts /api/people -H 'X-HomersLab-Role: admin' \
-                      -H 'X-HomersLab-Person: forged')" == 302 && "$(code gifts /guest)" == 200 ]]; }
+                      -H 'X-HomersLab-Person: forged')" == 302 && "$(code gifts /guest)" == 200 \
+                      && "$(code gifts /welcome)" == 200 && "$(code gifts /api/welcome)" == 200 \
+                      && "$(code gifts / -H 'Accept: text/html' -w '%{http_code} %{redirect_url}')" == "302 "*/welcome ]]; }
 forward_app() { [[ "$(docker compose exec -T authentik-worker ak shell -c \
   "from authentik.core.models import Application as A; print('OUT:', A.objects.filter(slug='$1').exists())" 2>/dev/null \
   | sed -n 's/^OUT: //p')" == True ]]; }
@@ -170,7 +173,7 @@ run_checks() {
   on notes  && { check "Memos: password sign-up refused (patched build)"  memos_pw_shut || true; }
   on chores && { check "Donetick: password login refused"                 donetick_pw_shut || true; }
   on places && { check "Dawarich: no password field"                      dawarich_no_pw || true; }
-  on gifts  && { check "Gifts: Authentik first, a forged X-HomersLab-* signs no one in, guest paths open" keepsake_gated || true; }
+  on gifts  && { check "Gifts: Authentik first, a forged X-HomersLab-* signs no one in, guest paths and the welcome page open" keepsake_gated || true; }
   on gifts  && { check "Gifts: you're its admin (authentik Admins)"       keepsake_admin || true; }
   on gifts  && google_on && { check "Gifts: Sign in with Google offered" google_source || true; }
   on gifts  && { check "home.$DOMAIN/about and /privacy public"         legal_pages || true; }

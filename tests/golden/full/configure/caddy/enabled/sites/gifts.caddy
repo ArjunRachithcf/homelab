@@ -5,7 +5,10 @@
 #   - every X-HomersLab-* header a client sends is deleted first, on every path, the guest paths included (they
 #     come from Caddy's address too: identity.strips_client_headers: all_paths);
 #   - only the guest paths pass without Authentik; everything else goes through forward-auth, and Caddy then sets
-#     the three headers itself from what the outpost said.
+#     the three headers itself from what the outpost said;
+#   - signed out, only the front door opened as a page (GET / from a browser) is sent to Keepsake's welcome page
+#     (/welcome, a guest path: its "Sign in" button is KEEPSAKE_SIGN_IN_URL, the outpost's start); every other path
+#     gets the outpost's answer (to Authentik) as before, and a deep link comes back to where it was.
 (keepsake) {
 	route {
 		request_header -X-HomersLab-*
@@ -14,9 +17,12 @@
 		request_header -X-HomersLab-Name
 		request_header -X-HomersLab-Role
 		# Keepsake's guest_paths (contracts/homerslab-app.yaml at KEEPSAKE_REF): the one place they are named here,
-		# and they must match the manifest's list exactly. Guests by link have no account; /api/guest* takes only a
-		# guest link's token or Keepsake's own guest session; the rest is the web shell's static files.
-		@keepsake_guest path /guest /assets/* /api/guest /api/guest/* /favicon.ico /favicon.svg /apple-touch-icon.png /site.webmanifest /icon-192.png /icon-512.png /maskable-512.png /sw.js
+		# and they must match the manifest's list exactly, on this one line (keepsake/build.sh reads it). Guests by link
+		# have no account; /api/guest* takes only a guest link's token or Keepsake's own guest session; /welcome and
+		# /api/welcome are the signed-out welcome page and its public settings (no household data);
+		# /api/calendar/*/keepsake.ics is a calendar following someone's link (no cookie, a 256-bit token as the one
+		# segment `*` matches; the Caddyfile's log filter keeps it out of the logs); the rest is the web shell's static files.
+		@keepsake_guest path /guest /welcome /assets/* /api/guest /api/guest/* /api/welcome /favicon.ico /favicon.svg /apple-touch-icon.png /site.webmanifest /icon-192.png /icon-512.png /maskable-512.png /sw.js /api/calendar/*/keepsake.ics
 		handle @keepsake_guest {
 			request_header -X-Authentik-*
 			reverse_proxy keepsake:8080
@@ -30,6 +36,26 @@
 				forward_auth authentik-server:9000 {
 					uri /outpost.goauthentik.io/auth/caddy
 					copy_headers X-Authentik-Uid X-Authentik-Name X-Authentik-Username X-Authentik-Groups
+					# Signed out, the outpost answers Caddy with a 302 to Authentik (never 401). Only the front door opened
+					# as a page goes to Keepsake's welcome (a guest path) instead; everything else, the API included, gets
+					# the outpost's answer as before. Every branch here must answer: one that writes nothing would pass the
+					# request on to Keepsake with no identity.
+					@keepsake_signed_out status 3xx
+					handle_response @keepsake_signed_out {
+						@keepsake_front_door {
+							method GET
+							path /
+							expression `{http.request.header.Sec-Fetch-Mode} == "navigate" || {http.request.header.Accept}.contains("text/html")`
+						}
+						handle @keepsake_front_door {
+							header Cache-Control no-store
+							# The query string is dropped on purpose: the welcome page takes none
+							redir * /welcome 302
+						}
+						handle {
+							copy_response
+						}
+					}
 				}
 				# The role from the groups (Authentik joins them with |): whole names only, so "kids-friends" or
 				# "authentik Admins 2" match nothing; an admin who is also a kid is an admin

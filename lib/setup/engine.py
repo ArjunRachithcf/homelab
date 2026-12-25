@@ -30,6 +30,7 @@ import shutil
 import subprocess
 import sys
 import tomllib
+import unicodedata
 from dataclasses import dataclass, field
 from pathlib import Path
 
@@ -232,6 +233,15 @@ def check_value(opt: dict, value: str) -> str | None:
     return None
 
 
+def edge_name_ok(value: str) -> bool:
+    """BRAND as Keepsake takes it for KEEPSAKE_EDGE_NAME (its edgeNameOf; it refuses to start otherwise): 1 to 40
+    letters, digits, spaces and . - ' once trimmed, at least one letter or digit; 40 counted as JavaScript does, in
+    UTF-16 code units (a letter beyond the BMP counts twice)"""
+    v = unicodedata.normalize("NFC", value.strip())
+    return (0 < len(v.encode("utf-16-le")) // 2 <= 40 and all(unicodedata.category(c)[0] in "LN" or c in " .'-" for c in v)
+            and any(unicodedata.category(c)[0] in "LN" for c in v))
+
+
 def options(comps: dict[str, dict], enabled: list[str]) -> dict[str, tuple[str, dict]]:
     return {k: (c, o) for c in enabled for k, o in comps[c].get("options", {}).items()}
 
@@ -295,6 +305,12 @@ def make_plan(comps: dict[str, dict], env: dict[str, str], chosen: list[str], gp
                 if v in seen:
                     invalid.append((k, f"the same /24 as {seen[v]}: two of the stack's networks can't share one"))
                 seen[v] = k
+    # Gifts hands BRAND to Keepsake as the sign-in's name (KEEPSAKE_EDGE_NAME), which refuses to start on anything else
+    if "gifts" in res.enabled and "BRAND" in opts and not any(k == "BRAND" for k, _ in invalid):
+        brand = write.get("BRAND") or env.get("BRAND") or str(opts["BRAND"][1].get("default", ""))
+        if not edge_name_ok(brand):
+            invalid.append(("BRAND", "with Gifts on: 1 to 40 letters, digits, spaces and . - ' (Keepsake names the "
+                                     "sign-in by it)"))
     prof = profiles(comps, res.enabled, platform)
     write["COMPONENTS"] = ",".join(res.enabled)
     write["COMPOSE_PROFILES"] = ",".join(prof)

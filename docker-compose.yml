@@ -768,7 +768,7 @@ services:
   keepsake:
     profiles: [gifts]
     <<: *hardening
-    image: homelab-keepsake:${KEEPSAKE_REF:-7357aaf503e37d9d6a404372d3d6f9682ecfd769}
+    image: homelab-keepsake:${KEEPSAKE_REF:-699b90ab111cc18d16268711bbbedf9e33b97d27}
     # Built locally, never pulled
     pull_policy: never
     restart: unless-stopped
@@ -792,9 +792,17 @@ services:
       # Files, never values: a value would show in `docker inspect`
       KEEPSAKE_SEALING_KEY_FILE: /keys/sealing.key
       KEEPSAKE_VAPID_KEY_FILE: /keys/vapid.key
-      # Web Push on (the browsers' push services only); "Add from a link" off: no shop listed
+      # Web Push (the browsers' push services), and "Add from a link" for any public shop: a signed-in member's link is
+      # read by Keepsake itself (https on port 443 to public addresses only, 2 MB, 10 s, 30 an hour each; ADR 0011)
       KEEPSAKE_EGRESS: "on"
-      KEEPSAKE_SHOP_HOSTS: ""
+      KEEPSAKE_SHOP_HOSTS: "*"
+      # What this Caddy promises (Keepsake's contracts/edge-paths-v1.md), each switching one thing on; unset, it stays
+      # off, and any other value stops Keepsake at start. Guests: caddy/components/gifts/sites.caddy lets guest_paths
+      # past Authentik, from the internet (:8444, the real client from NetBird's PROXY header) as well, and deletes every
+      # client-sent X-HomersLab-*. Calendars: /api/calendar/*/keepsake.ics is among them, and the Caddyfile's global log
+      # filter keeps its token (the path's middle segment) out of every log.
+      KEEPSAKE_EDGE_GUESTS: homerslab-guests-v1
+      KEEPSAKE_EDGE_CALENDARS: homerslab-calendars-v1
       # Authentik signs people in, so its addresses (read by Keepsake after KEEPSAKE_REF has them; an older pin ignores
       # them). Sign out: the brand's invalidation flow, which ends the Authentik session and with it every outpost's
       # session (Gifts' included). Not /outpost.goauthentik.io/sign_out: that ends Gifts' cookie only, then shows
@@ -802,6 +810,13 @@ services:
       KEEPSAKE_SIGN_OUT_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/flows/-/default/invalidation/
       # Admins: "Invite someone" (flow extended-family-invite-create, authentik/gifts.yaml; NetBird and their passkey)
       KEEPSAKE_INVITE_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/if/flow/extended-family-invite-create/
+      # Signed out, Caddy sends the front door to Keepsake's welcome page (caddy/components/gifts/sites.caddy); its
+      # "Sign in" is the outpost's own start, back to Gifts' home afterwards (a path on Gifts' origin: no domain here)
+      KEEPSAKE_SIGN_IN_URL: /outpost.goauthentik.io/start?rd=/
+      # What signs people in, by the name people read in Keepsake ("{name} signs you in", "People and roles come from
+      # {name}"): the brand, as on the sign-in pages. Keepsake allows 1 to 40 letters, digits, spaces and . - ' only
+      # (Home, Smith, The Smiths' Home, Zoë-Müller pass; a BRAND with & _ ! / or the curly ’ stops Keepsake at start)
+      KEEPSAKE_EDGE_NAME: ${BRAND:-Home}
     volumes:
       - keepsake-data:/data
       - ./keepsake/keys:/keys:ro,Z

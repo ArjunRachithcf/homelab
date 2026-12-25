@@ -32,7 +32,7 @@ Caddy (HTTPS on your mesh address), Authentik (one sign-in with passkeys and MFA
 | `ADMIN_NAME` | needed | Your name, as the sign-in pages and mails show it |
 | `NOTIFY_TO` | needed | Where the homelab's own mails go: failed jobs, drift, the outside heartbeat |
 | `CONTACT_EMAIL` | optional | The address the public privacy page (home.<domain>/privacy) gives for deletion requests; empty: NOTIFY_TO |
-| `BRAND` | default `Home` | How pages, mails and apps name this homelab (e.g. Smith) |
+| `BRAND` | default `Home` | How pages, mails and apps name this homelab (e.g. Smith); with Gifts on, 1-40 letters, digits, spaces and . - ' (Keepsake shows it as the sign-in's name) |
 | `BRAND_SLUG` | default `home` | The same as a short lowercase id (e.g. smith); keep it once set |
 | `SIGNIN_TITLE` | default `Sign in to Home` | Title of the sign-in page |
 | `PHONE_EXAMPLE` | default `+44 7700 900123` | Example phone number on the sign-up form |
@@ -269,7 +269,7 @@ Who does which chore and when, with phone apps; kids use it too. Public; only it
 
 ### Gifts (Keepsake, built here) (`gifts`)
 
-Wishes, celebrations and draws for the family; whoever a gift is for never learns of it, the server keeps the surprise. Built locally from a pinned commit (keepsake/build.sh). Public; sign-in through Authentik, guest links and Keepsake's own passkeys reach it without.
+Wishes, celebrations and draws for the family; whoever a gift is for never learns of it, the server keeps the surprise. Built locally from a pinned commit (keepsake/build.sh). Public; sign-in through Authentik, guest links, calendar links and Keepsake's own passkeys reach it without.
 
 - needs `core`
 - goes well with `backups`
@@ -279,7 +279,7 @@ Wishes, celebrations and draws for the family; whoever a gift is for never learn
 
 | Setting | | What it is |
 |---|---|---|
-| `KEEPSAKE_REF` | default `7357aaf503e37d9d6a404372d3d6f9682ecfd769` | Keepsake's commit (Gifts): a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh |
+| `KEEPSAKE_REF` | default `699b90ab111cc18d16268711bbbedf9e33b97d27` | Keepsake's commit (Gifts): a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh |
 | `GOOGLE_CLIENT_ID` | optional | Google OAuth client ID for the extended family's "Sign in with Google" (empty: invitations only) |
 | `GOOGLE_CLIENT_SECRET` | secret, asked | Google OAuth client secret (typed into the family wizard, never generated) |
 | `GIFTS_NTFY_TOPIC` | default `signups` | ntfy topic for Google sign-ups waiting for approval (component ntfy) |

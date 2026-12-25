@@ -54,6 +54,18 @@
 		# Only TCP is published, so don't advertise HTTP/3.
 		protocols h1 h2
 	}
+	# A calendar link's address is its key (Gifts: /api/calendar/<token>/keepsake.ics, a guest path), so no log keeps
+	# it (Keepsake's contracts/edge-paths-v1.md). No site keeps an access log, but the error log writes the request's
+	# uri, as sent, whenever an app is down (Keepsake restarting). Caddy's path matcher ignores case, repeated slashes
+	# and dot segments and decodes %-escapes (/api/%63alendar/<token>/..., /api%2Fcalendar/<token>/... pass the guest
+	# matcher too), so the whole uri goes, as "-", whenever it says "calendar" in any case or has a % at all: no
+	# spelling of the path gets past both. tests/caddy/logleak.py asks every one and reads the whole log.
+	log {
+		format filter {
+			request>uri regexp "(?i)^.*(calendar|%).*$" "-"
+			wrap json
+		}
+	}
 }
 
 http:// {

@@ -163,7 +163,14 @@ two differ, `INSTANCE.md` wins.
 - `keepsake/` (component gifts, RUNBOOK.md 7f, its `README.md`): Keepsake built from `KEEPSAKE_REF` (`build.sh`, which
   refuses a commit whose manifest `guest_paths` differ from `caddy/components/gifts/sites.caddy`), its keys as files in
   `keepsake/keys/` (`setup.sh keys`; never in `.env` or `backup.sh`'s archive). Caddy is its HomersLab edge: client
-  `X-HomersLab-*` stripped on every path, only the guest paths without Authentik. `authentik/gifts.yaml`: the app (family,
+  `X-HomersLab-*` stripped on every path, only the guest paths without Authentik (signed out, a browser's GET `/` goes to
+  Keepsake's `/welcome`, whose button is KEEPSAKE_SIGN_IN_URL; KEEPSAKE_EDGE_NAME is BRAND, which Keepsake
+  limits to 1-40 letters, digits, spaces and . - '). Guest links and calendar links are on (KEEPSAKE_EDGE_GUESTS,
+  KEEPSAKE_EDGE_CALENDARS: Caddy's promises, Keepsake's contracts/edge-paths-v1.md), from the internet too (:8444);
+  `/api/calendar/*/keepsake.ics` is a guest path whose token the Caddyfile's global log filter keeps out of every log
+  (the whole uri goes for any path saying "calendar" in any case or holding a %, so every spelling Caddy's matcher
+  decodes or cleans; `tests/caddy/logleak.py`). "Add from a link" reads any public shop
+  (KEEPSAKE_SHOP_HOSTS="*"). `authentik/gifts.yaml`: the app (family,
   kids, extended-family), the invitation flow `extended-family-invite` (made on the page `extended-family-invite-create`:
   admins over NetBird with their passkey, the home page's tile and Keepsake's KEEPSAKE_INVITE_URL, Caddy refuses it
   elsewhere; or `setup-ssh.sh invite NAME [DAYS]`), Google's

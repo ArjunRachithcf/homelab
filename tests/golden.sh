@@ -12,6 +12,7 @@
 #   authentik/    blueprints, rendered (comment lines left out)
 #   configure/    every file ./homelab configure writes
 #   caddy-matrix.txt  tests/caddy/matrix.py: what Caddy answers, request by request
+# And once for all instances: tests/caddy/logleak.py, no calendar link's token in Caddy's logs (needs caddy too).
 # Needs docker compose (no daemon). Without ansible-playbook or caddy their parts are skipped with a note,
 # and --update refuses (it would keep their old output).
 set -euo pipefail
@@ -43,6 +44,9 @@ if [[ -z "$ENV" ]]; then
   for f in tests/fixtures/*.env; do
     bash "$REPO/tests/golden.sh" --env "$f" --golden "tests/golden/$(basename "$f" .env)" ${UPDATE:+--update} || failed=1
   done
+  # The Caddyfile's log filter: a calendar link's token in no log, however the path is spelled (no golden: pass/fail)
+  if caddy_here; then python3 tests/caddy/logleak.py || failed=1
+  else echo "· caddy not on PATH: tests/caddy/logleak.py (calendar tokens kept out of Caddy's logs) not run"; fi
   exit $failed
 fi
 

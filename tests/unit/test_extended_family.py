@@ -298,9 +298,35 @@ class ExtendedFamily(unittest.TestCase):
                       "/if/flow/extended-family-invite-create/\n", svc)
         self.assertIn("KEEPSAKE_SIGN_OUT_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}"
                       "/flows/-/default/invalidation/\n", svc)
-        self.assertIn("/if/flow/extended-family-invite-create/", by_id["f-approve-invite"])
+        # signed out, the welcome page's button: the outpost's start on Gifts' own origin, back to its home
+        self.assertIn("KEEPSAKE_SIGN_IN_URL: /outpost.goauthentik.io/start?rd=/\n", svc)
+        # what signs people in, by the brand's name; Keepsake refuses to start on anything but 1 to 40 letters,
+        # digits, spaces and . - ' (its edgeNameOf), so the defaults and typical brands have to pass that
+        self.assertIn("KEEPSAKE_EDGE_NAME: ${BRAND:-Home}\n", svc)
+
         sys.path.insert(0, str(ROOT / "lib/setup"))
         import engine
+        edge_name_ok = engine.edge_name_ok
+        brands = [engine.components()["core"]["options"]["BRAND"]["default"]]
+        for env in (".env.example", "tests/fixtures/full.env"):
+            brands += re.findall(r"(?m)^BRAND=(.*)$", (ROOT / env).read_text())
+        # 40 in UTF-16 code units, as Keepsake counts: a letter beyond the BMP (𝐀, U+1D400) counts twice
+        for ok in brands + ["Smith", "The Smiths' Home", "Zoë-Müller", "St. Gallen", "x" * 40, "ë" * 40, "𝐀" * 20]:
+            self.assertTrue(edge_name_ok(ok), ok)
+        for bad in ("Smith & Co", "Smith_home", "Smiths’ Home", "Home!", "x" * 41, "𝐀" * 21, "x" * 39 + "𝐀"):
+            self.assertFalse(edge_name_ok(bad), bad)
+        # the setup engine refuses such a BRAND with Gifts on (./homelab setup, configure), and only then
+        comps = engine.components()
+        for bad in ("Smith & Co", " ", "x" * 41):
+            plan = engine.make_plan(comps, {}, ["gifts"], "none", given={"BRAND": bad})
+            self.assertIn("BRAND", [k for k, _ in plan.invalid], bad)
+        plan = engine.make_plan(comps, {"BRAND": "Smith & Co"}, ["gifts"], "none")  # already in .env
+        self.assertIn("BRAND", [k for k, _ in plan.invalid])
+        self.assertNotIn("BRAND", [k for k, _ in engine.make_plan(comps, {}, ["gifts"], "none").invalid])
+        plan = engine.make_plan(comps, {}, ["core"], "none", given={"BRAND": "Smith & Co"})
+        self.assertNotIn("gifts", plan.resolution.enabled)
+        self.assertNotIn("BRAND", [k for k, _ in plan.invalid])
+        self.assertIn("/if/flow/extended-family-invite-create/", by_id["f-approve-invite"])
         tile = next(t for t in engine.components()["gifts"]["tiles"] if t["id"] == "gifts-invite")
         self.assertEqual((tile["audience"], tile.get("netbird"), tile["url"]),
                          ("admin", True, "https://auth.%s/if/flow/extended-family-invite-create/"))

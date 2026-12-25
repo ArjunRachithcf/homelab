@@ -14,13 +14,43 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
     through forward-auth (`authentik/gifts.yaml`: family, kids, extended-family);
   - then Caddy sets the person (Authentik's stable uid, never the username), the name and the role (`admin` for
     `authentik Admins`, `kid` for `kids`, else `adult`; whole group names only).
+- **The welcome page.** Signed out, only the front door opened as a page (`GET /` with a browser's `Accept: text/html`
+  or `Sec-Fetch-Mode: navigate`) goes to Keepsake's `/welcome` (302, `no-store`) instead of straight to Authentik:
+  Keepsake's look, a word on what it is and a "Sign in" button. `/welcome` and `/api/welcome` (the page's public
+  settings: the button's address only, no household data) are guest paths. The button is `KEEPSAKE_SIGN_IN_URL`
+  (`/outpost.goauthentik.io/start?rd=/`: the outpost's own start, on Gifts' origin, back to Gifts' home after the
+  sign-in); unset, the page shows no button. Every other path, the API and deep links (`/wishes/…`) included, still
+  goes to Authentik and comes back to where it was.
 - **The first admin** is whoever Authentik calls admin: no setup link in HomersLab mode.
 - **Authentik's addresses** (read once `KEEPSAKE_REF` is a commit that has them; an older one ignores them):
   `KEEPSAKE_SIGN_OUT_URL` is the brand's invalidation flow (`/flows/-/default/invalidation/` on `auth.`), which ends
   the Authentik session and so every outpost session, Gifts' too (`/outpost.goauthentik.io/sign_out` would end Gifts'
   cookie only); `KEEPSAKE_INVITE_URL` is the admins' "Invite someone to Gifts" (flow `extended-family-invite-create`).
+- **The name people read** for what signs them in ("Home signs you in", "People and roles come from Home") is
+  `KEEPSAKE_EDGE_NAME`, set to `BRAND` as on the sign-in pages (unset, Keepsake says Homeward; an older
+  `KEEPSAKE_REF` ignores it). Only words change: the headers, `homerslab-v1` and the mode stay. Keepsake allows 1 to
+  40 letters, digits, spaces and `. - '` and refuses to start on anything else, so a `BRAND` with `&`, `_`, `!`, `/`
+  or the curly `’` needs changing first.
 - **The runtime**, as the manifest asks: your user, read-only root, `/tmp` on tmpfs, no capabilities, no new
-  privileges, 64 processes, 256 MB, a quarter of a CPU. No published port. Web Push on, "Add from a link" off (no shop listed).
+  privileges, 64 processes, 256 MB, a quarter of a CPU. No published port.
+- **What leaves the box** (`KEEPSAKE_EGRESS=on`): Web Push to the browsers' push services, and "Add from a link" for
+  any public shop (`KEEPSAKE_SHOP_HOSTS="*"`): the page behind a link a signed-in member pastes is read by Keepsake
+  itself, https on port 443 to public addresses only, 2 MB, 10 s, 30 pages an hour each (Keepsake's ADR 0011). It
+  comes from the home's address. A list of host names instead of `*` allows only those shops; `""` turns it off.
+- **Guest links** (`KEEPSAKE_EDGE_GUESTS=homerslab-guests-v1`): someone outside the family opens a wish list from a
+  link, from the internet too (`:8444`, NetBird's reverse proxy). Caddy keeps the promise that name stands for
+  (Keepsake's `contracts/edge-paths-v1.md`): exactly the `guest_paths` pass without Authentik, every client-sent
+  `X-HomersLab-*` is deleted there too, and Keepsake gets the real client address (PROXY protocol on `:8444`, no
+  `trusted_proxies`, so a client's own `X-Forwarded-For` is replaced), which its limits count by. A link's token is
+  256 bits and opens on two devices at most. Unset, Keepsake makes and opens no guest link (409) and the welcome page
+  still works.
+- **Calendar links** (`KEEPSAKE_EDGE_CALENDARS=homerslab-calendars-v1`): a member's calendar app follows
+  `/api/calendar/<token>/keepsake.ics`, a guest path (exactly one segment; Caddy's matcher ignores case and repeated
+  slashes, `tests/caddy/matrix.py` keeps both). The address is the key, so no log may keep it: the Caddyfile's global
+  log filter writes such a request's whole uri as `-` (no site keeps an access log, but Caddy's error log writes the
+  path whenever Keepsake is down): any uri that says "calendar" in any case or holds a %, since Caddy's matcher also
+  decodes %-escapes and drops dot segments (`/api/%63alendar/<token>/...`); `tests/caddy/logleak.py` asks every
+  spelling and reads the whole log. Unset, the path answers 404 and nothing changes at the edge.
 
 ## Building: `build.sh`
 
@@ -28,6 +58,51 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
 folder of its own (removed afterwards), checks the manifest's `guest_paths` against Caddy's list (if Keepsake changed them, it stops: change
 `sites.caddy` first) and builds Keepsake's own Dockerfile as `homelab-keepsake:<KEEPSAKE_REF>`. Upgrading:
 a new `KEEPSAKE_REF`, `./keepsake/build.sh`, `docker compose up -d keepsake`.
+
+**When Keepsake's guest paths change** (the welcome page added `/welcome` and `/api/welcome`, calendar links
+`/api/calendar/*/keepsake.ics`), the order matters: Keepsake first (new `KEEPSAKE_REF`, `./keepsake/build.sh`, which
+passes against the pulled `sites.caddy`, `docker compose up -d keepsake`), then `./homelab configure` and Caddy. A
+newer Keepsake behind the older Caddy behaves as before (its new paths stay behind Authentik); the newer Caddy in
+front of an older Keepsake would open a path it doesn't serve as a guest path. To roll back: Caddy first, then
+`KEEPSAKE_REF` and the container. A change to the `Caddyfile` itself (the calendar log filter) needs
+`docker compose up -d --force-recreate --no-deps caddy`, not a reload: it is a single-file mount.
+
+## Updating to guest links, calendar links and any shop
+
+From a Keepsake before link ends (Keepsake #31): the new one changes the database when it starts (migration
+`0014_link_ends`: share links end, open ones get 365 days) and has no way back, so keep a copy first.
+
+1. Bring the checkout up to date the way your instance does (`docs/instance/README.md`; not a `git pull` on top of
+   a held-back commit). If `.env` has a `KEEPSAKE_REF=` line, set it to the new pin: it wins over the default.
+2. A backup, finished: `./homelab run backup && ./homelab logs backup -f` (the first returns as soon as it starts).
+3. A plain copy for a fast way back (no private key needed; not encrypted, your user only; delete it once happy):
+
+       docker compose stop keepsake
+       (umask 077; docker run --rm --network none -v homelab_keepsake-data:/v:ro \
+         docker.io/library/python:3.13.9-alpine3.22 tar -C /v -cf - . > backups/keepsake-before.tar)
+
+4. `./homelab configure`, `./keepsake/build.sh` (it must say the guest paths are as Caddy has them),
+   `docker compose up -d keepsake`, then `docker compose up -d --force-recreate --no-deps caddy`.
+5. Check: `/welcome` signed out; a guest link on a phone on mobile data with NetBird off; a calendar link in a
+   calendar app, with Caddy's log showing `/api/calendar/-/…` only; "Add from a link" with a shop abroad;
+   `https://gifts.<domain>:9443/api/people` in a private window asks for a sign-in.
+
+**Turning one off, nothing rolled back:** remove `KEEPSAKE_EDGE_GUESTS`, `KEEPSAKE_EDGE_CALENDARS` or
+`KEEPSAKE_SHOP_HOSTS` from Keepsake's environment (or set the last to `""`) and `docker compose up -d keepsake`.
+Guest links then answer 409, calendar links 404; Caddy needs no change.
+
+**Rolling back:** the old Keepsake can't be trusted with the new database, so both go back.
+
+1. Caddy first: the earlier homelab commit (reverted where your instance's checkout comes from, then updated as in
+   step 1), `./homelab configure`, `docker compose up -d --force-recreate --no-deps caddy`.
+2. `KEEPSAKE_REF` back to the old SHA in `.env` (its image is still local), `docker compose stop keepsake`.
+3. The volume from the copy (whatever was added in Gifts since the update is lost):
+
+       tar -tf backups/keepsake-before.tar >/dev/null &&
+       docker run --rm -i --network none -v homelab_keepsake-data:/v docker.io/library/python:3.13.9-alpine3.22 \
+         sh -c 'cd /v && find . -mindepth 1 -delete && tar -xpf -' < backups/keepsake-before.tar
+
+4. `./keepsake/build.sh`, `docker compose up -d keepsake`.
 
 ## The keys: `setup.sh keys`
 

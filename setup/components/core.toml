@@ -129,7 +129,7 @@ required = true
 help = "The address the public privacy page (home.<domain>/privacy) gives for deletion requests; empty: NOTIFY_TO"
 type = "email"
 [options.BRAND]
-help = "How pages, mails and apps name this homelab (e.g. Smith)"
+help = "How pages, mails and apps name this homelab (e.g. Smith); with Gifts on, 1-40 letters, digits, spaces and . - ' (Keepsake shows it as the sign-in's name)"
 type = "text"
 default = "Home"
 required = true
