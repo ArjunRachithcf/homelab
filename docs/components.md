@@ -32,7 +32,7 @@ Caddy (HTTPS on your mesh address), Authentik (one sign-in with passkeys and MFA
 | `ADMIN_NAME` | needed | Your name, as the sign-in pages and mails show it |
 | `NOTIFY_TO` | needed | Where the homelab's own mails go: failed jobs, drift, the outside heartbeat |
 | `CONTACT_EMAIL` | optional | The address the public privacy page (home.<domain>/privacy) gives for deletion requests; empty: NOTIFY_TO |
-| `BRAND` | default `Home` | How pages, mails and apps name this homelab (e.g. Smith) |
+| `BRAND` | default `Home` | How pages, mails and apps name this homelab (e.g. Smith); with Gifts on, 1-40 letters, digits, spaces and . - ' (Keepsake shows it as the sign-in's name) |
 | `BRAND_SLUG` | default `home` | The same as a short lowercase id (e.g. smith); keep it once set |
 | `SIGNIN_TITLE` | default `Sign in to Home` | Title of the sign-in page |
 | `PHONE_EXAMPLE` | default `+44 7700 900123` | Example phone number on the sign-up form |

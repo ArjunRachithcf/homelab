@@ -3,7 +3,6 @@ app binds some group (an app without bindings opens to anyone signed in), the ho
 the Google source never links to an existing account by address, and the invitation flow enrols with a passkey only."""
 import re
 import sys
-import unicodedata
 import unittest
 from pathlib import Path
 
@@ -305,12 +304,9 @@ class ExtendedFamily(unittest.TestCase):
         # digits, spaces and . - ' (its edgeNameOf), so the defaults and typical brands have to pass that
         self.assertIn("KEEPSAKE_EDGE_NAME: ${BRAND:-Home}\n", svc)
 
-        def edge_name_ok(v):
-            v = unicodedata.normalize("NFC", v.strip())
-            return (0 < len(v) <= 40 and all(unicodedata.category(c)[0] in "LN" or c in " .'-" for c in v)
-                    and any(unicodedata.category(c)[0] in "LN" for c in v))
         sys.path.insert(0, str(ROOT / "lib/setup"))
         import engine
+        edge_name_ok = engine.edge_name_ok
         brands = [engine.components()["core"]["options"]["BRAND"]["default"]]
         for env in (".env.example", "tests/fixtures/full.env"):
             brands += re.findall(r"(?m)^BRAND=(.*)$", (ROOT / env).read_text())
@@ -318,6 +314,17 @@ class ExtendedFamily(unittest.TestCase):
             self.assertTrue(edge_name_ok(ok), ok)
         for bad in ("Smith & Co", "Smith_home", "Smiths’ Home", "Home!", "x" * 41):
             self.assertFalse(edge_name_ok(bad), bad)
+        # the setup engine refuses such a BRAND with Gifts on (./homelab setup, configure), and only then
+        comps = engine.components()
+        for bad in ("Smith & Co", " ", "x" * 41):
+            plan = engine.make_plan(comps, {}, ["gifts"], "none", given={"BRAND": bad})
+            self.assertIn("BRAND", [k for k, _ in plan.invalid], bad)
+        plan = engine.make_plan(comps, {"BRAND": "Smith & Co"}, ["gifts"], "none")  # already in .env
+        self.assertIn("BRAND", [k for k, _ in plan.invalid])
+        self.assertNotIn("BRAND", [k for k, _ in engine.make_plan(comps, {}, ["gifts"], "none").invalid])
+        plan = engine.make_plan(comps, {}, ["core"], "none", given={"BRAND": "Smith & Co"})
+        self.assertNotIn("gifts", plan.resolution.enabled)
+        self.assertNotIn("BRAND", [k for k, _ in plan.invalid])
         self.assertIn("/if/flow/extended-family-invite-create/", by_id["f-approve-invite"])
         tile = next(t for t in engine.components()["gifts"]["tiles"] if t["id"] == "gifts-invite")
         self.assertEqual((tile["audience"], tile.get("netbird"), tile["url"]),
