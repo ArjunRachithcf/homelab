@@ -805,6 +805,10 @@ services:
       # Signed out, Caddy sends the front door to Keepsake's welcome page (caddy/components/gifts/sites.caddy); its
       # "Sign in" is the outpost's own start, back to Gifts' home afterwards (a path on Gifts' origin: no domain here)
       KEEPSAKE_SIGN_IN_URL: /outpost.goauthentik.io/start?rd=/
+      # What signs people in, by the name people read in Keepsake ("{name} signs you in", "People and roles come from
+      # {name}"): the brand, as on the sign-in pages. Keepsake allows 1 to 40 letters, digits, spaces and . - ' only
+      # (Home, Smith, The Smiths' Home, Zoë-Müller pass; a BRAND with & _ ! / or the curly ’ stops Keepsake at start)
+      KEEPSAKE_EDGE_NAME: ${BRAND:-Home}
     volumes:
       - keepsake-data:/data
       - ./keepsake/keys:/keys:ro,Z

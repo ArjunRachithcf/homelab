@@ -26,6 +26,11 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
   `KEEPSAKE_SIGN_OUT_URL` is the brand's invalidation flow (`/flows/-/default/invalidation/` on `auth.`), which ends
   the Authentik session and so every outpost session, Gifts' too (`/outpost.goauthentik.io/sign_out` would end Gifts'
   cookie only); `KEEPSAKE_INVITE_URL` is the admins' "Invite someone to Gifts" (flow `extended-family-invite-create`).
+- **The name people read** for what signs them in ("Home signs you in", "People and roles come from Home") is
+  `KEEPSAKE_EDGE_NAME`, set to `BRAND` as on the sign-in pages (unset, Keepsake says Homeward; an older
+  `KEEPSAKE_REF` ignores it). Only words change: the headers, `homerslab-v1` and the mode stay. Keepsake allows 1 to
+  40 letters, digits, spaces and `. - '` and refuses to start on anything else, so a `BRAND` with `&`, `_`, `!`, `/`
+  or the curly `’` needs changing first.
 - **The runtime**, as the manifest asks: your user, read-only root, `/tmp` on tmpfs, no capabilities, no new
   privileges, 64 processes, 256 MB, a quarter of a CPU. No published port. Web Push on, "Add from a link" off (no shop listed).
 

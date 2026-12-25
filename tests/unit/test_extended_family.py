@@ -3,6 +3,7 @@ app binds some group (an app without bindings opens to anyone signed in), the ho
 the Google source never links to an existing account by address, and the invitation flow enrols with a passkey only."""
 import re
 import sys
+import unicodedata
 import unittest
 from pathlib import Path
 
@@ -300,9 +301,24 @@ class ExtendedFamily(unittest.TestCase):
                       "/flows/-/default/invalidation/\n", svc)
         # signed out, the welcome page's button: the outpost's start on Gifts' own origin, back to its home
         self.assertIn("KEEPSAKE_SIGN_IN_URL: /outpost.goauthentik.io/start?rd=/\n", svc)
-        self.assertIn("/if/flow/extended-family-invite-create/", by_id["f-approve-invite"])
+        # what signs people in, by the brand's name; Keepsake refuses to start on anything but 1 to 40 letters,
+        # digits, spaces and . - ' (its edgeNameOf), so the defaults and typical brands have to pass that
+        self.assertIn("KEEPSAKE_EDGE_NAME: ${BRAND:-Home}\n", svc)
+
+        def edge_name_ok(v):
+            v = unicodedata.normalize("NFC", v.strip())
+            return (0 < len(v) <= 40 and all(unicodedata.category(c)[0] in "LN" or c in " .'-" for c in v)
+                    and any(unicodedata.category(c)[0] in "LN" for c in v))
         sys.path.insert(0, str(ROOT / "lib/setup"))
         import engine
+        brands = [engine.components()["core"]["options"]["BRAND"]["default"]]
+        for env in (".env.example", "tests/fixtures/full.env"):
+            brands += re.findall(r"(?m)^BRAND=(.*)$", (ROOT / env).read_text())
+        for ok in brands + ["Smith", "The Smiths' Home", "Zoë-Müller", "St. Gallen"]:
+            self.assertTrue(edge_name_ok(ok), ok)
+        for bad in ("Smith & Co", "Smith_home", "Smiths’ Home", "Home!", "x" * 41):
+            self.assertFalse(edge_name_ok(bad), bad)
+        self.assertIn("/if/flow/extended-family-invite-create/", by_id["f-approve-invite"])
         tile = next(t for t in engine.components()["gifts"]["tiles"] if t["id"] == "gifts-invite")
         self.assertEqual((tile["audience"], tile.get("netbird"), tile["url"]),
                          ("admin", True, "https://auth.%s/if/flow/extended-family-invite-create/"))

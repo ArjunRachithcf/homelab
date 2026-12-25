@@ -164,7 +164,8 @@ two differ, `INSTANCE.md` wins.
   refuses a commit whose manifest `guest_paths` differ from `caddy/components/gifts/sites.caddy`), its keys as files in
   `keepsake/keys/` (`setup.sh keys`; never in `.env` or `backup.sh`'s archive). Caddy is its HomersLab edge: client
   `X-HomersLab-*` stripped on every path, only the guest paths without Authentik (signed out, a browser's GET `/` goes to
-  Keepsake's `/welcome`, whose button is KEEPSAKE_SIGN_IN_URL). `authentik/gifts.yaml`: the app (family,
+  Keepsake's `/welcome`, whose button is KEEPSAKE_SIGN_IN_URL; KEEPSAKE_EDGE_NAME is BRAND, which Keepsake
+  limits to 1-40 letters, digits, spaces and . - '). `authentik/gifts.yaml`: the app (family,
   kids, extended-family), the invitation flow `extended-family-invite` (made on the page `extended-family-invite-create`:
   admins over NetBird with their passkey, the home page's tile and Keepsake's KEEPSAKE_INVITE_URL, Caddy refuses it
   elsewhere; or `setup-ssh.sh invite NAME [DAYS]`), Google's
