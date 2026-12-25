@@ -310,9 +310,10 @@ class ExtendedFamily(unittest.TestCase):
         brands = [engine.components()["core"]["options"]["BRAND"]["default"]]
         for env in (".env.example", "tests/fixtures/full.env"):
             brands += re.findall(r"(?m)^BRAND=(.*)$", (ROOT / env).read_text())
-        for ok in brands + ["Smith", "The Smiths' Home", "Zoë-Müller", "St. Gallen"]:
+        # 40 in UTF-16 code units, as Keepsake counts: a letter beyond the BMP (𝐀, U+1D400) counts twice
+        for ok in brands + ["Smith", "The Smiths' Home", "Zoë-Müller", "St. Gallen", "x" * 40, "ë" * 40, "𝐀" * 20]:
             self.assertTrue(edge_name_ok(ok), ok)
-        for bad in ("Smith & Co", "Smith_home", "Smiths’ Home", "Home!", "x" * 41):
+        for bad in ("Smith & Co", "Smith_home", "Smiths’ Home", "Home!", "x" * 41, "𝐀" * 21, "x" * 39 + "𝐀"):
             self.assertFalse(edge_name_ok(bad), bad)
         # the setup engine refuses such a BRAND with Gifts on (./homelab setup, configure), and only then
         comps = engine.components()

@@ -235,9 +235,10 @@ def check_value(opt: dict, value: str) -> str | None:
 
 def edge_name_ok(value: str) -> bool:
     """BRAND as Keepsake takes it for KEEPSAKE_EDGE_NAME (its edgeNameOf; it refuses to start otherwise): 1 to 40
-    letters, digits, spaces and . - ' once trimmed, at least one letter or digit"""
+    letters, digits, spaces and . - ' once trimmed, at least one letter or digit; 40 counted as JavaScript does, in
+    UTF-16 code units (a letter beyond the BMP counts twice)"""
     v = unicodedata.normalize("NFC", value.strip())
-    return (0 < len(v) <= 40 and all(unicodedata.category(c)[0] in "LN" or c in " .'-" for c in v)
+    return (0 < len(v.encode("utf-16-le")) // 2 <= 40 and all(unicodedata.category(c)[0] in "LN" or c in " .'-" for c in v)
             and any(unicodedata.category(c)[0] in "LN" for c in v))
 
 
