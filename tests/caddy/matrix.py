@@ -309,6 +309,8 @@ def stub_handler(name: str, domain: str):
                 else:
                     self.send_response(302)
                     self.send_header("Location", f"https://auth.{domain}/outpost.goauthentik.io/start?rd=stub")
+                    # like the real outpost's session cookie: Gifts' redirect to its welcome page must not pass it on
+                    self.send_header("Set-Cookie", "authentik_proxy_stub=x; Path=/; Secure; HttpOnly")
                     self.send_header("Content-Length", "0")
                     self.end_headers()
                 return
@@ -376,6 +378,8 @@ def one(conn: http.client.HTTPConnection, real_port: int, host: str, method: str
             (DUMP / sha).write_bytes(body)
     else:
         what = "-"
+    if loc == "/welcome":   # Gifts signed out, its front door: never cached, never the outpost's cookie
+        what += f" cache-control={r.getheader('Cache-Control') or '-'} set-cookie={'yes' if r.getheader('Set-Cookie') else '-'}"
     if r.getheader("Connection", "").lower() == "close":
         conn.close()
     return f"{r.status} {loc or '-'} {what}"
