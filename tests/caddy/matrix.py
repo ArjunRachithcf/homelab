@@ -115,8 +115,16 @@ CREDENTIALS = [
         ("GET", "/api/guests"), ("GET", "/api/guestx"), ("GET", "/assets"), ("GET", "/icon-1024.png"), ("GET", "/favicon.png"),
         ("GET", "/passkey"), ("GET", "/enrol"), ("POST", "/api/auth/sign-in/options"), ("GET", "/api/auth/session"),
         ("GET", "/assets/../api/people"), ("GET", "/assets/%2e%2e/api/people"), ("GET", "/api/guest/../people"),
-        ("GET", "//api/people"))],
+        ("GET", "//api/people"), ("GET", "/welcome"), ("GET", "/api/welcome"), ("GET", "/welcome/"), ("GET", "/welcomex"),
+        ("GET", "/welcome/../api/people"), ("GET", "/api/welcomex"), ("GET", "/api/welcome/x"))],
     ("gifts", "GET", "/api/people", {"X-Matrix-Probe": "homerslab", "Cookie": "__Host-keepsake_session=x"}),
+    # Signed out, the front door opened as a page (a browser's Accept, or its Sec-Fetch-Mode) goes to Keepsake's welcome
+    # page; anything else, the same request with another method or path included, still gets Authentik's answer
+    *[("gifts", m, path, {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB, **h}) for h in (
+        {"Accept": "text/html,application/xhtml+xml,*/*;q=0.8"}, {"Sec-Fetch-Mode": "navigate"},
+        {"Accept": "application/json"}, {"Sec-Fetch-Mode": "cors"})
+      for m, path in (("GET", "/"), ("GET", "/?x=1"), ("HEAD", "/"), ("POST", "/"), ("GET", "/wishes/x"),
+                      ("GET", "/api/people"))],
     # Philobiblos (its edge, NetBird only): no path without Authentik, its health, its web shell's files and a phone
     # share's token included; a client's own X-HomersLab-* and encoded name never reach it
     *[("philobiblos", m, path,
@@ -167,6 +175,10 @@ SIGNED_IN = [
     *[("gifts", "GET", "/api/people", {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB}, u)
       for u in ("anna", "kim", "admin", "nog", "kidsf", "ext", "adkid", "admins2")],
     ("gifts", "GET", "/guest", {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB}, "anna"),
+    # opened as a page while signed in: the app itself, the identity Authentik's (never the welcome page, never the claims)
+    *[("gifts", "GET", "/", {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB, **h}, "anna")
+      for h in ({"Accept": "text/html"}, {"Sec-Fetch-Mode": "navigate"})],
+    ("gifts", "GET", "/welcome", {"X-Matrix-Probe": "homerslab", **FORGED_HOMERSLAB}, "anna"),
     # Philobiblos: signed in, Caddy says who (Authentik's uid, the name percent-encoded) and the role; a client's own
     # claims never survive
     *[("philobiblos", "GET", "/api/household", {"X-Matrix-Probe": "homerslab", "X-Authentik-Name-Encoded": "Forged",

@@ -1614,6 +1614,7 @@
         "KEEPSAKE_ORIGIN": "https://gifts.example.com:9443",
         "KEEPSAKE_SEALING_KEY_FILE": "/keys/sealing.key",
         "KEEPSAKE_SHOP_HOSTS": "",
+        "KEEPSAKE_SIGN_IN_URL": "/outpost.goauthentik.io/start?rd=/",
         "KEEPSAKE_SIGN_OUT_URL": "https://auth.example.com:9443/flows/-/default/invalidation/",
         "KEEPSAKE_TRUSTED_PROXY": "172.21.1.11",
         "KEEPSAKE_TZ": "Europe/Zurich",

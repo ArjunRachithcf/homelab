@@ -14,6 +14,13 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
     through forward-auth (`authentik/gifts.yaml`: family, kids, extended-family);
   - then Caddy sets the person (Authentik's stable uid, never the username), the name and the role (`admin` for
     `authentik Admins`, `kid` for `kids`, else `adult`; whole group names only).
+- **The welcome page.** Signed out, only the front door opened as a page (`GET /` with a browser's `Accept: text/html`
+  or `Sec-Fetch-Mode: navigate`) goes to Keepsake's `/welcome` (302, `no-store`) instead of straight to Authentik:
+  Keepsake's look, a word on what it is and a "Sign in" button. `/welcome` and `/api/welcome` (the page's public
+  settings: the button's address only, no household data) are guest paths. The button is `KEEPSAKE_SIGN_IN_URL`
+  (`/outpost.goauthentik.io/start?rd=/`: the outpost's own start, on Gifts' origin, back to Gifts' home after the
+  sign-in); unset, the page shows no button. Every other path, the API and deep links (`/wishes/…`) included, still
+  goes to Authentik and comes back to where it was.
 - **The first admin** is whoever Authentik calls admin: no setup link in HomersLab mode.
 - **Authentik's addresses** (read once `KEEPSAKE_REF` is a commit that has them; an older one ignores them):
   `KEEPSAKE_SIGN_OUT_URL` is the brand's invalidation flow (`/flows/-/default/invalidation/` on `auth.`), which ends
@@ -28,6 +35,12 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
 folder of its own (removed afterwards), checks the manifest's `guest_paths` against Caddy's list (if Keepsake changed them, it stops: change
 `sites.caddy` first) and builds Keepsake's own Dockerfile as `homelab-keepsake:<KEEPSAKE_REF>`. Upgrading:
 a new `KEEPSAKE_REF`, `./keepsake/build.sh`, `docker compose up -d keepsake`.
+
+**When Keepsake's guest paths change** (the welcome page added `/welcome` and `/api/welcome`), the order matters:
+Keepsake first (new `KEEPSAKE_REF`, `./keepsake/build.sh`, which passes against the pulled `sites.caddy`,
+`docker compose up -d keepsake`), then `./homelab configure` and Caddy's reload. A newer Keepsake behind the older
+Caddy behaves as before (its new paths stay behind Authentik); the newer Caddy in front of an older Keepsake would
+open a path it doesn't serve as a guest path. To roll back: Caddy first, then `KEEPSAKE_REF` and the container.
 
 ## The keys: `setup.sh keys`
 

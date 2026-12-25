@@ -298,6 +298,8 @@ class ExtendedFamily(unittest.TestCase):
                       "/if/flow/extended-family-invite-create/\n", svc)
         self.assertIn("KEEPSAKE_SIGN_OUT_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}"
                       "/flows/-/default/invalidation/\n", svc)
+        # signed out, the welcome page's button: the outpost's start on Gifts' own origin, back to its home
+        self.assertIn("KEEPSAKE_SIGN_IN_URL: /outpost.goauthentik.io/start?rd=/\n", svc)
         self.assertIn("/if/flow/extended-family-invite-create/", by_id["f-approve-invite"])
         sys.path.insert(0, str(ROOT / "lib/setup"))
         import engine

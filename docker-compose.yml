@@ -802,6 +802,9 @@ services:
       KEEPSAKE_SIGN_OUT_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/flows/-/default/invalidation/
       # Admins: "Invite someone" (flow extended-family-invite-create, authentik/gifts.yaml; NetBird and their passkey)
       KEEPSAKE_INVITE_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/if/flow/extended-family-invite-create/
+      # Signed out, Caddy sends the front door to Keepsake's welcome page (caddy/components/gifts/sites.caddy); its
+      # "Sign in" is the outpost's own start, back to Gifts' home afterwards (a path on Gifts' origin: no domain here)
+      KEEPSAKE_SIGN_IN_URL: /outpost.goauthentik.io/start?rd=/
     volumes:
       - keepsake-data:/data
       - ./keepsake/keys:/keys:ro,Z
