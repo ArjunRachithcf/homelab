@@ -92,7 +92,7 @@ keepsake_keys() { ./keepsake/setup.sh status 2>/dev/null | tail -n1 | grep -qx o
 # Philobiblos's sealing key (philobiblos/setup.sh: a file in philobiblos/keys/, never .env, never shown)
 philobiblos_keys() { ./philobiblos/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
 memos_image() { docker image inspect "homelab-memos:$(_existing MEMOS_TAG || echo 26.11.3)-sso"; }
-keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 699b90ab111cc18d16268711bbbedf9e33b97d27)"; }
+keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 3cfd259b5e779dc2948ad7f44eefe76f93050f13)"; }
 all_running() { local s; for s in "${NEW_SERVICES[@]}"; do running "$s" || return 1; done; }
 all_oidc()    { local s; for s in "${SLUGS[@]}"; do oidc_app "$s" || return 1; done; }
 # Each app's own health path through Caddy (the same as the home page's status lines)
