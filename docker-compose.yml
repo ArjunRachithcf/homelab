@@ -792,9 +792,17 @@ services:
       # Files, never values: a value would show in `docker inspect`
       KEEPSAKE_SEALING_KEY_FILE: /keys/sealing.key
       KEEPSAKE_VAPID_KEY_FILE: /keys/vapid.key
-      # Web Push on (the browsers' push services only); "Add from a link" off: no shop listed
+      # Web Push (the browsers' push services), and "Add from a link" for any public shop: a signed-in member's link is
+      # read by Keepsake itself (https on port 443 to public addresses only, 2 MB, 10 s, 30 an hour each; ADR 0011)
       KEEPSAKE_EGRESS: "on"
-      KEEPSAKE_SHOP_HOSTS: ""
+      KEEPSAKE_SHOP_HOSTS: "*"
+      # What this Caddy promises (Keepsake's contracts/edge-paths-v1.md), each switching one thing on; unset, it stays
+      # off, and any other value stops Keepsake at start. Guests: caddy/components/gifts/sites.caddy lets guest_paths
+      # past Authentik, from the internet (:8444, the real client from NetBird's PROXY header) as well, and deletes every
+      # client-sent X-HomersLab-*. Calendars: /api/calendar/*/keepsake.ics is among them, and the Caddyfile's global log
+      # filter keeps its token (the path's middle segment) out of every log.
+      KEEPSAKE_EDGE_GUESTS: homerslab-guests-v1
+      KEEPSAKE_EDGE_CALENDARS: homerslab-calendars-v1
       # Authentik signs people in, so its addresses (read by Keepsake after KEEPSAKE_REF has them; an older pin ignores
       # them). Sign out: the brand's invalidation flow, which ends the Authentik session and with it every outpost's
       # session (Gifts' included). Not /outpost.goauthentik.io/sign_out: that ends Gifts' cookie only, then shows

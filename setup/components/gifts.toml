@@ -1,5 +1,5 @@
 title = "Gifts (Keepsake, built here)"
-description = "Wishes, celebrations and draws for the family; whoever a gift is for never learns of it, the server keeps the surprise. Built locally from a pinned commit (keepsake/build.sh). Public; sign-in through Authentik, guest links and Keepsake's own passkeys reach it without."
+description = "Wishes, celebrations and draws for the family; whoever a gift is for never learns of it, the server keeps the surprise. Built locally from a pinned commit (keepsake/build.sh). Public; sign-in through Authentik, guest links, calendar links and Keepsake's own passkeys reach it without."
 category = "apps"
 core = false
 requires = ["core"]

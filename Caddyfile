@@ -54,6 +54,16 @@
 		# Only TCP is published, so don't advertise HTTP/3.
 		protocols h1 h2
 	}
+	# A calendar link's address is its key (Gifts: /api/calendar/<token>/keepsake.ics, a guest path), so no log keeps
+	# it (Keepsake's contracts/edge-paths-v1.md). No site keeps an access log, but the error log writes the request's
+	# uri whenever an app is down (Keepsake restarting). Case-blind and across repeated slashes, as Caddy's path matcher
+	# is: /API/CALENDAR/<token>/... and /api//calendar/<token>/... pass the guest matcher too.
+	log {
+		format filter {
+			request>uri regexp "(?i)/api/+calendar/+[^/?]+" "/api/calendar/-"
+			wrap json
+		}
+	}
 }
 
 http:// {

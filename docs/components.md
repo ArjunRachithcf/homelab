@@ -269,7 +269,7 @@ Who does which chore and when, with phone apps; kids use it too. Public; only it
 
 ### Gifts (Keepsake, built here) (`gifts`)
 
-Wishes, celebrations and draws for the family; whoever a gift is for never learns of it, the server keeps the surprise. Built locally from a pinned commit (keepsake/build.sh). Public; sign-in through Authentik, guest links and Keepsake's own passkeys reach it without.
+Wishes, celebrations and draws for the family; whoever a gift is for never learns of it, the server keeps the surprise. Built locally from a pinned commit (keepsake/build.sh). Public; sign-in through Authentik, guest links, calendar links and Keepsake's own passkeys reach it without.
 
 - needs `core`
 - goes well with `backups`

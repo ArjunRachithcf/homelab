@@ -116,7 +116,16 @@ CREDENTIALS = [
         ("GET", "/passkey"), ("GET", "/enrol"), ("POST", "/api/auth/sign-in/options"), ("GET", "/api/auth/session"),
         ("GET", "/assets/../api/people"), ("GET", "/assets/%2e%2e/api/people"), ("GET", "/api/guest/../people"),
         ("GET", "//api/people"), ("GET", "/welcome"), ("GET", "/api/welcome"), ("GET", "/welcome/"), ("GET", "/welcomex"),
-        ("GET", "/welcome/../api/people"), ("GET", "/api/welcomex"), ("GET", "/api/welcome/x"))],
+        ("GET", "/welcome/../api/people"), ("GET", "/api/welcomex"), ("GET", "/api/welcome/x"),
+        # A calendar link: exactly one segment between /api/calendar/ and /keepsake.ics passes, with any method, in any
+        # case and across repeated slashes (Caddy's path matcher); two segments, another file, an empty or encoded
+        # segment, a trailing slash or a way past it goes to Authentik
+        ("GET", "/api/calendar/abc/keepsake.ics"), ("POST", "/api/calendar/abc/keepsake.ics"),
+        ("GET", "/API/CALENDAR/abc/KEEPSAKE.ICS"), ("GET", "//api//calendar//abc//keepsake.ics"),
+        ("GET", "/api/calendar/a/b/keepsake.ics"), ("GET", "/api/calendar/abc/other.ics"), ("GET", "/api/calendar"),
+        ("GET", "/api/calendar/abc/../../people"), ("GET", "/api/calendar/a%2Fb/keepsake.ics"),
+        ("GET", "/api/calendar//keepsake.ics"), ("GET", "/api/calendar/abc/keepsake.ics/"),
+        ("GET", "/api/calendar/..%2f..%2fpeople/keepsake.ics"))],
     ("gifts", "GET", "/api/people", {"X-Matrix-Probe": "homerslab", "Cookie": "__Host-keepsake_session=x"}),
     # Signed out, the front door opened as a page (a browser's Accept, or its Sec-Fetch-Mode) goes to Keepsake's welcome
     # page; anything else, the same request with another method or path included, still gets Authentik's answer
