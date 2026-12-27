@@ -1612,6 +1612,7 @@
         "KEEPSAKE_EDGE_NAME": "Example",
         "KEEPSAKE_EGRESS": "on",
         "KEEPSAKE_INVITE_URL": "https://auth.example.com:9443/if/flow/extended-family-invite-create/",
+        "KEEPSAKE_JOIN_URL": "https://auth.example.com:9443/source/oauth/login/google/",
         "KEEPSAKE_KEYS_DIR": "/keys",
         "KEEPSAKE_MODE": "homerslab",
         "KEEPSAKE_ORIGIN": "https://gifts.example.com:9443",
@@ -1623,7 +1624,7 @@
         "KEEPSAKE_TZ": "Europe/Zurich",
         "KEEPSAKE_VAPID_KEY_FILE": "/keys/vapid.key"
       },
-      "image": "homelab-keepsake:3cfd259b5e779dc2948ad7f44eefe76f93050f13",
+      "image": "homelab-keepsake:be9ad7b3b4de208077df7ac02f1b8244a99293d9",
       "mem_limit": "268435456",
       "memswap_limit": "268435456",
       "networks": {},

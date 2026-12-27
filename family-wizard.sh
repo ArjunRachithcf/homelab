@@ -92,7 +92,7 @@ keepsake_keys() { ./keepsake/setup.sh status 2>/dev/null | tail -n1 | grep -qx o
 # Philobiblos's sealing key (philobiblos/setup.sh: a file in philobiblos/keys/, never .env, never shown)
 philobiblos_keys() { ./philobiblos/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
 memos_image() { docker image inspect "homelab-memos:$(_existing MEMOS_TAG || echo 26.11.3)-sso"; }
-keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 3cfd259b5e779dc2948ad7f44eefe76f93050f13)"; }
+keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo be9ad7b3b4de208077df7ac02f1b8244a99293d9)"; }
 all_running() { local s; for s in "${NEW_SERVICES[@]}"; do running "$s" || return 1; done; }
 all_oidc()    { local s; for s in "${SLUGS[@]}"; do oidc_app "$s" || return 1; done; }
 # Each app's own health path through Caddy (the same as the home page's status lines)
@@ -412,6 +412,8 @@ stage_google() {
     note "Your phone: ./ntfy/setup.sh user $(whoami) $(_existing GIFTS_NTFY_TOPIC || echo signups) (reads that topic)."
   fi
   ./authentik/setup-ssh.sh component gifts || FAILED+=("authentik/setup-ssh.sh component gifts")
+  # Keepsake's welcome page gets its "New in the family?" door (KEEPSAKE_JOIN_URL, set once the client ID and secret are)
+  docker compose up -d --no-deps keepsake >/dev/null || FAILED+=("Keepsake with the door for someone new")
   retry_check "Gifts: Sign in with Google offered" google_source || true
   pause
 }

@@ -16,8 +16,9 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
     `authentik Admins`, `kid` for `kids`, else `adult`; whole group names only).
 - **The welcome page.** Signed out, only the front door opened as a page (`GET /` with a browser's `Accept: text/html`
   or `Sec-Fetch-Mode: navigate`) goes to Keepsake's `/welcome` (302, `no-store`) instead of straight to Authentik:
-  Keepsake's look, a word on what it is and a "Sign in" button. `/welcome` and `/api/welcome` (the page's public
-  settings: the button's address only, no household data) are guest paths. The button is `KEEPSAKE_SIGN_IN_URL`
+  Keepsake's look, a word on what it is, a "Sign in" button and a "New in the family?" door. `/welcome` and
+  `/api/welcome` (the page's public settings: the sign-in and join addresses and the brand's name, no household data)
+  are guest paths. The button is `KEEPSAKE_SIGN_IN_URL`
   (`/outpost.goauthentik.io/start?rd=/`: the outpost's own start, on Gifts' origin, back to Gifts' home after the
   sign-in); unset, the page shows no button. Every other path, the API and deep links (`/wishes/…`) included, still
   goes to Authentik and comes back to where it was.
@@ -26,6 +27,14 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
   `KEEPSAKE_SIGN_OUT_URL` is the brand's invalidation flow (`/flows/-/default/invalidation/` on `auth.`), which ends
   the Authentik session and so every outpost session, Gifts' too (`/outpost.goauthentik.io/sign_out` would end Gifts'
   cookie only); `KEEPSAKE_INVITE_URL` is the admins' "Invite someone to Gifts" (flow `extended-family-invite-create`).
+  `KEEPSAKE_JOIN_URL` is the welcome page's "New in the family?" door: Sign in with Google
+  (`/source/oauth/login/google/` on `auth.`, `authentik/gifts-google.yaml`), whose new account waits in
+  `extended-family-pending` until someone in the family lets them in. The same address for everyone, built from the
+  domain and the public port. Only with both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set, as for the Google
+  source itself (otherwise there is no sign-up, invitations only): empty, the door says to ask for an invitation, with
+  no button. Setting Google up later (`family-wizard.sh`, stage Google) recreates Keepsake so the door appears.
+  Someone already let in who opens it is signed in but lands on Authentik's own page, not Gifts: Authentik's source
+  login (`/source/oauth/login/…`) ignores a `?next=`. Their door is "Sign in".
 - **The name people read** for what signs them in ("Home signs you in", "People and roles come from Home") is
   `KEEPSAKE_EDGE_NAME`, set to `BRAND` as on the sign-in pages (unset, Keepsake says Homeward; an older
   `KEEPSAKE_REF` ignores it). Only words change: the headers, `homerslab-v1` and the mode stay. Keepsake allows 1 to
@@ -103,6 +112,41 @@ Guest links then answer 409, calendar links 404; Caddy needs no change.
          sh -c 'cd /v && find . -mindepth 1 -delete && tar -xpf -' < backups/keepsake-before.tar
 
 4. `./keepsake/build.sh`, `docker compose up -d keepsake`.
+
+## Updating to the door for someone new (Keepsake #61)
+
+From a Keepsake before #61 (`3cfd259` or older): the new one changes the database when it starts, in five migrations
+with no way back (`0015_people_settings` to `0019_opened_week`: people's own settings, every amount stored with its
+currency, the tables' checks rebuilt with every row copied, a kid's removed wishes kept, when people last came). Its
+guest paths are the same, so Caddy needs nothing.
+
+1. **The household's currency first.** If any wish has a price, or there is a group gift or a draw budget, the
+   household needs a currency, a real ISO code such as CHF, EUR or USD (an admin: Household → Currency), before the
+   update. Without one the new Keepsake refuses to start, says why in `docker compose logs keepsake` and changes
+   nothing: set it in the old one, then start the new one again.
+2. Steps 1 to 3 above: the checkout and `KEEPSAKE_REF`, a finished backup, the plain copy (Keepsake stopped).
+3. `./keepsake/build.sh` (the guest paths as Caddy has them), `docker compose up -d keepsake`; once Gifts opens, stop it
+   again (`docker compose stop keepsake`) and take a second copy the same way, into `backups/keepsake-after.tar`. Best
+   while nobody uses it: a write in between changes the counts.
+4. **The counts**: every table, child tables included, has as many rows as before; only `__drizzle_migrations` has
+   five more (the migrations add no table and remove none):
+
+       counts='import sqlite3
+       c = sqlite3.connect("/c/keepsake.sqlite")
+       for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type = ? ORDER BY name", ("table",)):
+           print(t, c.execute(f"SELECT count(*) FROM [{t}]").fetchone()[0])'
+       for f in before after; do
+         docker run --rm -i --network none docker.io/library/python:3.13.9-alpine3.22 \
+           sh -c 'mkdir /c && tar -xf - -C /c && python3 -c "$0"' "$counts" \
+           < backups/keepsake-$f.tar > backups/keepsake-$f.counts
+       done
+       diff backups/keepsake-before.counts backups/keepsake-after.counts
+
+5. `docker compose up -d keepsake`. Check: `/welcome` signed out shows "New in the family?", with Sign in with
+   Google when Google is set up, else the line about asking for an invitation.
+
+Keep both copies until the next update is healthy. **Rolling back** is steps 2 to 4 of the rolling back above, with
+`backups/keepsake-before.tar` (Caddy has nothing to roll back).
 
 ## The keys: `setup.sh keys`
 

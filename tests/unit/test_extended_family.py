@@ -2,6 +2,7 @@
 app binds some group (an app without bindings opens to anyone signed in), the home page shows them only the Gifts tile,
 the Google source never links to an existing account by address, and the invitation flow enrols with a passkey only."""
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -300,6 +301,32 @@ class ExtendedFamily(unittest.TestCase):
                       "/flows/-/default/invalidation/\n", svc)
         # signed out, the welcome page's button: the outpost's start on Gifts' own origin, back to its home
         self.assertIn("KEEPSAKE_SIGN_IN_URL: /outpost.goauthentik.io/start?rd=/\n", svc)
+        # its "New in the family?" door: Sign in with Google (the source's slug), whose new account waits for approval;
+        # only with a Google client, else empty (invitations only: the door asks for one). Built from the domain and
+        # the public port alone, the same bytes for everyone: no other variable, no name
+        join = ("${GOOGLE_CLIENT_ID:+${GOOGLE_CLIENT_SECRET:+https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}"
+                "/source/oauth/login/google/}}")
+        self.assertIn(f"KEEPSAKE_JOIN_URL: {join}\n", svc)
+        # gated on the ID and the secret both, as the source is (gifts.toml's optional_blueprints: only when every !Env
+        # gifts-google.yaml reads is set; the wizard's google_on): an ID alone would open a 404 for every visitor
+        self.assertEqual(set(re.findall(r"\$\{(\w+)", join)),
+                         {"GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DOMAIN", "NETBIRD_PROXY_PORT"})
+        google_env = set(re.findall(r"!Env (\w+)", (ROOT / "authentik/gifts-google.yaml").read_text()))
+        self.assertLessEqual(google_env, set(re.findall(r"\$\{(\w+):\+", join)))
+        # the secret only as a presence test: its value never reaches Keepsake or `docker compose config`
+        compose = (ROOT / "docker-compose.yml").read_text()
+        self.assertEqual(re.findall(r"\$\{GOOGLE_CLIENT_SECRET[^\w]{0,2}", compose), ["${GOOGLE_CLIENT_SECRET:+"])
+        google = (ROOT / "authentik/gifts-google.yaml").read_text()
+        source = google[google.index("model: authentik_sources_oauth.oauthsource\n"):]
+        self.assertIn("slug: google\n", source[:source.index("attrs:")])
+        self.assertIn("[slug, extended-family-source-enrollment]", source)
+        self.assertLess(svc.index("KEEPSAKE_INVITE_URL:"), svc.index("KEEPSAKE_JOIN_URL:"))
+        self.assertLess(svc.index("KEEPSAKE_JOIN_URL:"), svc.index("    volumes:"))
+        # Google set up later: the wizard recreates Keepsake once the source is there, so the door appears
+        wizard = (ROOT / "family-wizard.sh").read_text()
+        stage = wizard[wizard.index("\nstage_google() {"):]
+        stage = stage[:stage.index("\n}\n")]
+        self.assertLess(stage.index("setup-ssh.sh component gifts"), stage.index("docker compose up -d --no-deps keepsake"))
         # what signs people in, by the brand's name; Keepsake refuses to start on anything but 1 to 40 letters,
         # digits, spaces and . - ' (its edgeNameOf), so the defaults and typical brands have to pass that
         self.assertIn("KEEPSAKE_EDGE_NAME: ${BRAND:-Home}\n", svc)
@@ -358,6 +385,46 @@ class KeepsakeKeys(unittest.TestCase):
                      "KEEPSAKE_TRUSTED_PROXY: 172.21.1.11", "KEEPSAKE_EDGE_IDENTITY: homerslab-v1", "<<: *hardening"):
             self.assertIn(want, svc)
         self.assertIn("/keepsake/keys/", (ROOT / ".gitignore").read_text().splitlines())
+
+
+
+class KeepsakePin(unittest.TestCase):
+    """KEEPSAKE_REF, the one Keepsake commit Gifts runs, is the same wherever it is written: a default left behind in
+    one place would build or start an older Keepsake, which ignores the settings the newer one reads (KEEPSAKE_JOIN_URL)."""
+
+    PLACES = {
+        "docker-compose.yml": r"image: homelab-keepsake:\$\{KEEPSAKE_REF:-([0-9a-f]{40})\}",
+        ".env.example": r"(?m)^KEEPSAKE_REF=([0-9a-f]{40})$",
+        "setup/components/gifts.toml": r"(?ms)^\[options\.KEEPSAKE_REF\].*?^default = \"([0-9a-f]{40})\"",
+        "keepsake/build.sh": r"REF=\$\{REF:-([0-9a-f]{40})\}",
+        "family-wizard.sh": r"_existing KEEPSAKE_REF \|\| echo ([0-9a-f]{40})\)",
+        "docs/components.md": r"\| `KEEPSAKE_REF` \| default `([0-9a-f]{40})`",
+        "tests/fixtures/full.env": r"(?m)^KEEPSAKE_REF=([0-9a-f]{40})$",
+        "tests/golden/full/compose.json": r"\"image\": \"homelab-keepsake:([0-9a-f]{40})\"",
+    }
+
+    def test_one_commit_everywhere(self):
+        found = {}
+        for rel, pattern in self.PLACES.items():
+            refs = re.findall(pattern, (ROOT / rel).read_text())
+            self.assertEqual(len(refs), 1, rel)
+            found[rel] = refs[0]
+        self.assertEqual(len(set(found.values())), 1, found)
+        # and nowhere else in the public tree (git's files, never an instance's .env) a 40-hex SHA beside KEEPSAKE_REF
+        # that this list doesn't know
+        tracked = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                                 capture_output=True, text=True, check=True).stdout.splitlines()
+        for rel in tracked:
+            path = ROOT / rel
+            if not path.is_file() or rel in self.PLACES:
+                continue
+            try:
+                text = path.read_text()
+            except (UnicodeDecodeError, OSError):
+                continue
+            for line in text.splitlines():
+                if "KEEPSAKE_REF" in line:
+                    self.assertNotRegex(line, r"[0-9a-f]{40}", rel)
 
 
 if __name__ == "__main__":
