@@ -113,6 +113,41 @@ Guest links then answer 409, calendar links 404; Caddy needs no change.
 
 4. `./keepsake/build.sh`, `docker compose up -d keepsake`.
 
+## Updating to the door for someone new (Keepsake #61)
+
+From a Keepsake before #61 (`3cfd259` or older): the new one changes the database when it starts, in five migrations
+with no way back (`0015_people_settings` to `0019_opened_week`: people's own settings, every amount stored with its
+currency, the tables' checks rebuilt with every row copied, a kid's removed wishes kept, when people last came). Its
+guest paths are the same, so Caddy needs nothing.
+
+1. **The household's currency first.** If any wish has a price, or there is a group gift or a draw budget, the
+   household needs a currency, a real ISO code such as CHF, EUR or USD (an admin: Household → Currency), before the
+   update. Without one the new Keepsake refuses to start, says why in `docker compose logs keepsake` and changes
+   nothing: set it in the old one, then start the new one again.
+2. Steps 1 to 3 above: the checkout and `KEEPSAKE_REF`, a finished backup, the plain copy (Keepsake stopped).
+3. `./keepsake/build.sh` (the guest paths as Caddy has them), `docker compose up -d keepsake`; once Gifts opens, stop it
+   again (`docker compose stop keepsake`) and take a second copy the same way, into `backups/keepsake-after.tar`. Best
+   while nobody uses it: a write in between changes the counts.
+4. **The counts**: every table, child tables included, has as many rows as before; only `__drizzle_migrations` has
+   five more (the migrations add no table and remove none):
+
+       counts='import sqlite3
+       c = sqlite3.connect("/c/keepsake.sqlite")
+       for (t,) in c.execute("SELECT name FROM sqlite_master WHERE type = ? ORDER BY name", ("table",)):
+           print(t, c.execute(f"SELECT count(*) FROM [{t}]").fetchone()[0])'
+       for f in before after; do
+         docker run --rm -i --network none docker.io/library/python:3.13.9-alpine3.22 \
+           sh -c 'mkdir /c && tar -xf - -C /c && python3 -c "$0"' "$counts" \
+           < backups/keepsake-$f.tar > backups/keepsake-$f.counts
+       done
+       diff backups/keepsake-before.counts backups/keepsake-after.counts
+
+5. `docker compose up -d keepsake`. Check: `/welcome` signed out shows "New in the family?", with Sign in with
+   Google when Google is set up, else the line about asking for an invitation.
+
+Keep both copies until the next update is healthy. **Rolling back** is steps 2 to 4 of the rolling back above, with
+`backups/keepsake-before.tar` (Caddy has nothing to roll back).
+
 ## The keys: `setup.sh keys`
 
 Two keys, as files in `keepsake/keys/` (0700; each file 0600; not in git), mounted read-only at `/keys`:

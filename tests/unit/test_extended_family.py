@@ -2,6 +2,7 @@
 app binds some group (an app without bindings opens to anyone signed in), the home page shows them only the Gifts tile,
 the Google source never links to an existing account by address, and the invitation flow enrols with a passkey only."""
 import re
+import subprocess
 import sys
 import unittest
 from pathlib import Path
@@ -384,6 +385,46 @@ class KeepsakeKeys(unittest.TestCase):
                      "KEEPSAKE_TRUSTED_PROXY: 172.21.1.11", "KEEPSAKE_EDGE_IDENTITY: homerslab-v1", "<<: *hardening"):
             self.assertIn(want, svc)
         self.assertIn("/keepsake/keys/", (ROOT / ".gitignore").read_text().splitlines())
+
+
+
+class KeepsakePin(unittest.TestCase):
+    """KEEPSAKE_REF, the one Keepsake commit Gifts runs, is the same wherever it is written: a default left behind in
+    one place would build or start an older Keepsake, which ignores the settings the newer one reads (KEEPSAKE_JOIN_URL)."""
+
+    PLACES = {
+        "docker-compose.yml": r"image: homelab-keepsake:\$\{KEEPSAKE_REF:-([0-9a-f]{40})\}",
+        ".env.example": r"(?m)^KEEPSAKE_REF=([0-9a-f]{40})$",
+        "setup/components/gifts.toml": r"(?ms)^\[options\.KEEPSAKE_REF\].*?^default = \"([0-9a-f]{40})\"",
+        "keepsake/build.sh": r"REF=\$\{REF:-([0-9a-f]{40})\}",
+        "family-wizard.sh": r"_existing KEEPSAKE_REF \|\| echo ([0-9a-f]{40})\)",
+        "docs/components.md": r"\| `KEEPSAKE_REF` \| default `([0-9a-f]{40})`",
+        "tests/fixtures/full.env": r"(?m)^KEEPSAKE_REF=([0-9a-f]{40})$",
+        "tests/golden/full/compose.json": r"\"image\": \"homelab-keepsake:([0-9a-f]{40})\"",
+    }
+
+    def test_one_commit_everywhere(self):
+        found = {}
+        for rel, pattern in self.PLACES.items():
+            refs = re.findall(pattern, (ROOT / rel).read_text())
+            self.assertEqual(len(refs), 1, rel)
+            found[rel] = refs[0]
+        self.assertEqual(len(set(found.values())), 1, found)
+        # and nowhere else in the public tree (git's files, never an instance's .env) a 40-hex SHA beside KEEPSAKE_REF
+        # that this list doesn't know
+        tracked = subprocess.run(["git", "ls-files", "--cached", "--others", "--exclude-standard"], cwd=ROOT,
+                                 capture_output=True, text=True, check=True).stdout.splitlines()
+        for rel in tracked:
+            path = ROOT / rel
+            if not path.is_file() or rel in self.PLACES:
+                continue
+            try:
+                text = path.read_text()
+            except (UnicodeDecodeError, OSError):
+                continue
+            for line in text.splitlines():
+                if "KEEPSAKE_REF" in line:
+                    self.assertNotRegex(line, r"[0-9a-f]{40}", rel)
 
 
 if __name__ == "__main__":
