@@ -812,9 +812,10 @@ services:
       KEEPSAKE_INVITE_URL: https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/if/flow/extended-family-invite-create/
       # Someone new: the welcome page's "New in the family?" door, Authentik's Sign in with Google (gifts-google.yaml),
       # whose new account waits in extended-family-pending until someone in the family lets them in (gifts.yaml). The
-      # same address for everyone, no names. Without GOOGLE_CLIENT_ID there is no such sign-up (invitations only), so
-      # it stays empty and the door says to ask for an invitation instead, with no button
-      KEEPSAKE_JOIN_URL: ${GOOGLE_CLIENT_ID:+https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/source/oauth/login/google/}
+      # same address for everyone, no names. Without both GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET there is no such
+      # sign-up (gifts-google.yaml is applied only with both; invitations only), so it stays empty and the door says to
+      # ask for an invitation instead, with no button. Only the secret's presence is tested: its value never lands here
+      KEEPSAKE_JOIN_URL: ${GOOGLE_CLIENT_ID:+${GOOGLE_CLIENT_SECRET:+https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/source/oauth/login/google/}}
       # Signed out, Caddy sends the front door to Keepsake's welcome page (caddy/components/gifts/sites.caddy); its
       # "Sign in" is the outpost's own start, back to Gifts' home afterwards (a path on Gifts' origin: no domain here)
       KEEPSAKE_SIGN_IN_URL: /outpost.goauthentik.io/start?rd=/

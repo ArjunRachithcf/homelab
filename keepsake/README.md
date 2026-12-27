@@ -16,8 +16,9 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
     `authentik Admins`, `kid` for `kids`, else `adult`; whole group names only).
 - **The welcome page.** Signed out, only the front door opened as a page (`GET /` with a browser's `Accept: text/html`
   or `Sec-Fetch-Mode: navigate`) goes to Keepsake's `/welcome` (302, `no-store`) instead of straight to Authentik:
-  Keepsake's look, a word on what it is and a "Sign in" button. `/welcome` and `/api/welcome` (the page's public
-  settings: the button's address only, no household data) are guest paths. The button is `KEEPSAKE_SIGN_IN_URL`
+  Keepsake's look, a word on what it is, a "Sign in" button and a "New in the family?" door. `/welcome` and
+  `/api/welcome` (the page's public settings: the sign-in and join addresses and the brand's name, no household data)
+  are guest paths. The button is `KEEPSAKE_SIGN_IN_URL`
   (`/outpost.goauthentik.io/start?rd=/`: the outpost's own start, on Gifts' origin, back to Gifts' home after the
   sign-in); unset, the page shows no button. Every other path, the API and deep links (`/wishes/…`) included, still
   goes to Authentik and comes back to where it was.
@@ -29,9 +30,11 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
   `KEEPSAKE_JOIN_URL` is the welcome page's "New in the family?" door: Sign in with Google
   (`/source/oauth/login/google/` on `auth.`, `authentik/gifts-google.yaml`), whose new account waits in
   `extended-family-pending` until someone in the family lets them in. The same address for everyone, built from the
-  domain alone. Only with `GOOGLE_CLIENT_ID` set (otherwise there is no sign-up, invitations only): empty, the door
-  says to ask for an invitation, with no button. Setting Google up later (`family-wizard.sh`, stage Google) recreates
-  Keepsake so the door appears.
+  domain and the public port. Only with both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set, as for the Google
+  source itself (otherwise there is no sign-up, invitations only): empty, the door says to ask for an invitation, with
+  no button. Setting Google up later (`family-wizard.sh`, stage Google) recreates Keepsake so the door appears.
+  Someone already let in who opens it is signed in but lands on Authentik's own page, not Gifts: Authentik's source
+  login (`/source/oauth/login/…`) ignores a `?next=`. Their door is "Sign in".
 - **The name people read** for what signs them in ("Home signs you in", "People and roles come from Home") is
   `KEEPSAKE_EDGE_NAME`, set to `BRAND` as on the sign-in pages (unset, Keepsake says Homeward; an older
   `KEEPSAKE_REF` ignores it). Only words change: the headers, `homerslab-v1` and the mode stay. Keepsake allows 1 to

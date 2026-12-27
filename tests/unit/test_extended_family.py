@@ -303,9 +303,18 @@ class ExtendedFamily(unittest.TestCase):
         # its "New in the family?" door: Sign in with Google (the source's slug), whose new account waits for approval;
         # only with a Google client, else empty (invitations only: the door asks for one). Built from the domain and
         # the public port alone, the same bytes for everyone: no other variable, no name
-        join = "${GOOGLE_CLIENT_ID:+https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/source/oauth/login/google/}"
+        join = ("${GOOGLE_CLIENT_ID:+${GOOGLE_CLIENT_SECRET:+https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}"
+                "/source/oauth/login/google/}}")
         self.assertIn(f"KEEPSAKE_JOIN_URL: {join}\n", svc)
-        self.assertEqual(set(re.findall(r"\$\{(\w+)", join)), {"GOOGLE_CLIENT_ID", "DOMAIN", "NETBIRD_PROXY_PORT"})
+        # gated on the ID and the secret both, as the source is (gifts.toml's optional_blueprints: only when every !Env
+        # gifts-google.yaml reads is set; the wizard's google_on): an ID alone would open a 404 for every visitor
+        self.assertEqual(set(re.findall(r"\$\{(\w+)", join)),
+                         {"GOOGLE_CLIENT_ID", "GOOGLE_CLIENT_SECRET", "DOMAIN", "NETBIRD_PROXY_PORT"})
+        google_env = set(re.findall(r"!Env (\w+)", (ROOT / "authentik/gifts-google.yaml").read_text()))
+        self.assertLessEqual(google_env, set(re.findall(r"\$\{(\w+):\+", join)))
+        # the secret only as a presence test: its value never reaches Keepsake or `docker compose config`
+        compose = (ROOT / "docker-compose.yml").read_text()
+        self.assertEqual(re.findall(r"\$\{GOOGLE_CLIENT_SECRET[^\w]{0,2}", compose), ["${GOOGLE_CLIENT_SECRET:+"])
         google = (ROOT / "authentik/gifts-google.yaml").read_text()
         source = google[google.index("model: authentik_sources_oauth.oauthsource\n"):]
         self.assertIn("slug: google\n", source[:source.index("attrs:")])

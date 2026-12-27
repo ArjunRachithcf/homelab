@@ -412,7 +412,7 @@ stage_google() {
     note "Your phone: ./ntfy/setup.sh user $(whoami) $(_existing GIFTS_NTFY_TOPIC || echo signups) (reads that topic)."
   fi
   ./authentik/setup-ssh.sh component gifts || FAILED+=("authentik/setup-ssh.sh component gifts")
-  # Keepsake's welcome page gets its "New in the family?" door (KEEPSAKE_JOIN_URL, set once GOOGLE_CLIENT_ID is)
+  # Keepsake's welcome page gets its "New in the family?" door (KEEPSAKE_JOIN_URL, set once the client ID and secret are)
   docker compose up -d --no-deps keepsake >/dev/null || FAILED+=("Keepsake with the door for someone new")
   retry_check "Gifts: Sign in with Google offered" google_source || true
   pause
