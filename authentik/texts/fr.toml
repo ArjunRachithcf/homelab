@@ -51,7 +51,7 @@ note = "Personne n’attend\u00a0? La liste est alors vide. Quelqu’un que vous
 [outcome]
 nothing = "Rien n’a été décidé."
 approved = "Approuvé\u00a0: {who} peut maintenant ouvrir Keepsake."
-denied = "Refusé\u00a0: le compte de {who} est désactivé. Il reste, dans extended-family-pending."
+denied = "Refusé\u00a0: {who}, compte désactivé. Il reste, dans extended-family-pending."
 
 [invitelink]
 link = "Inviter quelqu’un dans Keepsake"
@@ -81,4 +81,4 @@ mail = "Envoyer par e-mail"
 
 [invitation]
 subject = "Votre invitation à Keepsake"
-text = "Votre invitation à Keepsake, où notre famille partage ses souhaits et ses cadeaux. Le lien ne marche qu’une fois, jusqu’au {until}\u00a0: {link}"
+text = "Votre invitation à Keepsake, où notre famille partage ses souhaits et ses cadeaux. Le lien ne marche qu’une fois, jusqu’au {until} ({zone})\u00a0: {link}"

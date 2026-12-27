@@ -81,4 +81,4 @@ mail = "Per E-Mail senden"
 
 [invitation]
 subject = "Deine Einladung zu Keepsake"
-text = "Deine Einladung zu Keepsake, wo unsere Familie Wünsche und Geschenke teilt. Der Link funktioniert einmal, bis {until}: {link}"
+text = "Deine Einladung zu Keepsake, wo unsere Familie Wünsche und Geschenke teilt. Der Link funktioniert einmal, bis {until} ({zone}): {link}"

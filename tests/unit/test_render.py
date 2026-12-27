@@ -61,6 +61,13 @@ class Render(unittest.TestCase):
         for bad in ('Europe/Zurich")', "../etc/passwd", "Europe//X", "a b"):
             with self.assertRaises(SystemExit):
                 self.v(TIME_ZONE=bad)
+        # well formed but no zone (a typo): refused, not UTC times on every page without a word
+        from zoneinfo import available_timezones
+        if available_timezones():
+            for typo in ("Europe/Zurch", "Mars/Olympus", "CET5"):
+                with self.assertRaises(SystemExit):
+                    self.v(TIME_ZONE=typo)
+        self.assertTrue(render.known_zone("Asia/Tokyo") or not available_timezones())
 
 
 class Texts(unittest.TestCase):

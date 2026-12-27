@@ -173,6 +173,33 @@ print("OUT:" + json.dumps({u: [passes("pending-user-waits-for-approval", u), pas
     check("Google sign-in: an admin → refused", (r or {}).get("gc-admin") == no, r)
     check("Google sign-in: an admin also in extended-family → refused", (r or {}).get("gc-adminext") == no, r)
 
+    # The end of an invitation, by its real policy: Keepsake's welcome in the link's language (?locale=, kept in the
+    # session as the flow's query) or the browser's; always True, so the session never depends on it
+    r = ak("""
+import json
+from django.test import RequestFactory
+from authentik.core.models import User
+from authentik.flows.planner import FlowPlan
+from authentik.policies.expression.models import ExpressionPolicy
+from authentik.policies.types import PolicyRequest
+def lands(locale, header):
+    http = RequestFactory().get("/", **({"HTTP_ACCEPT_LANGUAGE": header} if header else {}))
+    http.session = {"authentik/flows/get": {"locale": locale}} if locale else {}
+    req = PolicyRequest(User.objects.get(username="gc-nobody"))
+    req.http_request = http
+    req.context["flow_plan"] = FlowPlan(flow_pk="x")
+    ok = ExpressionPolicy.objects.get(name="extended-family-invite-landing").passes(req).passing
+    return [ok, req.context["flow_plan"].context.get("redirect")]
+print("OUT:" + json.dumps([lands("fr", None), lands(None, "en, hi-IN;q=0.8, hi;q=0.6, *;q=0.3"),
+                           lands(None, "en, fr;q=0.7, *;q=0.3")]))
+""")
+    landing = "https://gifts.example.com:9443/welcome?s=invited&l="
+    check("invitation's end: Keepsake's welcome in the link's language (?locale=fr)",
+          (r or [None])[0] == [True, landing + "fr"], r)
+    check("... else the browser's (Hindi)", (r or [None, None])[1] == [True, landing + "hi"], r)
+    check("... and an English browser that also reads French stays English",
+          (r or [None, None, None])[2] == [True, landing + "en"], r)
+
     # Invitations: setup-ssh.sh invite, then the flow as a browser does it, up to the passkey
     cli = subprocess.run(["python3", "lib/authentik.py", "invite", "Aunt Mary", "3"], cwd=REPO, text=True,
                          capture_output=True, timeout=300)
@@ -725,7 +752,8 @@ def invite_create_flow():
     check("... with who it's for, until when (written out, the household's zone), a message, WhatsApp and a mail",
           re.search(r"For Cousin Ann \(English\): works once, until \d{1,2} [A-Z][a-z]+ 20\d\d at \d\d:\d\d\.", send)
           and 'href="sms:?&amp;body=' in send and 'href="https://wa.me/?text=' in send
-          and 'href="mailto:?subject=' in send and token in send and "UTC" not in send, send)
+          and 'href="mailto:?subject=' in send and token in send and "UTC" not in send
+          and "%20%28Europe%2FZurich%29" in send, send)
     check("... and the flow ends", (r.get("result") or {}).get("component") == "xak-flow-redirect", r)
     st = ak("""
 import json

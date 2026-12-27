@@ -23,10 +23,12 @@
 # runs it), and the invitation's form is drawn once per language with a policy showing the reader's. lang() takes
 # ?locale= on the flow's page (Keepsake's links and the invitation carry it), else the browser's: Authentik's page sends
 # Accept-Language with the language it shows first (French, German, or English when it has none of the reader's: no
-# Hindi, no Malayalam), then the browser's own list, so a leading English yields to that list; English when none is
-# ours. Where someone stands (waiting, invited) is Keepsake's own /welcome?s=...&l=..., in its catalogues. Authentik's
-# own screens (passkeys, its errors) follow the browser: French and German from Authentik, English for the rest; the
-# labels of the admins' forms stay English. Dates are written out, day first, in the household's zone (TIME_ZONE).
+# Hindi, no Malayalam), then the browser's own list without repeats (its "en" is gone when English is shown). A leading
+# English therefore yields only to Hindi or Malayalam named before any English, French or German (Authentik would have
+# shown those); English when none is ours. Where someone stands (waiting, invited) is Keepsake's own
+# /welcome?s=...&l=..., in its catalogues. Authentik's own screens (passkeys, its errors) follow the browser: French
+# and German from Authentik, English for the rest; the labels of the admins' forms stay English. Dates are written
+# out, day first, in the household's zone (TIME_ZONE).
 version: 1
 metadata:
   name: homelab - Gifts
@@ -189,11 +191,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -248,11 +252,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -307,11 +313,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -366,11 +374,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -425,11 +435,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -481,11 +493,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -533,11 +547,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -701,11 +717,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -783,11 +801,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -851,11 +871,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -945,11 +967,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -977,11 +1001,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1070,11 +1096,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1111,11 +1139,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1200,11 +1230,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1251,11 +1283,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1283,11 +1317,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1321,11 +1357,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1362,11 +1400,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1444,11 +1484,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1489,11 +1531,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1586,11 +1630,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1625,11 +1671,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1655,11 +1703,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1696,11 +1746,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1740,11 +1792,13 @@ entries:
             try:
                 asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
                 tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
-                if tags[0][:2].lower() == "en":   # Authentik's own fallback first: the browser's list decides
-                    tags = tags[1:] + ["en"]
-                for code in (t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags):
-                    if code in ("en", "fr", "de", "hi", "ml"):
-                        return code
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    # browser's own "en", so only Hindi or Malayalam named before any English, French or German wins
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
             except Exception:
                 pass
             return "en"
@@ -1769,7 +1823,9 @@ entries:
             theirs = T[code]
             link = ("https://auth.__DOMAIN__:__PUBLIC_PORT__/if/flow/extended-family-invite/?itoken=%s&locale=%s"
                     % (inv.invite_uuid, code))
-            text = theirs["text"].format(until=when(theirs, inv.expires), link=link)
+            # the message leaves the household: its time names the household's zone (America/New York, UTC)
+            text = theirs["text"].format(until=when(theirs, inv.expires), zone="__TIME_ZONE__".replace("_", " "),
+                                         link=link)
             sms = "sms:?&body=" + quote(text, safe="")
             whatsapp = "https://wa.me/?text=" + quote(text, safe="")
             mail = "mailto:?subject=%s&body=%s" % (quote(theirs["subject"], safe=""), quote(text, safe=""))

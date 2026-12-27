@@ -93,7 +93,8 @@ message = "Send as a message"
 whatsapp = "Send on WhatsApp"
 mail = "Send by mail"
 
-# The invitation itself, in the language chosen for it
+# The invitation itself, in the language chosen for it. It leaves the household, so the time names whose clock it is:
+# {zone} is TIME_ZONE (Europe/Zurich)
 [invitation]
 subject = "Your invitation to Keepsake"
-text = "Your invitation to Keepsake, where our family shares wishes and gifts. The link works once, until {until}: {link}"
+text = "Your invitation to Keepsake, where our family shares wishes and gifts. The link works once, until {until} ({zone}): {link}"

@@ -85,12 +85,25 @@ def domains_re(a: str, b: str) -> str:
     return f"({re.escape(a)}|{re.escape(b)})"
 
 
+def known_zone(name: str) -> bool:
+    """A zone the time zone database has (Authentik's expressions would otherwise show UTC times without a word).
+    Without any database here (no tzdata) nothing can be checked, so the name's form alone decides."""
+    from zoneinfo import ZoneInfo, ZoneInfoNotFoundError, available_timezones
+    try:
+        ZoneInfo(name)
+        return True
+    except (ZoneInfoNotFoundError, ValueError):
+        return not available_timezones()
+
+
 def values(env: dict[str, str]) -> dict[str, str]:
     v = {k: env.get(k, "") or DEFAULTS.get(k, "") for k in ALLOWED}
     bad = sorted(k for k, x in v.items() if x and not FORMAT.get(k, TEXT).fullmatch(x))
     if bad:
         raise SystemExit("render.py: not allowed in .env: " + ", ".join(bad)
                          + " (free text: letters, digits, spaces and . , + ( ) / - only)")
+    if not known_zone(v["TIME_ZONE"]):
+        raise SystemExit(f"render.py: TIME_ZONE={v['TIME_ZONE']} is no time zone (one like Europe/Zurich or UTC)")
     v["PUBLIC_PORT"] = v["NETBIRD_PROXY_PORT"]
     v["ADMIN_LOGIN"] = v["ADMIN_LOGIN"] or v["ADMIN_USER"]
     if v["DOMAIN"]:

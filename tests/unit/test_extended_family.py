@@ -434,6 +434,13 @@ class KeepsakeWords(unittest.TestCase):
             (Http("en, ml;q=0.8, en-GB;q=0.5, *;q=0.2"), "ml"),
             # an English browser that also reads French stays English
             (Http("en, en-GB;q=0.8, fr;q=0.6, *;q=0.2"), "en"),
+            # Authentik's header has no repeats: showing English, it drops the browser's own "en" (["en", "fr"] gives
+            # "en, fr"), and it would have shown French or German named first, so those after a leading "en" never win
+            (Http("en, fr;q=0.7, *;q=0.3"), "en"), (Http("en, de-CH;q=0.7, *;q=0.3"), "en"),
+            (Http("en, fr;q=0.7, hi;q=0.5, *;q=0.3"), "en"), (Http("en, es;q=0.7, de;q=0.5, *;q=0.3"), "en"),
+            (Http("en, ta;q=0.7, ml;q=0.5, *;q=0.3"), "ml"),   # an unshipped first language, then Malayalam
+            (Http("xx, fr;q=0.7, *;q=0.3", locale="zz"), "fr"),   # no English first: the first of ours
+            (Http("en, fr;q=0.7, *;q=0.3", locale="zz"), "en"),   # a ?locale= none of ours changes nothing
             # a language that is none of ours (Spanish, which Authentik has): English
             (Http("es-ES, es;q=0.8, *;q=0.5"), "en"), (Http("es-ES, es;q=0.8, en;q=0.6, *;q=0.4"), "en"),
             (Http("garbage;;;,,"), "en"), (Http(locale="xx"), "en"),
@@ -462,6 +469,17 @@ class KeepsakeWords(unittest.TestCase):
         for fid in ("f-person", "f-invite-send", "f-invite-link", "f-outcome"):
             self.assertNotIn('strftime("%Y', self.by_id[fid], fid)
         self.assertIn('expires=inv.expires.strftime("%Y-%m-%d %H:%M UTC")', self.by_id["invite-create-make"])
+
+    def test_names_keep_their_plain_form(self):
+        """Keepsake's docs/i18n.md: a name is never inflected (no Malayalam case ending on a placeholder, no German
+        genitive -s), and French has no "de" before one (it would need "d'" before a vowel: "de Anne")"""
+        def strings(d):
+            for x in d.values():
+                yield from strings(x) if isinstance(x, dict) else [x] if isinstance(x, str) else []
+        rules = {"ml": r"\{\w+\}\)?-", "de": r"\{\w+\}s\b", "fr": r"(?i)\b(de|du) \{\w+\}"}
+        for code, rule in rules.items():
+            for text in strings(self.texts[code]):
+                self.assertNotRegex(text, rule, code)
 
     def test_every_text_exists_in_every_language(self):
         """Each expression embeds only the sections it reads (__TEXTS_A_B__), and every key it reads is in them"""
@@ -570,6 +588,30 @@ class KeepsakeWords(unittest.TestCase):
                and field(e, "target") == "!KeyOf invite-login-binding"]
         self.assertEqual(pol, ["!KeyOf invite-landing"])
         self.assertEqual(field(self.by_id["invite-login-binding"], "stage"), "!KeyOf invite-login")
+        # ... run as Authentik runs it (the expression is a function's body): the plan's redirect in the link's
+        # language, else the browser's; never an error, always True
+        import textwrap
+        body = self.render.render(self.code(landing), self.v, "gifts.yaml")
+        scope = {}
+        exec("def policy(request, context):\n" + textwrap.indent(textwrap.dedent(body), "    "), scope)  # noqa: S102
+
+        class Http:
+            def __init__(self, header="", locale=None):
+                self.headers = {"Accept-Language": header} if header else {}
+                self.session = {"authentik/flows/get": {"locale": locale}} if locale is not None else {}
+
+        def ends(http):
+            plan = type("Plan", (), {})()
+            plan.context = {}
+            request = type("Request", (), {"http_request": http})()
+            self.assertIs(scope["policy"](request, {"flow_plan": plan}), True)
+            return plan.context.get("redirect")
+        base = f"https://gifts.{self.v['DOMAIN']}:{self.v['PUBLIC_PORT']}/welcome?s=invited&l="
+        self.assertEqual(ends(Http(locale="fr")), base + "fr")
+        self.assertEqual(ends(Http("en, hi-IN;q=0.8, *;q=0.3")), base + "hi")
+        self.assertEqual(ends(Http("en, fr;q=0.7, *;q=0.3")), base + "en")
+        self.assertEqual(ends(None), base + "en")
+        self.assertIs(scope["policy"](type("Request", (), {})(), {}), True)   # no plan: still True
         # Keepsake's welcome takes s and l, and that page is a guest path (Caddy lets it through signed out)
         caddy = (ROOT / "caddy/components/gifts/sites.caddy").read_text()
         self.assertIn("/welcome", caddy)
@@ -613,13 +655,15 @@ class KeepsakeWords(unittest.TestCase):
             self.assertIn('e.context.get("language") in T else "en"', self.by_id[fid])
         send = self.by_id["f-invite-send"]
         for must in ('"https://wa.me/?text=" + quote(text, safe="")', '"sms:?&body=" + quote(text, safe="")',
-                     'quote(theirs["subject"], safe="")', 'theirs["text"].format(until=when(theirs, inv.expires)',
+                     'quote(theirs["subject"], safe="")', 'theirs["text"].format(until=when(theirs, inv.expires), zone="__TIME_ZONE__".replace("_", " ")',
                      'mine["for_whom"].format(', "escape(said)"):
             self.assertIn(must, send)
         # the message names nobody but carries the link, in each language
         for code in self.LANGS:
             text = self.texts[code]["invitation"]["text"]
-            self.assertEqual(sorted(re.findall(r"\{(\w+)\}", text)), ["link", "until"], code)
+            self.assertEqual(sorted(re.findall(r"\{(\w+)\}", text)), ["link", "until", "zone"], code)
+            # it leaves the household: the zone right after the time, whose clock it is
+            self.assertIn("{until} ({zone})", text, code)
 
 
 class KeepsakeKeys(unittest.TestCase):
