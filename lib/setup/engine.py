@@ -305,11 +305,11 @@ def make_plan(comps: dict[str, dict], env: dict[str, str], chosen: list[str], gp
                 if v in seen:
                     invalid.append((k, f"the same /24 as {seen[v]}: two of the stack's networks can't share one"))
                 seen[v] = k
-    # Gifts hands BRAND to Keepsake as the sign-in's name (KEEPSAKE_EDGE_NAME), which refuses to start on anything else
+    # Keepsake (component gifts) takes BRAND as the sign-in's name (KEEPSAKE_EDGE_NAME), refusing to start on others
     if "gifts" in res.enabled and "BRAND" in opts and not any(k == "BRAND" for k, _ in invalid):
         brand = write.get("BRAND") or env.get("BRAND") or str(opts["BRAND"][1].get("default", ""))
         if not edge_name_ok(brand):
-            invalid.append(("BRAND", "with Gifts on: 1 to 40 letters, digits, spaces and . - ' (Keepsake names the "
+            invalid.append(("BRAND", "with Keepsake on: 1 to 40 letters, digits, spaces and . - ' (Keepsake names the "
                                      "sign-in by it)"))
     prof = profiles(comps, res.enabled, platform)
     write["COMPONENTS"] = ",".join(res.enabled)

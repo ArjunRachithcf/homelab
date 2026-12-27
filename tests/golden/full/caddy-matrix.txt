@@ -18049,12 +18049,12 @@ home.example.com:80 POST /ops/run/run-backup user=kim → 308 https://home.examp
 home.example.com:80 POST /ops/run/run-backup user=nog → 308 https://home.example.com/ops/run/run-backup -
 home.example.com:80 POST /ops/run/run-backup user=op → 308 https://home.example.com/ops/run/run-backup -
 home.example.com:8444 GET / user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-home.example.com:8444 GET / user=admin → 200 - text/html sha=c36346ba27ce
-home.example.com:8444 GET / user=anna → 200 - text/html sha=04b2d6d25a70
-home.example.com:8444 GET / user=ext → 200 - text/html sha=5dbcc180697c
-home.example.com:8444 GET / user=kim → 200 - text/html sha=540139c96bb9
+home.example.com:8444 GET / user=admin → 200 - text/html sha=633421f83b1c
+home.example.com:8444 GET / user=anna → 200 - text/html sha=d2b29a7fa84c
+home.example.com:8444 GET / user=ext → 200 - text/html sha=b53ae1ee7c52
+home.example.com:8444 GET / user=kim → 200 - text/html sha=8e14fd243f66
 home.example.com:8444 GET / user=nog → 200 - text/html sha=3bcbb9f4f5fa
-home.example.com:8444 GET / user=op → 200 - text/html sha=a87df33ab82a
+home.example.com:8444 GET / user=op → 200 - text/html sha=173b96b8fe78
 home.example.com:8444 GET /.well-known/openid-configuration user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /.well-known/openid-configuration user=admin → 404 - -
 home.example.com:8444 GET /.well-known/openid-configuration user=anna → 404 - -
@@ -18086,12 +18086,12 @@ home.example.com:8444 GET /api/token/create_owner/ user=nog → 404 - -
 home.example.com:8444 GET /api/token/create_owner/ user=op → 404 - -
 home.example.com:8444 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-home.example.com:8444 GET /apps.json user=admin → 200 - application/json sha=88912d5c78ce
-home.example.com:8444 GET /apps.json user=anna → 200 - application/json sha=794f2c8716fb
-home.example.com:8444 GET /apps.json user=ext → 200 - application/json sha=3f3243196514
-home.example.com:8444 GET /apps.json user=kim → 200 - application/json sha=9274abfab183
+home.example.com:8444 GET /apps.json user=admin → 200 - application/json sha=af9723eb3918
+home.example.com:8444 GET /apps.json user=anna → 200 - application/json sha=1c840264597b
+home.example.com:8444 GET /apps.json user=ext → 200 - application/json sha=e5bb0fdb1872
+home.example.com:8444 GET /apps.json user=kim → 200 - application/json sha=a21d7e2de9bd
 home.example.com:8444 GET /apps.json user=nog → 200 - application/json sha=b4d730e63ece
-home.example.com:8444 GET /apps.json user=op → 200 - application/json sha=8ad9932d1d4b
+home.example.com:8444 GET /apps.json user=op → 200 - application/json sha=0feaa57ff1c5
 home.example.com:8444 GET /brand/fonts/inter.woff2 user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:8444 GET /brand/fonts/inter.woff2 user=admin → 404 - -
 home.example.com:8444 GET /brand/fonts/inter.woff2 user=anna → 404 - -
@@ -18301,12 +18301,12 @@ home.example.com:8444 POST /ops/run/run-backup user=nog → 403 - text/plain sha
 home.example.com:8444 POST /ops/run/run-backup user=op → 403 - text/plain sha=5a491bb4d93e
 home.example.com:8444-noproxy GET / user=- → ERR ConnectionResetError
 home.example.com:9443 GET / user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-home.example.com:9443 GET / user=admin → 200 - text/html sha=c36346ba27ce
-home.example.com:9443 GET / user=anna → 200 - text/html sha=04b2d6d25a70
-home.example.com:9443 GET / user=ext → 200 - text/html sha=5dbcc180697c
-home.example.com:9443 GET / user=kim → 200 - text/html sha=540139c96bb9
+home.example.com:9443 GET / user=admin → 200 - text/html sha=633421f83b1c
+home.example.com:9443 GET / user=anna → 200 - text/html sha=d2b29a7fa84c
+home.example.com:9443 GET / user=ext → 200 - text/html sha=b53ae1ee7c52
+home.example.com:9443 GET / user=kim → 200 - text/html sha=8e14fd243f66
 home.example.com:9443 GET / user=nog → 200 - text/html sha=3bcbb9f4f5fa
-home.example.com:9443 GET / user=op → 200 - text/html sha=a87df33ab82a
+home.example.com:9443 GET / user=op → 200 - text/html sha=173b96b8fe78
 home.example.com:9443 GET /.well-known/openid-configuration user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /.well-known/openid-configuration user=admin → 404 - -
 home.example.com:9443 GET /.well-known/openid-configuration user=anna → 404 - -
@@ -18338,12 +18338,12 @@ home.example.com:9443 GET /api/token/create_owner/ user=nog → 404 - -
 home.example.com:9443 GET /api/token/create_owner/ user=op → 404 - -
 home.example.com:9443 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /apps.json user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
-home.example.com:9443 GET /apps.json user=admin → 200 - application/json sha=88912d5c78ce
-home.example.com:9443 GET /apps.json user=anna → 200 - application/json sha=794f2c8716fb
-home.example.com:9443 GET /apps.json user=ext → 200 - application/json sha=3f3243196514
-home.example.com:9443 GET /apps.json user=kim → 200 - application/json sha=9274abfab183
+home.example.com:9443 GET /apps.json user=admin → 200 - application/json sha=af9723eb3918
+home.example.com:9443 GET /apps.json user=anna → 200 - application/json sha=1c840264597b
+home.example.com:9443 GET /apps.json user=ext → 200 - application/json sha=e5bb0fdb1872
+home.example.com:9443 GET /apps.json user=kim → 200 - application/json sha=a21d7e2de9bd
 home.example.com:9443 GET /apps.json user=nog → 200 - application/json sha=b4d730e63ece
-home.example.com:9443 GET /apps.json user=op → 200 - application/json sha=8ad9932d1d4b
+home.example.com:9443 GET /apps.json user=op → 200 - application/json sha=0feaa57ff1c5
 home.example.com:9443 GET /brand/fonts/inter.woff2 user=- → 302 https://auth.example.com/outpost.goauthentik.io/start?rd=stub -
 home.example.com:9443 GET /brand/fonts/inter.woff2 user=admin → 404 - -
 home.example.com:9443 GET /brand/fonts/inter.woff2 user=anna → 404 - -

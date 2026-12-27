@@ -1624,7 +1624,7 @@
         "KEEPSAKE_TZ": "Europe/Zurich",
         "KEEPSAKE_VAPID_KEY_FILE": "/keys/vapid.key"
       },
-      "image": "homelab-keepsake:be9ad7b3b4de208077df7ac02f1b8244a99293d9",
+      "image": "homelab-keepsake:0fe060fed9beef54c4be7f3d06a0adcfa8dc7db2",
       "mem_limit": "268435456",
       "memswap_limit": "268435456",
       "networks": {},

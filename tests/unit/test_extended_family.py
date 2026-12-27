@@ -165,8 +165,10 @@ class ExtendedFamily(unittest.TestCase):
         stages = lambda flow: [field(e, "stage") for e in es  # noqa: E731
                                if model(e) == "authentik_flows.flowstagebinding" and field(e, "target") == f"!KeyOf {flow}"]
         invite = stages("invite-flow")
-        self.assertEqual(invite, ["!KeyOf invite-invitation", "!KeyOf invite-prompt", "!KeyOf address-taken-deny",
-                                  "!KeyOf invite-write", "!KeyOf invite-passkey", "!KeyOf invite-login"])
+        self.assertEqual(invite, ["!KeyOf invite-invitation", "!KeyOf invite-prompt", "!KeyOf invite-prompt-fr",
+                                  "!KeyOf invite-prompt-de", "!KeyOf invite-prompt-hi", "!KeyOf invite-prompt-ml",
+                                  "!KeyOf address-taken-deny", "!KeyOf invite-write", "!KeyOf invite-passkey",
+                                  "!KeyOf invite-login"])
         self.assertIn("continue_flow_without_invitation: false", by_id["invite-invitation"])
         self.assertIn("create_users_group: !KeyOf extended-family\n", by_id["invite-write"])
         self.assertEqual(model(by_id["invite-passkey"]), "authentik_stages_authenticator_webauthn.authenticatorwebauthnstage")
@@ -180,8 +182,9 @@ class ExtendedFamily(unittest.TestCase):
         self.assertIn("create_users_group: !KeyOf extended-family-pending\n", by_id["source-write"])
         self.assertFalse(any("login" in s for s in enrol))
         self.assertIn("email__iexact", by_id["address-taken"])
-        # Signing in with Google: the two refusals come before the session
-        self.assertEqual(stages("source-login-flow"), ["!KeyOf waiting-deny", "!KeyOf not-extended-deny", "!KeyOf invite-login"])
+        # Signing in with Google: Keepsake's waiting page and the refusal come before the session
+        self.assertEqual(stages("source-login-flow"), ["!KeyOf waiting-redirect", "!KeyOf not-extended-deny",
+                                                       "!KeyOf invite-login"])
 
 
     def test_approve_flow(self):
@@ -220,8 +223,8 @@ class ExtendedFamily(unittest.TestCase):
         self.assertIn('ip_network("100.64.0.0/10")', person)
         self.assertIn('name="authentik Admins"', person)
         # Authentik preselects a choice field's first choice: never a person, never an answer
-        self.assertIn('[{"label": "Choose who…", "value": "-"}] +', person)
-        self.assertIn('return [{"label": "Choose…", "value": "-"},', by_id["f-decision"])
+        self.assertIn('[{"label": t["choose_who"], "value": "-"}] + [', person)
+        self.assertIn('return [{"label": t["choose"], "value": "-"},', by_id["f-decision"])
         # the link: the flow, nothing more (no user, no query)
         notify = by_id["pending-notify"]
         link = re.search(r'"approve_url": "([^"]+)"', notify).group(1)
@@ -357,6 +360,266 @@ class ExtendedFamily(unittest.TestCase):
         tile = next(t for t in engine.components()["gifts"]["tiles"] if t["id"] == "gifts-invite")
         self.assertEqual((tile["audience"], tile.get("netbird"), tile["url"]),
                          ("admin", True, "https://auth.%s/if/flow/extended-family-invite-create/"))
+
+
+class KeepsakeWords(unittest.TestCase):
+    """What Authentik's pages say for Keepsake (authentik/gifts.yaml, authentik/texts/): "Keepsake" as the name, the
+    reader's language picked per request by the same lang() everywhere, the invitation's form once per language with
+    exactly one shown, refusals in the reader's language without ever changing the decision, where someone stands on
+    Keepsake's own /welcome, dates written out in the household's zone, and the invitation in its own language."""
+
+    LANGS = ("en", "fr", "de", "hi", "ml")
+
+    @classmethod
+    def setUpClass(cls):
+        import render
+        cls.render = render
+        cls.v = render.values(render.read_env(ROOT / "tests/fixtures/full.env"))
+        cls.src = (ROOT / "authentik/gifts.yaml").read_text()
+        cls.es = entries(ROOT / "authentik/gifts.yaml")
+        cls.by_id = {field(e, "id"): e for e in cls.es if field(e, "id")}
+        cls.texts = render.texts(cls.v)
+
+    @staticmethod
+    def code(e, key="expression"):
+        """The Python of an entry's block scalar (expression, placeholder or initial_value), without what follows"""
+        body = e.split(f"\n      {key}: |\n", 1)[1]
+        out = []
+        for line in body.splitlines():
+            if line.strip() and not line.startswith("        "):
+                break
+            out.append(line)
+        return "\n".join(out).rstrip()
+
+    @staticmethod
+    def blocks(text, name, last):
+        """Every copy of the nested function `name` in the expressions (8 spaces in), as written"""
+        return re.findall(rf"(?ms)^        def {name}\(.*?^{re.escape(last)}\n", text)
+
+    def function(self, name, last, text=None):
+        import textwrap
+        copies = self.blocks(text or self.src, name, last)
+        self.assertTrue(copies, name)
+        self.assertEqual(len(set(copies)), 1, f"{name}(): the copies differ")
+        scope = {}
+        exec(textwrap.dedent(copies[0]), scope)   # noqa: S102 (our own blueprint)
+        return scope[name], len(copies)
+
+    def test_lang_picks_the_readers_language(self):
+        lang, n = self.function("lang", '            return "en"')
+        # every expression that shows a text picks it with lang(), and every lang() is called
+        self.assertEqual(n, 26)
+        for e in self.es:
+            if "def lang(http):" in e:
+                self.assertGreaterEqual(e.count("lang("), 2, field(e, "id"))
+            if "__TEXTS_" in e:
+                self.assertIn("def lang(http):", e, field(e, "id"))
+
+        class Http:
+            def __init__(self, header="", locale=None):
+                self.headers = {"Accept-Language": header} if header else {}
+                self.session = {"authentik/flows/get": {"locale": locale}} if locale is not None else {}
+
+        cases = [
+            (Http(), "en"),
+            (None, "en"),                                                        # no request at all: never an error
+            (Http(locale="fr"), "fr"), (Http(locale="hi"), "hi"), (Http(locale="de-CH"), "de"), (Http(locale="ml_IN"), "ml"),
+            # ?locale= wins over the browser (the invitation's language, Keepsake's link)
+            (Http("fr-FR, fr;q=0.8, en;q=0.5, *;q=0.3", locale="hi"), "hi"),
+            # Authentik's header: the language it shows first, then the browser's own list
+            (Http("fr-FR, fr;q=0.8, en-US;q=0.6, en;q=0.4, *;q=0.2"), "fr"),
+            (Http("de-DE, de;q=0.8, en;q=0.5, *;q=0.3"), "de"),
+            # a Hindi or Malayalam browser: Authentik has neither and shows English, the list decides
+            (Http("en, hi-IN;q=0.8, hi;q=0.7, en-US;q=0.5, *;q=0.2"), "hi"),
+            (Http("en, ml;q=0.8, en-GB;q=0.5, *;q=0.2"), "ml"),
+            # an English browser that also reads French stays English
+            (Http("en, en-GB;q=0.8, fr;q=0.6, *;q=0.2"), "en"),
+            # a language that is none of ours (Spanish, which Authentik has): English
+            (Http("es-ES, es;q=0.8, *;q=0.5"), "en"), (Http("es-ES, es;q=0.8, en;q=0.6, *;q=0.4"), "en"),
+            (Http("garbage;;;,,"), "en"), (Http(locale="xx"), "en"),
+        ]
+        for http, want in cases:
+            with self.subTest(header=getattr(http, "headers", None), session=getattr(http, "session", None)):
+                self.assertEqual(lang(http), want)
+        broken = type("Broken", (), {"session": property(lambda s: 1 / 0), "headers": {}})()
+        self.assertEqual(lang(broken), "en")
+
+    def test_dates_written_out_in_the_households_zone(self):
+        from datetime import datetime, timezone
+        rendered = self.render.render(self.src, self.v, "gifts.yaml")
+        self.assertEqual(self.v["TIME_ZONE"], "Europe/Zurich")
+        when, n = self.function("when", "                                    time=moment.strftime(\"%H:%M\"))",
+                                rendered)
+        self.assertEqual(n, 2)   # who waits (approving), the invitation's end
+        moment = datetime(2026, 12, 29, 17, 5, tzinfo=timezone.utc)   # 18:05 in Zurich (winter)
+        got = {code: when(self.texts[code]["when"], moment) for code in self.LANGS}
+        self.assertEqual(got, {"en": "29 December 2026 at 18:05", "fr": "29 décembre 2026 à 18:05",
+                               "de": "29. Dezember 2026 um 18:05", "hi": "29 दिसंबर 2026, 18:05",
+                               "ml": "29 ഡിസംബർ 2026, 18:05"})
+        summer = datetime(2027, 7, 1, 22, 30, tzinfo=timezone.utc)
+        self.assertEqual(when(self.texts["en"]["when"], summer), "2 July 2027 at 00:30")
+        # no machine date on a page: only the event keeps one (a record, in UTC)
+        for fid in ("f-person", "f-invite-send", "f-invite-link", "f-outcome"):
+            self.assertNotIn('strftime("%Y', self.by_id[fid], fid)
+        self.assertIn('expires=inv.expires.strftime("%Y-%m-%d %H:%M UTC")', self.by_id["invite-create-make"])
+
+    def test_every_text_exists_in_every_language(self):
+        """Each expression embeds only the sections it reads (__TEXTS_A_B__), and every key it reads is in them"""
+        rendered_ok = self.render.render(self.src, self.v, "gifts.yaml")
+        self.assertNotIn("__TEXT", rendered_ok)
+        for e in self.es:
+            m = re.search(r"__TEXTS_([A-Z_]+)__", e)
+            if not m:
+                self.assertNotRegex(e, r'\bt\["|mine\["|theirs\["', field(e, "id"))
+                continue
+            keys = set()
+            for sec in m.group(1).lower().split("_"):
+                keys |= set(self.texts["en"][sec])
+            used = set(re.findall(r'(?:\bt|mine|theirs|T\[[^\]]+\])\["(\w+)"\]', e))
+            self.assertTrue(used, field(e, "id"))
+            self.assertLessEqual(used, keys, field(e, "id"))
+        # static texts of the forms drawn per language
+        for m in re.finditer(r"__TEXT_([A-Z]{2})_([A-Z]+)_([A-Z_]+)__", self.src):
+            lang, sec, key = (x.lower() for x in m.groups())
+            self.assertIn(key, self.texts[lang][sec], m.group(0))
+        # no English sentence left where a reader's language belongs: refusals go through the texts
+        self.assertNotRegex(self.src, r'(ak_message|refuse)\("')
+        self.assertEqual(sorted({p.stem for p in (ROOT / "authentik/texts").glob("*.toml")}), sorted(self.LANGS))
+        self.assertEqual(self.render.LANGUAGES, self.LANGS)
+        self.assertNotRegex(self.src, r'\("en", "fr", "de", "hi"\)')   # a language list missing one
+
+    def test_the_invitations_form_in_each_language(self):
+        """Labels cannot vary per request: one prompt stage per language, the same fields, each bound in the invitation
+        flow behind a policy passing for its language alone, re-evaluated when reached (never at planning)"""
+        fields_of = lambda stage: re.search(r"fields: \[(.*)\]", self.by_id[stage]).group(1)  # noqa: E731
+        en = [x.removeprefix("!KeyOf ") for x in fields_of("invite-prompt").split(", ")]
+        self.assertEqual(en, ["invite-field-name", "invite-field-username", "invite-field-email"])
+        bindings = [e for e in self.es if model(e) == "authentik_flows.flowstagebinding"
+                    and field(e, "target") == "!KeyOf invite-flow"]
+        for i, code in enumerate(self.LANGS):
+            stage = "invite-prompt" if code == "en" else f"invite-prompt-{code}"
+            ids = [x.removeprefix("!KeyOf ") for x in fields_of(stage).split(", ")]
+            self.assertEqual(ids, en if code == "en" else [f"{x}-{code}" for x in en])
+            for mine, base in zip(ids, en):
+                a, b = self.by_id[mine], self.by_id[base]
+                for k in ("field_key", "type", "required", "order"):
+                    self.assertEqual(field(a, k), field(b, k), (mine, k))
+                self.assertRegex(field(a, "label"), rf"^__TEXT_{code.upper()}_SIGNUP_[A-Z]+_LABEL__$")
+                self.assertNotIn("password", a)
+            binding = next(e for e in bindings if field(e, "stage") == f"!KeyOf {stage}")
+            self.assertEqual(field(binding, "order"), str(20 + i))
+            self.assertIn("evaluate_on_plan: false", binding)
+            self.assertIn("re_evaluate_policies: true", binding)
+            bid = field(binding, "id")
+            pol = [field(e, "policy") for e in self.es if model(e) == "authentik_policies.policybinding"
+                   and field(e, "target") == f"!KeyOf {bid}"]
+            self.assertEqual(pol, [f"!KeyOf reads-{code}"])
+            self.assertTrue(self.code(self.by_id[f"reads-{code}"]).endswith(
+                f'return lang(getattr(request, "http_request", None)) == "{code}"'))
+        # the English labels are the ones the form always had (the live test reads them)
+        self.assertEqual([self.texts["en"]["signup"][k] for k in ("name_label", "username_label", "email_label")],
+                         ["Your name", "Username", "Email"])
+
+    def test_refusals_in_the_readers_language_never_change_the_decision(self):
+        for pid, var, key, stage in (("address-taken", "taken", "address_taken", "address-taken-deny"),
+                                     ("unverified", "unverified", "unverified", "unverified-deny"),
+                                     ("is-not-extended", "other", "own_account", "not-extended-deny")):
+            e = self.by_id[pid]
+            self.assertIn("T = __TEXTS_REFUSE__", e)
+            # the message only when refusing, inside try/except, and the decision returned as computed
+            block = e[e.index(f"        if {var}:"):]
+            self.assertIn('context["flow_plan"].context["deny_message"]', block[:block.index("except Exception:")])
+            self.assertIn(f'["{key}"]', block)
+            self.assertTrue(self.code(e).endswith(f"        return {var}"), pid)
+            # the deny stage keeps an English message of its own, for when no policy gave one
+            self.assertRegex(self.by_id[stage], r"deny_message: \S")
+        self.assertIn('return lang(getattr(request, "http_request", None)) == "en"', self.by_id["reads-en"])
+
+    def test_where_someone_stands_is_keepsakes_page(self):
+        welcome = "https://gifts.__DOMAIN__:__PUBLIC_PORT__/welcome?s="
+        # a new Google account: the end of its enrolment, in the reader's language
+        notify = self.by_id["pending-notify"]
+        head = re.split(r"(?m)^        try:$", notify)[0]
+        self.assertIn(f'context["flow_plan"].context["redirect"] = ("{welcome}waiting&l="', head)
+        self.assertNotIn("/if/flow/extended-family-waiting/", self.src)
+        # signing in with Google while waiting: the redirect stage, its address from is-pending; no session
+        es = self.es
+        stage = self.by_id["waiting-redirect"]
+        self.assertEqual(model(stage), "authentik_stages_redirect.redirectstage")
+        self.assertIn(f"target_static: {welcome}waiting\n", stage)
+        self.assertIn("mode: static", stage)
+        login = [field(e, "stage") for e in es if model(e) == "authentik_flows.flowstagebinding"
+                 and field(e, "target") == "!KeyOf source-login-flow"]
+        self.assertEqual(login[0], "!KeyOf waiting-redirect")
+        pend = self.by_id["is-pending"]
+        self.assertIn('redirect_stage_target"] = to', pend)
+        self.assertTrue(self.code(pend).endswith("        return waits"))
+        # the old deny stage goes, with its bindings; the old waiting page sends to Keepsake too
+        absent = [e for e in es if "state: absent" in e and model(e) == "authentik_stages_deny.denystage"]
+        self.assertEqual([field(e, "name") for e in absent], ["extended-family-waiting"])
+        wf = [(field(e, "stage"), field(e, "id")) for e in es if model(e) == "authentik_flows.flowstagebinding"
+              and field(e, "target") == "!KeyOf waiting-flow"]
+        self.assertEqual(wf, [("!KeyOf waiting-redirect", "waiting-flow-binding")])
+        self.assertTrue(self.code(self.by_id["waiting-welcome"]).endswith("        return True"))
+        # the end of an invitation: the account is ready; the session never depends on it
+        landing = self.by_id["invite-landing"]
+        self.assertIn(f'("{welcome}invited&l="', landing)
+        self.assertTrue(self.code(landing).endswith("        return True"))
+        self.assertIn("except Exception:", landing)
+        pol = [field(e, "policy") for e in es if model(e) == "authentik_policies.policybinding"
+               and field(e, "target") == "!KeyOf invite-login-binding"]
+        self.assertEqual(pol, ["!KeyOf invite-landing"])
+        self.assertEqual(field(self.by_id["invite-login-binding"], "stage"), "!KeyOf invite-login")
+        # Keepsake's welcome takes s and l, and that page is a guest path (Caddy lets it through signed out)
+        caddy = (ROOT / "caddy/components/gifts/sites.caddy").read_text()
+        self.assertIn("/welcome", caddy)
+
+    def test_keepsake_is_the_name(self):
+        flows = [e for e in self.es if model(e) == "authentik_flows.flow"]
+        self.assertEqual(len(flows), 6)
+        for e in flows:
+            self.assertEqual(field(e, "title"), "Keepsake", field(e, "slug"))
+        self.assertEqual(field(self.by_id["gifts-app"], "name"), "Keepsake")
+        self.assertEqual(field(self.by_id["gifts-app"], "slug"), "gifts")   # identifiers keep their names
+        rendered = self.render.render(self.src, self.v, "gifts.yaml")
+        code = "\n".join(x for x in rendered.splitlines() if not x.lstrip().startswith("#"))
+        # only identifiers: the blueprint's own name, the provider (the outpost's list), the retired provider
+        self.assertEqual(sorted({x.strip() for x in code.splitlines() if "Gifts" in x}),
+                         ["name: Provider for Gifts", "name: Provider for Gifts (Keepsake)", "name: homelab - Gifts"])
+        self.assertNotRegex(code, r"'s gifts|our family's gifts")
+        for t in ("approval_notice.html", "approval_notice.txt"):
+            self.assertNotIn("gifts", (ROOT / "authentik/templates-src" / t).read_text().replace("extended-family", ""))
+        sys.path.insert(0, str(ROOT / "lib/setup"))
+        import engine
+        gifts = engine.components()["gifts"]
+        self.assertEqual({t["id"]: (t["name"], t.get("kids")) for t in gifts["tiles"]},
+                         {"gifts": ("Keepsake", "Keepsake"), "gifts-invite": ("Invite to Keepsake", None)})
+        self.assertTrue(gifts["title"].startswith("Keepsake"))
+
+    def test_the_invitation_in_its_own_language(self):
+        make = self.by_id["invite-create-make"]
+        self.assertIn('language = str(data.get("gifts_invite_language") or "")', make)
+        self.assertIn('if language not in ("en", "fr", "de", "hi", "ml"):', make)
+        self.assertLess(make.index("if language not in"), make.index("if request.debug:"))
+        self.assertIn("days=days, language=language,", make)
+        form = re.search(r"fields: \[(.*)\]", self.by_id["invite-create-form"]).group(1)
+        self.assertEqual(form, "!KeyOf f-invite-name, !KeyOf f-invite-days, !KeyOf f-invite-language, "
+                               "!KeyOf f-invite-note")
+        choice = self.by_id["f-invite-language"]
+        self.assertIn("type: dropdown", choice)
+        self.assertIn('order = [mine] + [c for c in ("en", "fr", "de", "hi", "ml") if c != mine]', choice)
+        for fid in ("f-invite-link", "f-invite-send"):
+            self.assertIn("/if/flow/extended-family-invite/?itoken=%s&locale=%s", self.by_id[fid])
+            self.assertIn('e.context.get("language") in T else "en"', self.by_id[fid])
+        send = self.by_id["f-invite-send"]
+        for must in ('"https://wa.me/?text=" + quote(text, safe="")', '"sms:?&body=" + quote(text, safe="")',
+                     'quote(theirs["subject"], safe="")', 'theirs["text"].format(until=when(theirs, inv.expires)',
+                     'mine["for_whom"].format(', "escape(said)"):
+            self.assertIn(must, send)
+        # the message names nobody but carries the link, in each language
+        for code in self.LANGS:
+            text = self.texts[code]["invitation"]["text"]
+            self.assertEqual(sorted(re.findall(r"\{(\w+)\}", text)), ["link", "until"], code)
 
 
 class KeepsakeKeys(unittest.TestCase):

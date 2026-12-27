@@ -1,4 +1,4 @@
-title = "Gifts (Keepsake, built here)"
+title = "Keepsake (built here)"
 description = "Wishes, celebrations and draws for the family; whoever a gift is for never learns of it, the server keeps the surprise. Built locally from a pinned commit (keepsake/build.sh). Public; sign-in through Authentik, guest links, calendar links and Keepsake's own passkeys reach it without."
 category = "apps"
 core = false
@@ -20,8 +20,8 @@ stages = ["family:secrets", "family:keepsake", "family:authentik", "family:start
 [[tiles]]
 order = 139
 id = "gifts"
-name = "Gifts"
-kids = "Gifts"
+name = "Keepsake"
+kids = "Keepsake"
 desc = "Wishes and draws, the surprise kept"
 url = "https://gifts.%s/"
 icon = "/apps/keepsake.png"
@@ -34,7 +34,7 @@ audience = "everyone-with-gifts"
 [[tiles]]
 order = 176
 id = "gifts-invite"
-name = "Invite to Gifts"
+name = "Invite to Keepsake"
 desc = "A link that works once, for someone new"
 url = "https://auth.%s/if/flow/extended-family-invite-create/"
 icon = "/apps/keepsake.png"
@@ -44,9 +44,9 @@ netbird = true
 audience = "admin"
 
 [options.KEEPSAKE_REF]
-help = "Keepsake's commit (Gifts): a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh"
+help = "Keepsake's commit: a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh"
 type = "tag"
-default = "be9ad7b3b4de208077df7ac02f1b8244a99293d9"
+default = "0fe060fed9beef54c4be7f3d06a0adcfa8dc7db2"
 advanced = true
 
 [options.GOOGLE_CLIENT_ID]

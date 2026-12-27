@@ -73,7 +73,7 @@ COPY = [
 
 
 # Who sees a tile (site/apps.json's variables: $family $kids $paperless $budget $admin $extended). The extended family
-# ($extended: in extended-family, not in family or kids) sees only "everyone-with-gifts" (Gifts' tile):
+# ($extended: in extended-family, not in family or kids) sees only "everyone-with-gifts" (Keepsake's tile):
 # tests/unit/test_extended_family.py evaluates each of these
 AUDIENCE = {
     "everyone-with-gifts": "or $family $kids $extended",

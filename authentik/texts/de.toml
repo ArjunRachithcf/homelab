@@ -1,0 +1,84 @@
+# ~/homelab/authentik/texts/de.toml: Keepsake's texts in Authentik, in German ("du", as Keepsake). Same sections, keys
+# and {placeholders} as en.toml, the source (what each is for is there). Beta until a native speaker has read them on
+# the pages.
+
+[signup]
+name_label = "Dein Name"
+name_placeholder = "Dein Name"
+username_label = "Benutzername"
+username_placeholder = "Benutzername"
+email_label = "E-Mail-Adresse"
+email_placeholder = "E-Mail-Adresse"
+
+[refuse]
+address_taken = "Für diese Adresse gibt es hier schon ein Konto. Melde dich stattdessen mit diesem Konto an."
+unverified = "Google hat diese Adresse nicht bestätigt. Bestätige sie bei Google und versuch es dann noch einmal."
+own_account = "Melde dich bitte stattdessen mit deinem eigenen __BRAND__-Konto an."
+
+[when]
+months = ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November",
+          "Dezember"]
+date = "{day}. {month} {year} um {time}"
+
+[mesh]
+approving = "Freigeben geht nur über NetBird."
+inviting = "Einladen geht nur über NetBird."
+
+[checks]
+sign_in_again = "Melde dich neu an und versuch es dann noch einmal."
+impersonating = "Nicht, während du als jemand anderes unterwegs bist."
+passkey_again = "Bestätige noch einmal mit deinem Passkey: Fang über den Link neu an."
+
+[decide]
+admins_only = "Nur Admins geben Anmeldungen frei."
+choose_answer = "Freigeben oder ablehnen."
+choose_person = "Wähle jemanden, der wartet."
+gone = "Diese Person wartet nicht mehr."
+failed = "Etwas ist schiefgelaufen; es wurde nichts geändert."
+
+[pick]
+choose_who = "Person wählen …"
+person = "{name} · {email} · angemeldet am {since}"
+
+[answer]
+choose = "Auswählen …"
+approve = "Freigeben: Die Person kann Keepsake öffnen (und sonst nichts)"
+deny = "Ablehnen: Das Konto wird abgeschaltet"
+
+[waiting]
+note = "Niemand wartet? Dann ist die Liste leer. Jemand, den du nicht kennst, oder unsicher? Ablehnen; das Konto bleibt, abgeschaltet."
+
+[outcome]
+nothing = "Es wurde nichts entschieden."
+approved = "Freigegeben: {who} kann Keepsake jetzt öffnen."
+denied = "Abgelehnt: Das Konto von {who} ist abgeschaltet. Es bleibt, in extended-family-pending."
+
+[invitelink]
+link = "Jemanden zu Keepsake einladen"
+once = "(ein Link, der einmal funktioniert)"
+
+[make]
+admins_only = "Nur Admins laden ein."
+name = "Der Name, höchstens 80 Zeichen."
+days = "Tage: eine ganze Zahl von 1 bis 30."
+language = "Wähle die Sprache der Einladung."
+flow_missing = "Der Einladungsablauf fehlt (setup-ssh.sh family-apps); es wurde nichts erstellt."
+failed = "Etwas ist schiefgelaufen; es wurde nichts erstellt."
+
+[inviteform]
+name_example = "z. B. Anne"
+note = "Der Link funktioniert einmal. Damit entsteht ein Passkey, der Keepsake öffnet, und sonst nichts."
+
+[language]
+name = "Deutsch"
+
+[sent]
+nothing_made = "Es wurde nichts erstellt."
+for_whom = "Für {name} ({language}): funktioniert einmal, bis {until}."
+message = "Als Nachricht senden"
+whatsapp = "Über WhatsApp senden"
+mail = "Per E-Mail senden"
+
+[invitation]
+subject = "Deine Einladung zu Keepsake"
+text = "Deine Einladung zu Keepsake, wo unsere Familie Wünsche und Geschenke teilt. Der Link funktioniert einmal, bis {until}: {link}"

@@ -8,13 +8,13 @@ sign-in (run through ./authentik/setup-ssh.sh, as yourself, docker group). Idemp
   setup-ssh.sh family        family sign-up, the brand's wording (family.yaml) + jellyfin, photos, music
   setup-ssh.sh apps          the chosen ones of audiobooks, bookmarks, budget, pdf, adblock (7d)
   setup-ssh.sh files         the chosen ones of reading, files, share (RUNBOOK.md 7e)
-  setup-ssh.sh family-apps   the chosen ones of Chores, Gifts, Philobiblos, Things, Family tree, Notes, Wiki, News,
+  setup-ssh.sh family-apps   the chosen ones of Chores, Keepsake, Philobiblos, Things, Family tree, Notes, Wiki, News,
                              Games, Places (7f)
   setup-ssh.sh kid USER      USER into group kids, out of paperless-users (RUNBOOK.md 7e)
-  setup-ssh.sh invite NAME [DAYS]  an invitation for NAME to Gifts (extended family; single use, DAYS days, default 14):
+  setup-ssh.sh invite NAME [DAYS]  an invitation for NAME to Keepsake (extended family; single use, DAYS days, default 14):
                              prints the link (RUNBOOK.md 7f "Extended family")
   setup-ssh.sh pending       who signed up with Google and waits for approval
-  setup-ssh.sh approve USER  USER from extended-family-pending into extended-family (Gifts)
+  setup-ssh.sh approve USER  USER from extended-family-pending into extended-family (Keepsake)
   setup-ssh.sh members GROUP the active users of GROUP, one username a line (Seerr's permissions, downloads-wizard.sh)
   setup-ssh.sh app           the family app's browser sign-in (family-app.yaml, RUNBOOK.md "Family app")
   setup-ssh.sh terminal      = component terminal: Termix's OIDC app, admins only (RUNBOOK.md 7e)

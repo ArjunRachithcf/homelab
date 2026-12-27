@@ -39,8 +39,8 @@ PEER=$(_existing NETBIRD_PEER || hostname -s)   # this PC in the NetBird dashboa
 FR_ADMIN="admin"
 for k in ADMIN_USER ADMIN_LOGIN FRESHRSS_ADMIN_USER; do v=$(_existing "$k" || true); [[ -n $v ]] && FR_ADMIN=$v; done
 GAMES="$(_existing MEDIA_DIR || echo /srv/media)/Games"
-# component → its name (NetBird zone, public service, Caddy site), Authentik OIDC slug (none: Gifts and Philobiblos are
-# forward-auth), health path through Caddy (Gifts: one of Keepsake's guest paths, the only ones without a sign-in;
+# component → its name (NetBird zone, public service, Caddy site), Authentik OIDC slug (none: Keepsake and Philobiblos
+# are forward-auth), health path through Caddy (Keepsake: one of its guest paths, the only ones without a sign-in;
 # Philobiblos has none: philobiblos_up)
 declare -A NAME=([chores]=chores [gifts]=gifts [philobiblos]=philobiblos [things]=stuff [family-tree]=tree [notes]=notes
                  [wiki]=wiki [news]=news [games]=games [places]=places)
@@ -92,7 +92,7 @@ keepsake_keys() { ./keepsake/setup.sh status 2>/dev/null | tail -n1 | grep -qx o
 # Philobiblos's sealing key (philobiblos/setup.sh: a file in philobiblos/keys/, never .env, never shown)
 philobiblos_keys() { ./philobiblos/setup.sh status 2>/dev/null | tail -n1 | grep -qx ok; }
 memos_image() { docker image inspect "homelab-memos:$(_existing MEMOS_TAG || echo 26.11.3)-sso"; }
-keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo be9ad7b3b4de208077df7ac02f1b8244a99293d9)"; }
+keepsake_image() { docker image inspect "homelab-keepsake:$(_existing KEEPSAKE_REF || echo 0fe060fed9beef54c4be7f3d06a0adcfa8dc7db2)"; }
 all_running() { local s; for s in "${NEW_SERVICES[@]}"; do running "$s" || return 1; done; }
 all_oidc()    { local s; for s in "${SLUGS[@]}"; do oidc_app "$s" || return 1; done; }
 # Each app's own health path through Caddy (the same as the home page's status lines)
@@ -124,7 +124,7 @@ memos_pw_shut() {
 freshrss_header_shut() { [[ "$(code news /i/ -H "Remote-User: $FR_ADMIN" -H "X-WebAuth-User: $FR_ADMIN")" == 302 ]]; }
 donetick_pw_shut() { [[ "$(code chores /api/v1/auth/login -X POST -H 'Content-Type: application/json' -d '{"username":"x","password":"y"}')" == 403 ]]; }
 dawarich_no_pw()   { ! body places /users/sign_in | grep -q 'type="password"'; }
-# Gifts' edge (caddy/components/gifts/sites.caddy): its pages and API need Authentik, its guest paths don't; signed
+# Keepsake's edge (caddy/components/gifts/sites.caddy): its pages and API need Authentik, its guest paths don't; signed
 # out, the front door opened as a page goes to the welcome page (curl without Accept still gets Authentik's 302)
 keepsake_gated() { [[ "$(code gifts /)" == 302 && "$(code gifts /api/people -H 'X-HomersLab-Role: admin' \
                       -H 'X-HomersLab-Person: forged')" == 302 && "$(code gifts /guest)" == 200 \
@@ -165,7 +165,7 @@ run_checks() {
   check "the apps run as container_t"                          container_t || true
   say "${BOLD}Authentik + Caddy (NetBird path)${RESET}"
   check "an Authentik OIDC app for each"                       all_oidc || true
-  on gifts && { check "Authentik's Gifts app (forward-auth)"   forward_app gifts || true; }
+  on gifts && { check "Authentik's Keepsake app (forward-auth)" forward_app gifts || true; }
   on philobiblos && { check "Authentik's Philobiblos app (forward-auth)" forward_app philobiblos || true; }
   check "each answers on the NetBird listener"                 all_answer || true
   on family-tree && { check "Gramps: owner token without login refused (403)" gramps_owner_shut || true; }
@@ -173,9 +173,9 @@ run_checks() {
   on notes  && { check "Memos: password sign-up refused (patched build)"  memos_pw_shut || true; }
   on chores && { check "Donetick: password login refused"                 donetick_pw_shut || true; }
   on places && { check "Dawarich: no password field"                      dawarich_no_pw || true; }
-  on gifts  && { check "Gifts: Authentik first, a forged X-HomersLab-* signs no one in, guest paths and the welcome page open" keepsake_gated || true; }
-  on gifts  && { check "Gifts: you're its admin (authentik Admins)"       keepsake_admin || true; }
-  on gifts  && google_on && { check "Gifts: Sign in with Google offered" google_source || true; }
+  on gifts  && { check "Keepsake: Authentik first, a forged X-HomersLab-* signs no one in, guest paths and the welcome page open" keepsake_gated || true; }
+  on gifts  && { check "Keepsake: you're its admin (authentik Admins)"    keepsake_admin || true; }
+  on gifts  && google_on && { check "Keepsake: Sign in with Google offered" google_source || true; }
   on gifts  && { check "home.$DOMAIN/about and /privacy public"         legal_pages || true; }
   on philobiblos && { check "Philobiblos: Authentik first on every path, a forged X-HomersLab-* signs no one in" philobiblos_gated || true; }
   on philobiblos && { check "Philobiblos: its media worker (no network) answers" philobiblos_media || true; }
@@ -270,14 +270,14 @@ stage_authentik() {
     say "Apps exist."; skip_offer && return
   fi
   say "Applies authentik/<component>.yaml for each: one OIDC client per app, family only; Chores and Games also kids."
-  on gifts && say "Gifts: forward-auth for family, kids and extended-family; the invitation flow; Wishlist's client removed."
+  on gifts && say "Keepsake: forward-auth for family, kids and extended-family; the invitation flow; Wishlist's client removed."
   on philobiblos && say "Philobiblos: forward-auth for family and authentik Admins, not kids; the name for it, percent-encoded."
   ./authentik/setup-ssh.sh family-apps || FAILED+=("authentik/setup-ssh.sh family-apps")
   docker compose up -d --force-recreate --no-deps caddy || FAILED+=("recreate caddy")
   # Caddy takes a few seconds to listen again after the recreate
   local i; for i in {1..30}; do all_oidc && break; sleep 2; done
   retry_check "an Authentik OIDC app for each" all_oidc || true
-  on gifts && { retry_check "Authentik's Gifts app (forward-auth)" forward_app gifts || true; }
+  on gifts && { retry_check "Authentik's Keepsake app (forward-auth)" forward_app gifts || true; }
   on philobiblos && { retry_check "Authentik's Philobiblos app (forward-auth)" forward_app philobiblos || true; }
   pause
 }
@@ -353,8 +353,8 @@ stage_first() {
   step "Open each once: it signs you straight in."
   on news && step "${BOLD}News${RESET}: you're its admin (FRESHRSS_ADMIN_USER)."
   if on gifts; then
-    step "${BOLD}Gifts${RESET}: you're its admin at once (authentik Admins: Keepsake takes the role from Caddy, no setup"
-    step "  link). Then in Gifts → Household: the currency, and who manages which kid."
+    step "${BOLD}Keepsake${RESET}: you're its admin at once (authentik Admins: it takes the role from Caddy, no setup"
+    step "  link). Then in Keepsake → Household: the currency, and who manages which kid."
   fi
   if on philobiblos; then
     step "${BOLD}Philobiblos${RESET} (NetBird only): you're its admin at once (authentik Admins; no setup link). Then Settings:"
@@ -366,7 +366,7 @@ stage_first() {
     step "  (Collection → Invite → send them the link)."
   fi
   confirm "Each signed you in?" || FAILED+=("first sign-ins")
-  on gifts && { retry_check "Gifts: you're its admin (authentik Admins)" keepsake_admin || true; }
+  on gifts && { retry_check "Keepsake: you're its admin (authentik Admins)" keepsake_admin || true; }
   pause
 }
 
@@ -389,10 +389,10 @@ stage_proxy() {
 
 stage_google() {
   on gifts || return 0
-  stage "Gifts for the extended family: invitations, and (optional) Sign in with Google" || return 0
-  say "Relatives outside the family get into Gifts (and nothing else) two ways:"
-  step "${BOLD}An invitation${RESET}: the home page's ${BOLD}Invite to Gifts${RESET} (admins, over NetBird, your passkey) gives a single-use"
-  step "  link to copy or send; or ./authentik/setup-ssh.sh invite \"Aunt Mary\" [DAYS]. They make a passkey, no password,"
+  stage "Keepsake for the extended family: invitations, and (optional) Sign in with Google" || return 0
+  say "Relatives outside the family get into Keepsake (and nothing else) two ways:"
+  step "${BOLD}An invitation${RESET}: the home page's ${BOLD}Invite to Keepsake${RESET} (admins, over NetBird, your passkey) gives a single-use"
+  step "  link to copy or send; or ./authentik/setup-ssh.sh invite \"Anne\" [DAYS]. They make a passkey, no password,"
   step "  and are in extended-family at once."
   step "${BOLD}Google${RESET}: their account waits in extended-family-pending (nothing opens) until you approve it:"
   step "  you get a mail$(on ntfy && echo " and an ntfy message") for each, with a button ${BOLD}Approve or deny${RESET} (over NetBird, your passkey;"
@@ -414,16 +414,16 @@ stage_google() {
   ./authentik/setup-ssh.sh component gifts || FAILED+=("authentik/setup-ssh.sh component gifts")
   # Keepsake's welcome page gets its "New in the family?" door (KEEPSAKE_JOIN_URL, set once the client ID and secret are)
   docker compose up -d --no-deps keepsake >/dev/null || FAILED+=("Keepsake with the door for someone new")
-  retry_check "Gifts: Sign in with Google offered" google_source || true
+  retry_check "Keepsake: Sign in with Google offered" google_source || true
   pause
 }
 
 stage_phones() {
   stage "Phones and the home page" || return 0
   open_url "https://home.$DOMAIN:$(pub_port)/"
-  step "Home page: a new panel ${BOLD}Family life${RESET} with $APP_LIST; a kid's account shows Chores, Gifts and Games."
+  step "Home page: a new panel ${BOLD}Family life${RESET} with $APP_LIST; a kid's account shows Chores, Keepsake and Games."
   on chores && step "${BOLD}Chores${RESET}: the Donetick app (App Store / Play) → server https://chores.$DOMAIN:$(pub_port) → $BRAND."
-  on gifts && step "${BOLD}Gifts${RESET}: no store app; open https://gifts.$DOMAIN:$(pub_port)/ on the phone → Add to Home Screen (push works from there)."
+  on gifts && step "${BOLD}Keepsake${RESET}: no store app; open https://gifts.$DOMAIN:$(pub_port)/ on the phone → Add to Home Screen (push works from there)."
   on places && step "${BOLD}Places${RESET}: Dawarich app, or OwnTracks / Overland → your API key from Places → Settings."
   if on news; then
     step "${BOLD}News${RESET}: any Google Reader app (Reeder, NetNewsWire, FeedMe) → server https://news.$DOMAIN:$(pub_port)/api/greader.php,"

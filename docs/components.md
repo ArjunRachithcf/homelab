@@ -32,14 +32,14 @@ Caddy (HTTPS on your mesh address), Authentik (one sign-in with passkeys and MFA
 | `ADMIN_NAME` | needed | Your name, as the sign-in pages and mails show it |
 | `NOTIFY_TO` | needed | Where the homelab's own mails go: failed jobs, drift, the outside heartbeat |
 | `CONTACT_EMAIL` | optional | The address the public privacy page (home.<domain>/privacy) gives for deletion requests; empty: NOTIFY_TO |
-| `BRAND` | default `Home` | How pages, mails and apps name this homelab (e.g. Smith); with Gifts on, 1-40 letters, digits, spaces and . - ' (Keepsake shows it as the sign-in's name) |
+| `BRAND` | default `Home` | How pages, mails and apps name this homelab (e.g. Smith); with Keepsake on, 1-40 letters, digits, spaces and . - ' (Keepsake shows it as the sign-in's name) |
 | `BRAND_SLUG` | default `home` | The same as a short lowercase id (e.g. smith); keep it once set |
 | `SIGNIN_TITLE` | default `Sign in to Home` | Title of the sign-in page |
 | `PHONE_EXAMPLE` | default `+44 7700 900123` | Example phone number on the sign-up form |
 | `HOME_COUNTRY` | default `GB` | Two-letter country code: admin sign-ins from elsewhere mail the admins |
 | `HOME_COUNTRY_NAME` | default `the United Kingdom` | That country's name, for the alert mail |
 | `BRANDING_DIR` | default `branding/default` | Logos and icons: branding/default or your own copy (branding/README.md) |
-| `TIME_ZONE` | default `Europe/Zurich` | The containers' time zone (e.g. Europe/Zurich, America/New_York) |
+| `TIME_ZONE` | default `Europe/Zurich` | The containers' time zone, and the household's for Keepsake and its dates in Authentik (e.g. Europe/Zurich, America/New_York) |
 | `AUTHENTIK_TAG` | default `2026.8.3` | Authentik's version (pinned; diff the upstream compose.yml before raising it) |
 | `AK_SECRET_KEY` | secret, generated | Authentik's secret key |
 | `AK_PG_PASS` | secret, generated | Authentik's database password |
@@ -267,7 +267,7 @@ Who does which chore and when, with phone apps; kids use it too. Public; only it
 | `DONETICK_OIDC_CLIENT_SECRET` | secret, generated | Donetick's Authentik client secret |
 | `DONETICK_JWT_SECRET` | secret, generated | Signs Donetick's sessions |
 
-### Gifts (Keepsake, built here) (`gifts`)
+### Keepsake (built here) (`gifts`)
 
 Wishes, celebrations and draws for the family; whoever a gift is for never learns of it, the server keeps the surprise. Built locally from a pinned commit (keepsake/build.sh). Public; sign-in through Authentik, guest links, calendar links and Keepsake's own passkeys reach it without.
 
@@ -279,7 +279,7 @@ Wishes, celebrations and draws for the family; whoever a gift is for never learn
 
 | Setting | | What it is |
 |---|---|---|
-| `KEEPSAKE_REF` | default `be9ad7b3b4de208077df7ac02f1b8244a99293d9` | Keepsake's commit (Gifts): a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh |
+| `KEEPSAKE_REF` | default `0fe060fed9beef54c4be7f3d06a0adcfa8dc7db2` | Keepsake's commit: a full commit SHA of github.com/ArjunRachithcf/keepsake, built by keepsake/build.sh |
 | `GOOGLE_CLIENT_ID` | optional | Google OAuth client ID for the extended family's "Sign in with Google" (empty: invitations only) |
 | `GOOGLE_CLIENT_SECRET` | secret, asked | Google OAuth client secret (typed into the family wizard, never generated) |
 | `GIFTS_NTFY_TOPIC` | default `signups` | ntfy topic for Google sign-ups waiting for approval (component ntfy) |

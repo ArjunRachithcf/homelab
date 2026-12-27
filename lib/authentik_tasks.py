@@ -317,7 +317,7 @@ def invite(name, days, base):
 
 
 def approve(name):
-    """A Google sign-up waiting for approval: out of extended-family-pending, into extended-family (Gifts)."""
+    """A Google sign-up waiting for approval: out of extended-family-pending, into extended-family (Keepsake)."""
     from authentik.core.models import Group
     u = user(name)
     pending = Group.objects.get(name="extended-family-pending")
@@ -326,7 +326,7 @@ def approve(name):
         return
     Group.objects.get(name="extended-family").users.add(u)
     pending.users.remove(u)
-    out("✓", u.username, "approved: in extended-family (Gifts), no longer waiting")
+    out("✓", u.username, "approved: in extended-family (Keepsake), no longer waiting")
 
 
 def pending():

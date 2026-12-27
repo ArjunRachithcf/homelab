@@ -9,6 +9,7 @@ import json
 import re
 import subprocess
 import sys
+import urllib.parse
 from pathlib import Path
 
 WORK = Path(sys.argv[1])
@@ -237,6 +238,42 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-in
     r2 = ak('import json\nfrom authentik.core.models import User\nprint("OUT:" + json.dumps(User.objects.filter(username="gc-dup").exists()))')
     check("... and no account made", r2 is False, r2)
 
+    # The invitation's form and its refusal in the reader's language: ?locale= on the link (the invitation page's
+    # language), else the browser's as Authentik's page sends it. A fresh invitation each time: opening one spends it.
+    def fresh_token():
+        cli = subprocess.run(["python3", "lib/authentik.py", "invite", "Someone", "1"], cwd=REPO, text=True,
+                             capture_output=True, timeout=300)
+        return next((x for x in cli.stdout.splitlines() if "itoken=" in x), "").rsplit("itoken=", 1)[-1].strip()
+
+    lang_run = """
+import json, urllib.parse
+from client import Session, comp, summary
+s = Session(headers=json.loads(%r))
+q = urllib.parse.quote(%r, safe="")
+s.req("GET", "/if/flow/extended-family-invite/?" + %r, raw=True)
+path = "/api/v3/flows/executor/extended-family-invite/?query=" + q
+first = summary(s.req("GET", path)[1])
+after = None
+if first.get("component") == "ak-stage-prompt" and %r:
+    after = summary(s.post(path, {"component": "ak-stage-prompt", "name": "Dup", "username": "gc-dup2",
+                                  "email": "TAKEN@example.net"})[1])
+print(json.dumps({"first": first, "after": after}))
+"""
+    labels = lambda r: [f.get("label") for f in (r.get("first") or {}).get("fields", [])]  # noqa: E731
+    query = f"itoken={fresh_token()}&locale=fr"
+    r = flow(lang_run % ("{}", query, query, True))
+    check("invitation with ?locale=fr: its form in French", labels(r) == ["Votre nom", "Nom d’utilisateur",
+                                                                         "Adresse e-mail"], r)
+    check("... and an address someone here has refused in French", (r.get("after") or {}).get("component")
+          == "ak-stage-access-denied" and "Cette adresse a déjà un compte ici" in
+          ((r.get("after") or {}).get("error_message") or ""), r)
+    query = f"itoken={fresh_token()}"
+    r = flow(lang_run % (json.dumps({"Accept-Language": "en, hi-IN;q=0.8, hi;q=0.6, *;q=0.3"}), query, query, False))
+    check("invitation opened by a Hindi browser: its form in Hindi", labels(r) == ["आपका नाम", "यूज़रनेम", "ईमेल"], r)
+    query = f"itoken={fresh_token()}"
+    r = flow(lang_run % ("{}", query, query, False))
+    check("... and with nothing said, in English", labels(r) == ["Your name", "Username", "Email"], r)
+
     # approve / pending
     cli = subprocess.run(["python3", "lib/authentik.py", "pending"], cwd=REPO, text=True, capture_output=True, timeout=300)
     check("setup-ssh.sh pending lists who waits", "gc-pending" in cli.stdout and "gc-approved" not in cli.stdout,
@@ -263,8 +300,9 @@ import json, sys, urllib.parse, urllib.request
 sys.path.insert(0, "/")
 from client import Session, comp, summary
 person = json.loads(%r)
+header = person.pop("accept_language", None)
 urllib.request.urlopen("http://stubs:8000/set?" + urllib.parse.urlencode(person), timeout=10)
-s = Session()
+s = Session(headers={"Accept-Language": header} if header else None)
 r = s.op.open(urllib.request.Request("http://authentik-server:9000/source/oauth/login/google/",
                                      headers={"Accept": "text/html"}), timeout=120)
 r.read()
@@ -340,8 +378,8 @@ print("OUT:" + json.dumps(sorted({u.email for u in User.objects.filter(is_active
     me = {"id": "g-erna", "email": "erna@example.net", "name": "Erna Example"}
     r = google(**me)
     end = r.get("end") or {}
-    check("Google, new: ends on the waiting page, no session",
-          end.get("component") == "xak-flow-redirect" and end.get("to") == "/if/flow/extended-family-waiting/"
+    check("Google, new: ends on Keepsake's waiting page (English: the browser says nothing), no session",
+          end.get("component") == "xak-flow-redirect" and end.get("to") == "https://gifts.example.com:9443/welcome?s=waiting&l=en"
           and not r.get("signed_in"), r)
     u = ak("""
 import json
@@ -357,7 +395,7 @@ print("OUT:" + json.dumps({"groups": sorted(g.name for g in u.ak_groups.all()) i
           and (u or {}).get("linked") is True, u)
     mail = []
     for _ in range(30):
-        mail = [m for m in stubbed("mail")[mails0:] if "Waiting for approval" in m.get("subject", "")]
+        mail = [m for m in stubbed("mail")[mails0:] if "Keepsake: waiting for approval" in m.get("subject", "")]
         if mail:
             break
         time.sleep(2)
@@ -379,12 +417,20 @@ s = Session()
 s.req("GET", "/if/flow/extended-family-waiting/", raw=True)
 print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-waiting/?query=")[1])))
 """)
-    check("the waiting page says so", r.get("component") == "ak-stage-access-denied"
-          and "Waiting for approval" in (r.get("error_message") or ""), r)
+    check("the old waiting page sends to Keepsake's", r.get("component") == "xak-flow-redirect"
+          and r.get("to") == "https://gifts.example.com:9443/welcome?s=waiting&l=en", r)
     r = google(**me)
-    check("Google, still waiting: the waiting message again, no session",
-          (r.get("end") or {}).get("component") == "ak-stage-access-denied"
-          and "Waiting for approval" in ((r.get("end") or {}).get("error_message") or "") and not r.get("signed_in"), r)
+    check("Google, still waiting: Keepsake's waiting page again, no session",
+          (r.get("end") or {}).get("component") == "xak-flow-redirect"
+          and (r.get("end") or {}).get("to") == "https://gifts.example.com:9443/welcome?s=waiting&l=en" and not r.get("signed_in"), r)
+    # Authentik's own Accept-Language: the language it shows first, then the browser's list (a Hindi browser: English
+    # first, Authentik has no Hindi)
+    r = google(**me, accept_language="fr-FR, fr;q=0.8, en;q=0.5, *;q=0.3")
+    check("... in French for a French browser", (r.get("end") or {}).get("to") == "https://gifts.example.com:9443/welcome?s=waiting&l=fr"
+          and not r.get("signed_in"), r)
+    r = google(**me, accept_language="en, hi-IN;q=0.8, hi;q=0.6, *;q=0.3")
+    check("... in Hindi for a Hindi browser", (r.get("end") or {}).get("to") == "https://gifts.example.com:9443/welcome?s=waiting&l=hi"
+          and not r.get("signed_in"), r)
     cli = subprocess.run(["python3", "lib/authentik.py", "approve", "erna@example.net"], cwd=REPO, text=True,
                          capture_output=True, timeout=300)
     r = google(**me)
@@ -664,15 +710,22 @@ def invite_create_flow():
     check("... then their name and the days, 14 unless you say otherwise",
           list(fields)[:2] == ["gifts_invite_name", "gifts_invite_days"]
           and str((fields.get("gifts_invite_days") or {}).get("initial_value")) == "14", fields)
+    langs = [c.get("value") for c in (fields.get("gifts_invite_language") or {}).get("choices") or []]
+    check("... and the invitation's language, the admin's own first (English here), each named in itself",
+          langs == ["en", "fr", "de", "hi", "ml"]
+          and [c.get("label") for c in fields["gifts_invite_language"]["choices"]][1:3] == ["Français", "Deutsch"],
+          fields.get("gifts_invite_language"))
     done = {f["field_key"]: f for f in (r.get("done") or {}).get("fields", [])}
     link = str((done.get("gifts_invite_link") or {}).get("initial_value") or "")
-    m = re.fullmatch(r"https://auth\.example\.com:9443/if/flow/extended-family-invite/\?itoken=(" + UUID.pattern + ")", link)
+    m = re.fullmatch(r"https://auth\.example\.com:9443/if/flow/extended-family-invite/\?itoken=(" + UUID.pattern
+                     + ")&locale=en", link)
     check("... the last page shows the link", bool(m), r)
     token = m.group(1) if m else ""
     send = str((done.get("gifts_invite_send") or {}).get("initial_value") or "")
-    check("... with who it's for, until when, a message and a mail to send it in",
-          "For Cousin Ann: works once, until " in send and 'href="sms:?&amp;body=' in send
-          and 'href="mailto:?subject=' in send and token in send, send)
+    check("... with who it's for, until when (written out, the household's zone), a message, WhatsApp and a mail",
+          re.search(r"For Cousin Ann \(English\): works once, until \d{1,2} [A-Z][a-z]+ 20\d\d at \d\d:\d\d\.", send)
+          and 'href="sms:?&amp;body=' in send and 'href="https://wa.me/?text=' in send
+          and 'href="mailto:?subject=' in send and token in send and "UTC" not in send, send)
     check("... and the flow ends", (r.get("result") or {}).get("component") == "xak-flow-redirect", r)
     st = ak("""
 import json
@@ -732,9 +785,13 @@ print("OUT:" + json.dumps({"groups": sorted(g.name for g in u.ak_groups.all()) i
     r3 = access({"ann": None})
     check("... Gifts opens for them", ((r3 or {}).get("access", {}).get("ann") or {}).get("gifts") is True, r3)
 
-    r = invite("gc-adm", xff=NETBIRD, name="Uncle Bob", days=30)
+    r = invite("gc-adm", xff=NETBIRD, name="Uncle Bob", days=30, language="de")
     done = {f["field_key"]: f for f in (r.get("done") or {}).get("fields", [])}
-    check("30 days: made", UUID.search(str((done.get("gifts_invite_link") or {}).get("initial_value") or "")), r)
+    link = str((done.get("gifts_invite_link") or {}).get("initial_value") or "")
+    send = str((done.get("gifts_invite_send") or {}).get("initial_value") or "")
+    check("30 days, in German: made, its link in German, its message too",
+          UUID.search(link) and link.endswith("&locale=de") and "For Uncle Bob (Deutsch): works once, until " in send
+          and urllib.parse.quote("Deine Einladung zu Keepsake", safe="") in send, (link, send))
     before = ak(MADE) or {}
     check("... two invitations, two events so far", len(before.get("invitations") or []) - len(made0.get("invitations") or []) == 1
           and before.get("events", 0) - made0.get("events", 0) == 2, (made0, before))
@@ -746,6 +803,9 @@ print("OUT:" + json.dumps({"groups": sorted(g.name for g in u.ak_groups.all()) i
               and (days not in (0, 31, -1) or errs == ["Days: a whole number from 1 to 30."]), r)
     r = invite("gc-adm", xff=NETBIRD, name="   ", days=5)
     check("no name: refused", bool((r.get("result") or {}).get("errors")) and not r.get("done"), r)
+    r = invite("gc-adm", xff=NETBIRD, name="Someone", days=5, language="xx")
+    check("a language that is none of the five: refused", bool((r.get("result") or {}).get("errors"))
+          and not r.get("done"), r)
     r = invite("other", n_codes=1, xff=NETBIRD)
     check("not an admin: refused", (r.get("first") or {}).get("component") == "ak-stage-access-denied", r)
     r = invite("gc-adm", n_codes=1, xff=PUBLIC)
