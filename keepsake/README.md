@@ -26,6 +26,12 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
   `KEEPSAKE_SIGN_OUT_URL` is the brand's invalidation flow (`/flows/-/default/invalidation/` on `auth.`), which ends
   the Authentik session and so every outpost session, Gifts' too (`/outpost.goauthentik.io/sign_out` would end Gifts'
   cookie only); `KEEPSAKE_INVITE_URL` is the admins' "Invite someone to Gifts" (flow `extended-family-invite-create`).
+  `KEEPSAKE_JOIN_URL` is the welcome page's "New in the family?" door: Sign in with Google
+  (`/source/oauth/login/google/` on `auth.`, `authentik/gifts-google.yaml`), whose new account waits in
+  `extended-family-pending` until someone in the family lets them in. The same address for everyone, built from the
+  domain alone. Only with `GOOGLE_CLIENT_ID` set (otherwise there is no sign-up, invitations only): empty, the door
+  says to ask for an invitation, with no button. Setting Google up later (`family-wizard.sh`, stage Google) recreates
+  Keepsake so the door appears.
 - **The name people read** for what signs them in ("Home signs you in", "People and roles come from Home") is
   `KEEPSAKE_EDGE_NAME`, set to `BRAND` as on the sign-in pages (unset, Keepsake says Homeward; an older
   `KEEPSAKE_REF` ignores it). Only words change: the headers, `homerslab-v1` and the mode stay. Keepsake allows 1 to

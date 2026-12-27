@@ -1612,6 +1612,7 @@
         "KEEPSAKE_EDGE_NAME": "Example",
         "KEEPSAKE_EGRESS": "on",
         "KEEPSAKE_INVITE_URL": "https://auth.example.com:9443/if/flow/extended-family-invite-create/",
+        "KEEPSAKE_JOIN_URL": "https://auth.example.com:9443/source/oauth/login/google/",
         "KEEPSAKE_KEYS_DIR": "/keys",
         "KEEPSAKE_MODE": "homerslab",
         "KEEPSAKE_ORIGIN": "https://gifts.example.com:9443",

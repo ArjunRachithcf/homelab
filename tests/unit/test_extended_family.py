@@ -300,6 +300,23 @@ class ExtendedFamily(unittest.TestCase):
                       "/flows/-/default/invalidation/\n", svc)
         # signed out, the welcome page's button: the outpost's start on Gifts' own origin, back to its home
         self.assertIn("KEEPSAKE_SIGN_IN_URL: /outpost.goauthentik.io/start?rd=/\n", svc)
+        # its "New in the family?" door: Sign in with Google (the source's slug), whose new account waits for approval;
+        # only with a Google client, else empty (invitations only: the door asks for one). Built from the domain and
+        # the public port alone, the same bytes for everyone: no other variable, no name
+        join = "${GOOGLE_CLIENT_ID:+https://auth.${DOMAIN}:${NETBIRD_PROXY_PORT:-9443}/source/oauth/login/google/}"
+        self.assertIn(f"KEEPSAKE_JOIN_URL: {join}\n", svc)
+        self.assertEqual(set(re.findall(r"\$\{(\w+)", join)), {"GOOGLE_CLIENT_ID", "DOMAIN", "NETBIRD_PROXY_PORT"})
+        google = (ROOT / "authentik/gifts-google.yaml").read_text()
+        source = google[google.index("model: authentik_sources_oauth.oauthsource\n"):]
+        self.assertIn("slug: google\n", source[:source.index("attrs:")])
+        self.assertIn("[slug, extended-family-source-enrollment]", source)
+        self.assertLess(svc.index("KEEPSAKE_INVITE_URL:"), svc.index("KEEPSAKE_JOIN_URL:"))
+        self.assertLess(svc.index("KEEPSAKE_JOIN_URL:"), svc.index("    volumes:"))
+        # Google set up later: the wizard recreates Keepsake once the source is there, so the door appears
+        wizard = (ROOT / "family-wizard.sh").read_text()
+        stage = wizard[wizard.index("\nstage_google() {"):]
+        stage = stage[:stage.index("\n}\n")]
+        self.assertLess(stage.index("setup-ssh.sh component gifts"), stage.index("docker compose up -d --no-deps keepsake"))
         # what signs people in, by the brand's name; Keepsake refuses to start on anything but 1 to 40 letters,
         # digits, spaces and . - ' (its edgeNameOf), so the defaults and typical brands have to pass that
         self.assertIn("KEEPSAKE_EDGE_NAME: ${BRAND:-Home}\n", svc)
