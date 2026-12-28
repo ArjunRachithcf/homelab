@@ -40,7 +40,9 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
   signs in with Google again) is sent to `/welcome?s=waiting`, the end of an invitation to `/welcome?s=invited`, each
   with `&l=` for the reader's language (Keepsake takes it when the device chose none; the address carries no name).
   Once let in (the approval page or `setup-ssh.sh approve`), they get a mail, "You're in", in the language they asked
-  in (kept on their account at sign-up) with a link to `/welcome?s=approved&l=…`; someone denied is not told.
+  in (kept on their account at sign-up, or when they sign in again while waiting) with a link to
+  `/welcome?s=approved&l=…`; the approval page says whether it went. Someone denied is not told, and `setup-ssh.sh
+  approve` refuses them as the page does (turn the account on in Authentik first).
   The few texts Authentik's pages show for Keepsake (the invitation's form, refusals, the admins' approval and
   invitation pages, the invitation message with its WhatsApp, SMS and mail links) are in English, French, German, Hindi
   and Malayalam (`authentik/texts/`), dates written out in the household's zone (`TIME_ZONE`); Authentik's own screens

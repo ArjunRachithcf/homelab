@@ -16,7 +16,8 @@
 #     Approval: the push's and the mail's button (flow extended-family-approve, below: admins, NetBird, your passkey),
 #     or setup-ssh.sh approve USER (or move them from extended-family-pending to extended-family by hand). Either one
 #     mails them "You're in" (approved_notice.html) in the language they asked in, kept on the account at sign-up
-#     (attribute keepsake_language); someone denied is not told. By hand, nobody is told.
+#     (attribute keepsake_language; for someone who signed up before, when they sign in again while waiting); someone
+#     denied is not told, and setup-ssh.sh approve refuses them as the page does. By hand, nobody is told.
 #     Never matched to an existing account by address (user_matching_mode email_deny).
 # Words: "Keepsake" is the app everywhere a person reads it (flow titles too, which cannot vary per request); BRAND only
 # names who signs people in. Identifiers keep "gifts" (the host, slugs, groups, GIFTS_NTFY_*). The texts our policies
@@ -820,8 +821,6 @@ entries:
         try:
             u = request.context.get("pending_user")
             if u and u.pk:
-                u.attributes["keepsake_language"] = language   # the approval's mail is written in it
-                u.save(update_fields=["attributes"])
                 if u.has_usable_password():
                     try:   # Authentik 2026.11: passwords live in PasswordDevice; before, on the user
                         from authentik.stages.password.models import PasswordDevice
@@ -856,6 +855,12 @@ entries:
                                            "Actions": f"view, Approve or deny, {member['approve_url']}"})
         except Exception as exc:
             ak_logger.warning("extended-family-pending-notify failed", exc=exc)
+        try:   # after the password and the admins' notice, which never wait for it
+            if u and u.pk:
+                u.attributes["keepsake_language"] = language   # the approval's mail is written in it
+                u.save(update_fields=["attributes"])
+        except Exception as exc:
+            ak_logger.warning("extended-family-pending-notify: language not kept", error=type(exc).__name__)
         return True
   # An address Google hasn't verified: refused (the approval mail and `setup-ssh.sh pending` would show an address
   # that may not be theirs). Google's userinfo says verified_email (v1) or email_verified (OIDC).
@@ -986,10 +991,16 @@ entries:
         u = request.context.get("pending_user")
         waits = bool(u) and ak_is_group_member(u, name="extended-family-pending")
         if waits:   # Keepsake's waiting page in their language (the redirect stage's address)
+            language = lang(getattr(request, "http_request", None))
             try:
-                to = "https://gifts.__DOMAIN__:__PUBLIC_PORT__/welcome?s=waiting&l="
-                to += lang(getattr(request, "http_request", None))
+                to = "https://gifts.__DOMAIN__:__PUBLIC_PORT__/welcome?s=waiting&l=" + language
                 context["flow_plan"].context["redirect_stage_target"] = to
+            except Exception:
+                pass
+            try:   # signed up before the sign-up kept it: kept now (the approval's mail is written in it)
+                if u.pk and "keepsake_language" not in (u.attributes or {}):
+                    u.attributes = dict(u.attributes or {}, keepsake_language=language)
+                    u.save(update_fields=["attributes"])
             except Exception:
                 pass
         return waits
@@ -1089,7 +1100,9 @@ entries:
   # (custom_extended_family_decision) and never raises. The last page says what happened, from that event. What these
   # pages say comes from authentik/texts in the admin's language (the labels stay English: they cannot vary). Once
   # approved (committed), they get a mail, "You're in", in the language they asked in (approved_notice.html, its words
-  # authentik/texts [approved]); a failed mail is logged and never undoes the approval. Someone denied is not told.
+  # authentik/texts [approved]); a failed mail is logged and never undoes the approval. Whether it is on its way (no
+  # address, or Authentik could not queue it: not) is a second event (custom_extended_family_mail), and the last page
+  # says it. Someone denied is not told.
   - model: authentik_policies_expression.expressionpolicy
     id: approve-from-netbird
     identifiers:
@@ -1179,17 +1192,24 @@ entries:
                         here_after=after)
 
         def tell(p):
-            """Their mail, in the language they asked in (kept at sign-up, else English); never raises"""
+            """Their mail, in the language they asked in (kept at sign-up, else English). True once it is on its way
+            (queued: Authentik's worker sends it); False with no address or when Authentik could not queue it (it
+            logs why). Never raises."""
             try:
                 language = (p.attributes or {}).get("keepsake_language")
                 language = language if language in T else "en"
-                if p.email:
-                    m = approved_mail(T[language], language,
-                                      "https://gifts.__DOMAIN__:__PUBLIC_PORT__/welcome?s=approved&l=")
-                    ak_send_email(p.email, m["subject"], template="__BRAND_SLUG__/approved_notice.html",
-                                  context={"mail": m})
+                if not p.email:
+                    ak_logger.warning("extended-family-approve-decide: no mail", error="no address")
+                    return False
+                m = approved_mail(T[language], language,
+                                  "https://gifts.__DOMAIN__:__PUBLIC_PORT__/welcome?s=approved&l=")
+                if ak_send_email(p.email, m["subject"], template="__BRAND_SLUG__/approved_notice.html",
+                                 context={"mail": m}) is True:
+                    return True
+                ak_logger.warning("extended-family-approve-decide: no mail", error="not queued")
             except Exception as exc:
                 ak_logger.warning("extended-family-approve-decide: no mail", error=type(exc).__name__)
+            return False
 
         def main():
             data = request.context.get("prompt_data") or {}
@@ -1228,7 +1248,12 @@ entries:
                 Event.new("extended_family_decision", app="homelab-gifts", decision=decision, person=p.username,
                           name=p.name, email=p.email).from_http(http, user=me)
             if decision == "approve":   # after the commit: a mail cannot undo the approval
-                tell(p)
+                sent = tell(p)
+                try:   # whether it went, for the last page (f-outcome)
+                    Event.new("extended_family_mail", app="homelab-gifts", person=p.username,
+                              sent=sent).from_http(http, user=me)
+                except Exception as exc:
+                    ak_logger.warning("extended-family-approve-decide: mail event", error=type(exc).__name__)
             return True
 
         try:
@@ -1405,8 +1430,12 @@ entries:
                 return t["nothing"]
             c = e.context
             who = "%s (%s)" % (c.get("name") or c.get("person"), c.get("email"))
-            if c.get("decision") == "approve":
-                return t["approved"].format(who=who)
+            if c.get("decision") == "approve":   # and whether their mail went (approve-decide's second event)
+                m = Event.objects.filter(action="custom_extended_family_mail", user__pk=user.pk,
+                                         created__gte=e.created).order_by("-created").first()
+                if m is None or m.context.get("person") != c.get("person"):
+                    return t["approved"].format(who=who)
+                return t["approved_mailed" if m.context.get("sent") is True else "approved_unmailed"].format(who=who)
             return t["denied"].format(who=who)
         except Exception:
             return ""

@@ -329,12 +329,16 @@ def approve(name, mail=None):
     mail (lib/authentik.py: authentik/texts [approved] in every language, Keepsake's welcome without its language, the
     brand's template) they are told, as the flow extended-family-approve tells them (authentik/gifts.yaml): in the
     language they asked in (attribute keepsake_language, kept at sign-up; else English). A failed mail is said and
-    never undoes the approval."""
+    never undoes the approval. Someone denied (turned off) is refused, as the flow refuses them: nothing changes and
+    nobody is told."""
     from authentik.core.models import Group
     u = user(name)
     pending = Group.objects.get(name="extended-family-pending")
     if not u or not pending.users.filter(pk=u.pk).exists():
         out("✗ no one waiting as", name, "(setup-ssh.sh pending lists them)")
+        return
+    if not u.is_active:   # denied: "You're in" would be a lie, their sign-in fails
+        out("✗", u.username, "was denied (turned off): turn the account on in Authentik's admin first, then approve")
         return
     Group.objects.get(name="extended-family").users.add(u)
     pending.users.remove(u)
@@ -348,7 +352,7 @@ def approve(name, mail=None):
             m = approved_mail(mail["texts"][language], language, mail["url"])
             send_mails(None, TemplateEmailMessage(subject=m["subject"], to=[(u.name, u.email)],
                                                   template_name=mail["template"], template_context={"mail": m}))
-            told = f"; a mail tells them ({language})"
+            told = f"; a mail is on its way to them ({language})"   # queued: Authentik's worker sends it
         except Exception as exc:
             told = f"; the mail failed ({type(exc).__name__}): tell them yourself"
     out("✓", u.username, "approved: in extended-family (Keepsake), no longer waiting" + told)

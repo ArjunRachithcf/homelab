@@ -178,7 +178,7 @@ two differ, `INSTANCE.md` wins.
   flows into `extended-family-pending` (the push's and mail's button: flow `extended-family-approve`, admins over
   NetBird with their passkey, Caddy refuses it elsewhere (`caddy/components/gifts/authentik.caddy`); or `setup-ssh.sh
   pending|approve USER`; either mails them `approved_notice.html` in the language kept at sign-up, attribute
-  `keepsake_language`); `gifts-google.yaml` only with
+  `keepsake_language`, and refuses someone denied); `gifts-google.yaml` only with
   GOOGLE_CLIENT_ID/SECRET. `extended-family` is for Keepsake only (`tests/unit/test_extended_family.py`,
   `tests/authentik/gifts_check.py`). People read "Keepsake" (app, tiles, flow titles); identifiers keep "gifts". What
   Authentik's pages say for it follows the reader's language (en, fr, de, hi, ml): `authentik/texts/<language>.toml`

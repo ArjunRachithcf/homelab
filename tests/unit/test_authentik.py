@@ -247,6 +247,14 @@ class Authentik(unittest.TestCase):
         out, calls = self.run_cmd("approve", "anne@example.net")
         self.assertIsNone(self.tasks(calls)[0]["args"]["mail"])
         self.assertIn("no approval mail", out)
+        # a broken texts file (not TOML): still approved, nobody told
+        self.calls.unlink()
+        self.set_env(BRAND="Example")
+        (self.repo / "authentik/texts/de.toml").write_text("[approved\nsubject = ")
+        out, calls = self.run_cmd("approve", "anne@example.net")
+        (task,) = self.tasks(calls)
+        self.assertEqual((task["task"], task["args"]["mail"]), ("approve", None))
+        self.assertIn("no approval mail", out)
 
     def test_every_task_called_exists(self):
         tasks_src = (ROOT / "lib/authentik_tasks.py").read_text()

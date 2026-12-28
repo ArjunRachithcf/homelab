@@ -61,7 +61,9 @@ note = "Nobody waiting? The list is empty then. Someone you don't know, or not s
 
 [outcome]
 nothing = "Nothing was decided."
-approved = "Approved: {who} can open Keepsake now. A mail tells them, in the language they asked in."
+approved = "Approved: {who} can open Keepsake now."
+approved_mailed = "Approved: {who} can open Keepsake now. A mail is on its way to them, in the language they asked in."
+approved_unmailed = "Approved: {who} can open Keepsake now. No mail could go to them: tell them yourself."
 denied = "Denied: {who}'s account is turned off. It stays, in extended-family-pending."
 
 [invitelink]

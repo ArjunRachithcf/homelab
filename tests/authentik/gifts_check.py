@@ -464,10 +464,25 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-wa
 """)
     check("the old waiting page sends to Keepsake's", r.get("component") == "xak-flow-redirect"
           and r.get("to") == "https://gifts.example.com:9443/welcome?s=waiting&l=en", r)
+    # as if they had signed up before the sign-up kept a language: kept when they sign in again while waiting
+    ak("""
+import json
+from authentik.core.models import User
+u = User.objects.get(username="erna@example.net")
+u.attributes.pop("keepsake_language", None)
+u.save()
+print("OUT:" + json.dumps(True))
+""")
     r = google(**me)
     check("Google, still waiting: Keepsake's waiting page again, no session",
           (r.get("end") or {}).get("component") == "xak-flow-redirect"
           and (r.get("end") or {}).get("to") == "https://gifts.example.com:9443/welcome?s=waiting&l=en" and not r.get("signed_in"), r)
+    kept = ak("""
+import json
+from authentik.core.models import User
+print("OUT:" + json.dumps(User.objects.get(username="erna@example.net").attributes.get("keepsake_language")))
+""")
+    check("... and the language kept again, when none was", kept == "en", kept)
     # Authentik's own Accept-Language: the language it shows first, then the browser's list (a Hindi browser: English
     # first, Authentik has no Hindi)
     r = google(**me, accept_language="fr-FR, fr;q=0.8, en;q=0.5, *;q=0.3")
@@ -484,7 +499,7 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-wa
           and r.get("as") == "erna@example.net", (cli.stdout, r))
     told = mails_to("erna@example.net", mails1)
     check("... and setup-ssh.sh approve mails them, in English: You're in, with Keepsake's welcome",
-          "a mail tells them (en)" in cli.stdout and len(told) == 1 and told[0]["subject"] == "Keepsake: you're in"
+          "a mail is on its way to them (en)" in cli.stdout and len(told) == 1 and told[0]["subject"] == "Keepsake: you're in"
           and f"Open Keepsake here: {APPROVED}en" in told[0]["text"] and told[0]["lang"] == "en", (cli.stdout, told))
     # Someone signing up from a Hindi browser: kept at sign-up, their mail in Hindi
     ada = {"id": "g-ada", "email": "ada@example.net", "name": "Ada Example"}
@@ -496,7 +511,7 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-wa
                          capture_output=True, timeout=300)
     told = mails_to("ada@example.net", mails1)
     check("... approved: the mail in Hindi, the link in Hindi too",
-          "a mail tells them (hi)" in cli.stdout and len(told) == 1
+          "a mail is on its way to them (hi)" in cli.stdout and len(told) == 1
           and told[0]["subject"] == "Keepsake: आप जुड़ गए हैं" and f"{APPROVED}hi" in told[0]["text"]
           and told[0]["lang"] == "hi", (cli.stdout, told))
     # Inherited groups count: extended-family given a parent (family) → Google refuses
@@ -685,7 +700,9 @@ print("OUT:" + json.dumps({"adm": {"password": pw, "codes": codes}, "ids": ids})
                   if c.get("value") == ids["gc-ap1"]), "")
     check("... each with name, address and when", "Ap 0" in label and "gc-ap1@example.net" in label and "signed up" in label, label)
     outcome = {f["field_key"]: f for f in (r.get("done") or {}).get("fields", [])}.get("gifts_outcome", {})
-    check("Approve: the last page says so", "Approved: Ap 0 (gc-ap1@example.net)" in str(outcome.get("initial_value")), r)
+    check("Approve: the last page says so, and that a mail is on its way",
+          "Approved: Ap 0 (gc-ap1@example.net) can open Keepsake now. A mail is on its way to them"
+          in str(outcome.get("initial_value")), r)
     check("... and the flow ends", (r.get("result") or {}).get("component") == "xak-flow-redirect", r)
     st = ak(WAITING) or {}
     check("... in extended-family, no longer waiting, one event", (st.get("users") or {}).get("gc-ap1") ==
@@ -711,6 +728,14 @@ print("OUT:" + json.dumps({"adm": {"password": pw, "codes": codes}, "ids": ids})
     check("the approved and the denied no longer listed", ids["gc-ap1"] not in choices and ids["gc-ap2"] not in choices
           and ids["gc-ap3"] in choices, choices)
     check("... and a denied one sent anyway refused", (r.get("result") or {}).get("errors") and not r.get("done"), r)
+    mails1 = len(stubbed("mail"))
+    cli = subprocess.run(["python3", "lib/authentik.py", "approve", "gc-ap2"], cwd=REPO, text=True,
+                         capture_output=True, timeout=300)
+    st = ak(WAITING) or {}
+    check("... setup-ssh.sh approve refuses the denied one too: still off, still waiting, nobody told",
+          "was denied (turned off)" in cli.stdout
+          and (st.get("users") or {}).get("gc-ap2") == {"active": False, "groups": ["extended-family-pending"]}
+          and mails_to("gc-ap2@example.net", mails1, wait=20) == [], (cli.stdout, cli.stderr, st))
 
     r = approve("other", n_codes=1, xff=NETBIRD)
     check("not an admin: refused", (r.get("first") or {}).get("component") == "ak-stage-access-denied", r)

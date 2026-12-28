@@ -50,7 +50,9 @@ note = "Niemand wartet? Dann ist die Liste leer. Jemand, den du nicht kennst, od
 
 [outcome]
 nothing = "Es wurde nichts entschieden."
-approved = "Freigegeben: {who} kann Keepsake jetzt öffnen. Eine E-Mail sagt es ihnen, in der Sprache ihrer Anfrage."
+approved = "Freigegeben: {who} kann Keepsake jetzt öffnen."
+approved_mailed = "Freigegeben: {who} kann Keepsake jetzt öffnen. Eine E-Mail ist unterwegs, in der Sprache ihrer Anfrage."
+approved_unmailed = "Freigegeben: {who} kann Keepsake jetzt öffnen. Es ging keine E-Mail raus: Sag es ihnen selbst."
 denied = "Abgelehnt: Das Konto von {who} ist abgeschaltet. Es bleibt, in extended-family-pending."
 
 [invitelink]

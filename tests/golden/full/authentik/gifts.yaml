@@ -736,8 +736,6 @@ entries:
         try:
             u = request.context.get("pending_user")
             if u and u.pk:
-                u.attributes["keepsake_language"] = language   # the approval's mail is written in it
-                u.save(update_fields=["attributes"])
                 if u.has_usable_password():
                     try:   # Authentik 2026.11: passwords live in PasswordDevice; before, on the user
                         from authentik.stages.password.models import PasswordDevice
@@ -770,6 +768,12 @@ entries:
                                            "Actions": f"view, Approve or deny, {member['approve_url']}"})
         except Exception as exc:
             ak_logger.warning("extended-family-pending-notify failed", exc=exc)
+        try:   # after the password and the admins' notice, which never wait for it
+            if u and u.pk:
+                u.attributes["keepsake_language"] = language   # the approval's mail is written in it
+                u.save(update_fields=["attributes"])
+        except Exception as exc:
+            ak_logger.warning("extended-family-pending-notify: language not kept", error=type(exc).__name__)
         return True
   - model: authentik_stages_deny.denystage
     id: unverified-deny
@@ -893,10 +897,16 @@ entries:
         u = request.context.get("pending_user")
         waits = bool(u) and ak_is_group_member(u, name="extended-family-pending")
         if waits:   # Keepsake's waiting page in their language (the redirect stage's address)
+            language = lang(getattr(request, "http_request", None))
             try:
-                to = "https://gifts.example.com:9443/welcome?s=waiting&l="
-                to += lang(getattr(request, "http_request", None))
+                to = "https://gifts.example.com:9443/welcome?s=waiting&l=" + language
                 context["flow_plan"].context["redirect_stage_target"] = to
+            except Exception:
+                pass
+            try:   # signed up before the sign-up kept it: kept now (the approval's mail is written in it)
+                if u.pk and "keepsake_language" not in (u.attributes or {}):
+                    u.attributes = dict(u.attributes or {}, keepsake_language=language)
+                    u.save(update_fields=["attributes"])
             except Exception:
                 pass
         return waits
@@ -1068,17 +1078,24 @@ entries:
                         here_after=after)
 
         def tell(p):
-            """Their mail, in the language they asked in (kept at sign-up, else English); never raises"""
+            """Their mail, in the language they asked in (kept at sign-up, else English). True once it is on its way
+            (queued: Authentik's worker sends it); False with no address or when Authentik could not queue it (it
+            logs why). Never raises."""
             try:
                 language = (p.attributes or {}).get("keepsake_language")
                 language = language if language in T else "en"
-                if p.email:
-                    m = approved_mail(T[language], language,
-                                      "https://gifts.example.com:9443/welcome?s=approved&l=")
-                    ak_send_email(p.email, m["subject"], template="example/approved_notice.html",
-                                  context={"mail": m})
+                if not p.email:
+                    ak_logger.warning("extended-family-approve-decide: no mail", error="no address")
+                    return False
+                m = approved_mail(T[language], language,
+                                  "https://gifts.example.com:9443/welcome?s=approved&l=")
+                if ak_send_email(p.email, m["subject"], template="example/approved_notice.html",
+                                 context={"mail": m}) is True:
+                    return True
+                ak_logger.warning("extended-family-approve-decide: no mail", error="not queued")
             except Exception as exc:
                 ak_logger.warning("extended-family-approve-decide: no mail", error=type(exc).__name__)
+            return False
 
         def main():
             data = request.context.get("prompt_data") or {}
@@ -1117,7 +1134,12 @@ entries:
                 Event.new("extended_family_decision", app="homelab-gifts", decision=decision, person=p.username,
                           name=p.name, email=p.email).from_http(http, user=me)
             if decision == "approve":   # after the commit: a mail cannot undo the approval
-                tell(p)
+                sent = tell(p)
+                try:   # whether it went, for the last page (f-outcome)
+                    Event.new("extended_family_mail", app="homelab-gifts", person=p.username,
+                              sent=sent).from_http(http, user=me)
+                except Exception as exc:
+                    ak_logger.warning("extended-family-approve-decide: mail event", error=type(exc).__name__)
             return True
 
         try:
@@ -1260,7 +1282,7 @@ entries:
         from datetime import timedelta
         from django.utils.timezone import now
         from authentik.events.models import Event
-        T = {"de": {"approved": "Freigegeben: {who} kann Keepsake jetzt öffnen. Eine E-Mail sagt es ihnen, in der Sprache ihrer Anfrage.", "denied": "Abgelehnt: Das Konto von {who} ist abgeschaltet. Es bleibt, in extended-family-pending.", "nothing": "Es wurde nichts entschieden."}, "en": {"approved": "Approved: {who} can open Keepsake now. A mail tells them, in the language they asked in.", "denied": "Denied: {who}'s account is turned off. It stays, in extended-family-pending.", "nothing": "Nothing was decided."}, "fr": {"approved": "Approuvé : {who} peut maintenant ouvrir Keepsake. Un e-mail le lui dit, dans la langue de sa demande.", "denied": "Refusé : {who}, compte désactivé. Il reste, dans extended-family-pending.", "nothing": "Rien n’a été décidé."}, "hi": {"approved": "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं। उन्हें उसी भाषा में ईमेल जाता है जिसमें उन्होंने अनुरोध किया था।", "denied": "अस्वीकार किया गया: {who} का खाता बंद है। यह extended-family-pending में बना रहता है।", "nothing": "कुछ तय नहीं हुआ।"}, "ml": {"approved": "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം. അപേക്ഷിച്ച ഭാഷയിൽ ഒരു ഇമെയിൽ അവരെ അറിയിക്കും.", "denied": "നിരസിച്ചു: {who} — അക്കൗണ്ട് ഓഫാക്കി. അത് extended-family-pending-ൽ നിലനിൽക്കും.", "nothing": "ഒന്നും തീരുമാനിച്ചില്ല."}}
+        T = {"de": {"approved": "Freigegeben: {who} kann Keepsake jetzt öffnen.", "approved_mailed": "Freigegeben: {who} kann Keepsake jetzt öffnen. Eine E-Mail ist unterwegs, in der Sprache ihrer Anfrage.", "approved_unmailed": "Freigegeben: {who} kann Keepsake jetzt öffnen. Es ging keine E-Mail raus: Sag es ihnen selbst.", "denied": "Abgelehnt: Das Konto von {who} ist abgeschaltet. Es bleibt, in extended-family-pending.", "nothing": "Es wurde nichts entschieden."}, "en": {"approved": "Approved: {who} can open Keepsake now.", "approved_mailed": "Approved: {who} can open Keepsake now. A mail is on its way to them, in the language they asked in.", "approved_unmailed": "Approved: {who} can open Keepsake now. No mail could go to them: tell them yourself.", "denied": "Denied: {who}'s account is turned off. It stays, in extended-family-pending.", "nothing": "Nothing was decided."}, "fr": {"approved": "Approuvé : {who} peut maintenant ouvrir Keepsake.", "approved_mailed": "Approuvé : {who} peut maintenant ouvrir Keepsake. Un e-mail part le lui dire, dans la langue de sa demande.", "approved_unmailed": "Approuvé : {who} peut maintenant ouvrir Keepsake. Aucun e-mail n’a pu partir : prévenez cette personne vous-même.", "denied": "Refusé : {who}, compte désactivé. Il reste, dans extended-family-pending.", "nothing": "Rien n’a été décidé."}, "hi": {"approved": "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं।", "approved_mailed": "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं। उन्हें उसी भाषा में ईमेल भेजा जा रहा है जिसमें उन्होंने अनुरोध किया था।", "approved_unmailed": "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं। उन्हें ईमेल नहीं भेजा जा सका: आप उन्हें खुद बताइए।", "denied": "अस्वीकार किया गया: {who} का खाता बंद है। यह extended-family-pending में बना रहता है।", "nothing": "कुछ तय नहीं हुआ।"}, "ml": {"approved": "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം.", "approved_mailed": "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം. അപേക്ഷിച്ച ഭാഷയിൽ ഒരു ഇമെയിൽ അവർക്ക് അയയ്ക്കുന്നു.", "approved_unmailed": "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം. ഇമെയിൽ അയയ്ക്കാനായില്ല: നിങ്ങൾ തന്നെ അവരെ അറിയിക്കുക.", "denied": "നിരസിച്ചു: {who} — അക്കൗണ്ട് ഓഫാക്കി. അത് extended-family-pending-ൽ നിലനിൽക്കും.", "nothing": "ഒന്നും തീരുമാനിച്ചില്ല."}}
         def lang(http):
             """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
             try:
@@ -1283,8 +1305,12 @@ entries:
                 return t["nothing"]
             c = e.context
             who = "%s (%s)" % (c.get("name") or c.get("person"), c.get("email"))
-            if c.get("decision") == "approve":
-                return t["approved"].format(who=who)
+            if c.get("decision") == "approve":   # and whether their mail went (approve-decide's second event)
+                m = Event.objects.filter(action="custom_extended_family_mail", user__pk=user.pk,
+                                         created__gte=e.created).order_by("-created").first()
+                if m is None or m.context.get("person") != c.get("person"):
+                    return t["approved"].format(who=who)
+                return t["approved_mailed" if m.context.get("sent") is True else "approved_unmailed"].format(who=who)
             return t["denied"].format(who=who)
         except Exception:
             return ""

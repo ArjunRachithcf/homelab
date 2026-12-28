@@ -117,7 +117,7 @@ def approved_mail() -> dict | None:
         return {"texts": {lang: t["approved"] for lang, t in render.texts(v).items()},
                 "url": f"https://gifts.{v['DOMAIN']}:{v['PUBLIC_PORT']}/welcome?s=approved&l=",
                 "template": f"{v['BRAND_SLUG']}/approved_notice.html"}
-    except SystemExit as exc:
+    except (SystemExit, Exception) as exc:   # a broken .env or texts file never blocks the approval
         print(f"· no approval mail: {exc}", file=sys.stderr)
         return None
 

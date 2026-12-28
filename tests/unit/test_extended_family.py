@@ -745,9 +745,76 @@ class ApprovalMail(unittest.TestCase):
             self.assertIn(["attributes"], u.saved)
             self.assertTrue(plan.context["redirect"].endswith("s=waiting&l=" + want))
 
-    def decide(self, decision, language=None, email="anne@example.net", send=None):
+    def test_keeping_the_language_never_comes_before_the_password(self):
+        """A failed write of the language: the password is still made unusable and the admins are still told"""
+        import types
+        code = KeepsakeWords.code(self.by_id["pending-notify"])
+        done = []
+
+        class Who:
+            pk, name, username, email = 7, "Anne", "anne@example.net", "anne@example.net"
+            attributes = {}
+
+            def has_usable_password(self):
+                return "password" not in done
+
+            def set_unusable_password(self):
+                done.append("password")
+
+            def save(self, update_fields=None):
+                if update_fields == ["attributes"]:
+                    raise RuntimeError("database gone")
+
+        admin = types.SimpleNamespace(email="admin@example.net")
+
+        class Users:
+            @staticmethod
+            def filter(**kw):
+                return types.SimpleNamespace(exclude=lambda **k: [admin])
+        fake = {"authentik": types.ModuleType("authentik"), "authentik.core": types.ModuleType("authentik.core"),
+                "authentik.core.models": types.SimpleNamespace(User=types.SimpleNamespace(objects=Users))}
+        warned = []
+        with installed(fake):
+            ok = self.run_expression(code, request=types.SimpleNamespace(
+                http_request=types.SimpleNamespace(headers={}, session={}), context={"pending_user": Who()}),
+                context={"flow_plan": types.SimpleNamespace(context={})},
+                ak_send_email=lambda to, subject, **k: done.append(("mail", tuple(to), subject)),
+                ak_logger=types.SimpleNamespace(warning=lambda *a, **k: warned.append(a)))
+        self.assertIs(ok, True)
+        self.assertEqual(done[0], "password")
+        self.assertEqual(done[1][:2], ("mail", ("admin@example.net",)))
+        self.assertTrue(any("language not kept" in str(x) for x in warned), warned)
+
+    def test_someone_waiting_from_before_gets_their_language_kept(self):
+        """is-pending (a Google sign-in while waiting) keeps the language when the sign-up didn't (before this mail
+        existed); one kept already stays; someone not waiting is left alone"""
+        import types
+        code = KeepsakeWords.code(self.by_id["is-pending"])
+
+        def sign_in(attributes, header, waits=True):
+            u = types.SimpleNamespace(pk=7, attributes=dict(attributes), saved=[])
+            u.save = lambda update_fields=None: u.saved.append(update_fields)
+            plan = types.SimpleNamespace(context={})
+            http = types.SimpleNamespace(headers={"Accept-Language": header}, session={})
+            got = self.run_expression(code, request=types.SimpleNamespace(http_request=http,
+                                                                          context={"pending_user": u}),
+                                      context={"flow_plan": plan}, ak_is_group_member=lambda user, name: waits)
+            self.assertIs(got, waits)
+            return u, plan.context.get("redirect_stage_target", "")
+        u, to = sign_in({}, "fr-FR, fr;q=0.8")
+        self.assertEqual((u.attributes, u.saved), ({"keepsake_language": "fr"}, [["attributes"]]))
+        self.assertTrue(to.endswith("s=waiting&l=fr"))
+        u, to = sign_in({"keepsake_language": "en", "x": 1}, "fr-FR, fr;q=0.8")
+        self.assertEqual((u.attributes, u.saved), ({"keepsake_language": "en", "x": 1}, []))
+        self.assertTrue(to.endswith("s=waiting&l=fr"))
+        u, to = sign_in({}, "fr-FR", waits=False)
+        self.assertEqual((u.attributes, u.saved, to), ({}, [], ""))
+
+    def decide(self, decision, language=None, email="anne@example.net", send=None, active=True):
         """approve-decide for an admin over NetBird with a fresh passkey, answering DECISION for someone waiting who
-        asked in LANGUAGE; what it returned, the mails it sent, and where the person ended up"""
+        asked in LANGUAGE; what it returned, the mails it sent, where the person ended up, what it logged or said,
+        and the events it wrote. SEND stands in for Authentik's sending (raises, or returns False: not queued). A mail
+        sent inside the transaction (before the commit) fails the test."""
         import contextlib
         import datetime
         import ipaddress
@@ -755,7 +822,7 @@ class ApprovalMail(unittest.TestCase):
         import uuid
         code = KeepsakeWords.code(self.by_id["approve-decide"])
         p = types.SimpleNamespace(pk=9, uuid=uuid.uuid4(), username=email or "anne", name="Anne", email=email,
-                                  is_active=True, attributes={"keepsake_language": language} if language else {},
+                                  is_active=active, attributes={"keepsake_language": language} if language else {},
                                   save=lambda update_fields=None: None)
         me = types.SimpleNamespace(pk=1, is_authenticated=True)
         groups = {"extended-family-pending": {9}, "extended-family": set()}
@@ -792,8 +859,21 @@ class ApprovalMail(unittest.TestCase):
             first=lambda: None, exists=lambda: False)))
         fresh = types.SimpleNamespace(objects=types.SimpleNamespace(filter=lambda **k: types.SimpleNamespace(
             exists=lambda: True)))
+        inside = []
+
+        @contextlib.contextmanager
+        def atomic():
+            inside.append(True)
+            try:
+                yield
+            finally:
+                inside.pop()
         django_db = types.ModuleType("django.db")
-        django_db.transaction = types.SimpleNamespace(atomic=contextlib.nullcontext)
+        django_db.transaction = types.SimpleNamespace(atomic=atomic)
+        events = []
+
+        def new_event(action, **kw):
+            return types.SimpleNamespace(from_http=lambda http, user=None: events.append(dict(kw, action=action)))
         fake = {"django": types.ModuleType("django"), "django.db": django_db,
                 "django.utils": types.ModuleType("django.utils"),
                 "django.utils.timezone": types.SimpleNamespace(now=lambda: datetime.datetime.now(datetime.timezone.utc)),
@@ -801,19 +881,20 @@ class ApprovalMail(unittest.TestCase):
                 "authentik.core.models": types.SimpleNamespace(Group=types.SimpleNamespace(objects=Groups),
                                                                User=types.SimpleNamespace(objects=Users)),
                 "authentik.events": types.ModuleType("x"),
-                "authentik.events.models": types.SimpleNamespace(Event=types.SimpleNamespace(
-                    new=lambda *a, **k: types.SimpleNamespace(from_http=lambda *a, **k: None))),
+                "authentik.events.models": types.SimpleNamespace(Event=types.SimpleNamespace(new=new_event)),
                 "authentik.stages": types.ModuleType("x")}
         for mod, cls, obj in (("authenticator_static", "StaticDevice", none), ("authenticator_totp", "TOTPDevice", none),
                               ("authenticator_validate", "AuthenticatorValidateStage", none),
                               ("authenticator_webauthn", "WebAuthnDevice", fresh)):
             fake[f"authentik.stages.{mod}"] = types.ModuleType("x")
             fake[f"authentik.stages.{mod}.models"] = types.SimpleNamespace(**{cls: obj})
-        sent, messages = [], []
+        sent, messages, early = [], [], []
 
         def ak_send_email(address, subject, template=None, context=None):
-            if send:
-                send()
+            if inside:   # the expression catches what a mail raises: noted, failed below
+                early.append(subject)
+            if send and send() is False:
+                return False
             sent.append({"to": address, "subject": subject, "template": template, "mail": context["mail"]})
             return True
         request = types.SimpleNamespace(context={"prompt_data": {"gifts_decision": decision, "gifts_person": str(p.uuid)}},
@@ -825,6 +906,8 @@ class ApprovalMail(unittest.TestCase):
                                      ak_send_email=ak_send_email,
                                      ak_logger=types.SimpleNamespace(warning=lambda *a, **k: messages.append(a)))
         where = sorted(g for g, pks in groups.items() if 9 in pks)
+        self.assertEqual(early, [], "a mail before the decision is committed")
+        self.events = events
         return ok, sent, where, messages
 
     def test_approved_they_are_told_in_their_language(self):
@@ -844,6 +927,9 @@ class ApprovalMail(unittest.TestCase):
             self.assertEqual(m["mail"]["here_before"] + url + m["mail"]["here_after"], m["mail"]["here"])
             for key in ("title", "text", "button", "footer"):
                 self.assertEqual(m["mail"][key], t[key])
+            self.assertEqual([e for e in self.events if e["action"] == "extended_family_mail"],
+                             [{"action": "extended_family_mail", "app": "homelab-gifts", "person": "anne@example.net",
+                               "sent": True}])
         # asked before this mail existed (no language kept), or in one that isn't ours: English
         for language in (None, "es"):
             _, sent, _, _ = self.decide("approve", language)
@@ -855,15 +941,72 @@ class ApprovalMail(unittest.TestCase):
         self.assertIs(ok, True)
         self.assertEqual(sent, [])
         self.assertEqual(where, ["extended-family-pending"])
+        self.assertEqual([e["action"] for e in self.events], ["extended_family_decision"])
+        # denied before, approved now: refused, still waiting, nobody told
+        ok, sent, where, messages = self.decide("approve", "fr", active=False)
+        self.assertIs(ok, False)
+        self.assertEqual((sent, where, self.events), ([], ["extended-family-pending"], []))
+        self.assertEqual(messages, [self.texts["en"]["decide"]["gone"]])
 
     def test_a_failed_mail_never_undoes_the_approval(self):
-        ok, sent, where, messages = self.decide("approve", "fr", send=lambda: 1 / 0)
-        self.assertIs(ok, True)
-        self.assertEqual(where, ["extended-family"])
-        self.assertEqual(sent, [])
-        self.assertTrue(any("no mail" in str(x) for x in messages), messages)
+        """Authentik's ak_send_email returns False when it cannot queue the mail (it catches SMTP, connection and
+        validation errors itself); anything else may raise. Neither, nor no address, undoes the approval, and the
+        mail event says it did not go (the last page tells the admin)"""
+        for send in (lambda: False, lambda: 1 / 0):
+            ok, sent, where, messages = self.decide("approve", "fr", send=send)
+            self.assertIs(ok, True)
+            self.assertEqual(where, ["extended-family"])
+            self.assertEqual(sent, [])
+            self.assertTrue(any("no mail" in str(x) for x in messages), messages)
+            self.assertEqual([e.get("sent") for e in self.events if e["action"] == "extended_family_mail"], [False])
         ok, sent, where, _ = self.decide("approve", "fr", email="")   # no address: approved, nobody to tell
         self.assertEqual((ok, sent, where), (True, [], ["extended-family"]))
+        self.assertEqual([e.get("sent") for e in self.events if e["action"] == "extended_family_mail"], [False])
+
+    def test_the_last_page_says_whether_the_mail_went(self):
+        """f-outcome: the decision event, then the mail event for the same person: on its way, could not go, or (no
+        mail event) nothing said about a mail"""
+        import datetime
+        import types
+        code = KeepsakeWords.code(self.by_id["f-outcome"], key="initial_value")
+        at = datetime.datetime.now(datetime.timezone.utc)
+        decision = types.SimpleNamespace(created=at, context={"decision": "approve", "person": "anne@example.net",
+                                                               "name": "Anne", "email": "anne@example.net"})
+
+        def page(mail, decided=decision, header="en"):
+            rows = {"custom_extended_family_decision": decided, "custom_extended_family_mail": mail}
+
+            class Events:
+                @staticmethod
+                def filter(action, **kw):
+                    if action == "custom_extended_family_mail":
+                        assert kw["created__gte"] == at
+                    return types.SimpleNamespace(order_by=lambda *a: types.SimpleNamespace(
+                        first=lambda: rows[action]))
+            fake = {"django": types.ModuleType("django"), "django.utils": types.ModuleType("django.utils"),
+                    "django.utils.timezone": types.SimpleNamespace(now=lambda: at),
+                    "authentik": types.ModuleType("authentik"), "authentik.events": types.ModuleType("x"),
+                    "authentik.events.models": types.SimpleNamespace(Event=types.SimpleNamespace(objects=Events))}
+            http = types.SimpleNamespace(headers={"Accept-Language": header}, session={})
+            with installed(fake):
+                return self.run_expression(code, request=types.SimpleNamespace(http_request=http),
+                                           user=types.SimpleNamespace(pk=1))
+        who = "Anne (anne@example.net)"
+
+        def mail(sent, person="anne@example.net"):
+            return types.SimpleNamespace(context={"person": person, "sent": sent})
+        for lang, header in (("en", "en"), ("fr", "fr-FR, fr;q=0.8")):
+            t = self.texts[lang]["outcome"]
+            self.assertEqual(page(mail(True), header=header), t["approved_mailed"].format(who=who))
+            self.assertEqual(page(mail(False), header=header), t["approved_unmailed"].format(who=who))
+        t = self.texts["en"]["outcome"]
+        self.assertIn("on its way", page(mail(True)))
+        self.assertIn("tell them yourself", page(mail(False)))
+        self.assertEqual(page(None), t["approved"].format(who=who))
+        self.assertNotIn("mail", t["approved"])
+        self.assertEqual(page(mail(True, person="someone@example.net")), t["approved"].format(who=who))
+        denied = types.SimpleNamespace(created=at, context=dict(decision.context, decision="deny"))
+        self.assertEqual(page(None, decided=denied), t["denied"].format(who=who))
 
     def test_setup_ssh_approve_tells_them_the_same_way(self):
         """lib/authentik_tasks.approve builds the mail with the same function as the flow, from what lib/authentik.py
@@ -906,7 +1049,7 @@ class ApprovalMail(unittest.TestCase):
             sent.extend(m.kw for m in messages)
 
         who = types.SimpleNamespace(pk=9, username="anne@example.net", name="Anne", email="anne@example.net",
-                                    attributes={"keepsake_language": "hi"})
+                                    attributes={"keepsake_language": "hi"}, is_active=True)
         fake = {"authentik": types.ModuleType("authentik"), "authentik.core": types.ModuleType("x"),
                 "authentik.core.models": types.SimpleNamespace(Group=types.SimpleNamespace(objects=types.SimpleNamespace(
                     get=lambda name: types.SimpleNamespace(users=Members(name)))),
@@ -927,7 +1070,7 @@ class ApprovalMail(unittest.TestCase):
                 self.assertEqual((m["subject"], m["to"], m["template_name"]),
                                  (t["subject"], [("Anne", "anne@example.net")], "example/approved_notice.html"))
                 self.assertEqual(m["template_context"]["mail"]["url"], self.WELCOME + "hi")
-                self.assertIn("a mail tells them (hi)", lines[-1])
+                self.assertIn("a mail is on its way to them (hi)", lines[-1])
                 groups.update({"extended-family-pending": {9}, "extended-family": set()})
                 fail = True
                 authentik_tasks.approve("anne@example.net", mail=mail)
@@ -937,6 +1080,14 @@ class ApprovalMail(unittest.TestCase):
                 authentik_tasks.approve("anne@example.net")   # no mail settings: approved, nobody told
                 self.assertEqual(groups["extended-family"], {9})
                 self.assertIn("nobody told", lines[-1])
+                # denied (turned off), still listed by setup-ssh.sh pending: refused as the flow refuses them
+                groups.update({"extended-family-pending": {9}, "extended-family": set()})
+                who.is_active, fail, sent[:] = False, False, []
+                authentik_tasks.approve("anne@example.net", mail=mail)
+                self.assertEqual(groups, {"extended-family-pending": {9}, "extended-family": set()})
+                self.assertEqual(sent, [])
+                self.assertIn("was denied (turned off)", lines[-1])
+                self.assertTrue(lines[-1].startswith("✗"))
         finally:
             authentik_tasks.out = saved_out
 
