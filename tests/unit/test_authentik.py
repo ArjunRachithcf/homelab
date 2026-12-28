@@ -225,6 +225,37 @@ class Authentik(unittest.TestCase):
         self.assertIn("setup-ssh.sh hardening", out)
         self.run_cmd("kid", rc=2)
 
+    def test_approve_hands_over_the_mail(self):
+        """setup-ssh.sh approve: the task gets what it needs to tell them (authentik/texts [approved] in every language,
+        Keepsake's welcome without its language, the brand's template); without a domain, approved and nobody told"""
+        out, calls = self.run_cmd("approve", "anne@example.net")
+        (task,) = self.tasks(calls)
+        self.assertEqual(task["task"], "approve")
+        self.assertEqual(task["args"]["name"], "anne@example.net")
+        mail = task["args"]["mail"]
+        self.assertEqual(sorted(mail["texts"]), ["de", "en", "fr", "hi", "ml"])
+        self.assertEqual(mail["texts"]["en"]["subject"], "Keepsake: you're in")
+        self.assertEqual(mail["texts"]["en"]["footer"], "Sent by the Example family server.")
+        self.assertEqual(mail["url"], "https://gifts.example.com:9443/welcome?s=approved&l=")
+        self.assertEqual(mail["template"], "example/approved_notice.html")
+        self.calls.unlink()
+        self.set_env(DOMAIN=None)
+        out, calls = self.run_cmd("approve", "anne@example.net")
+        self.assertIsNone(self.tasks(calls)[0]["args"]["mail"])
+        self.calls.unlink()
+        self.set_env(DOMAIN="example.com", BRAND="Bad{brand}")
+        out, calls = self.run_cmd("approve", "anne@example.net")
+        self.assertIsNone(self.tasks(calls)[0]["args"]["mail"])
+        self.assertIn("no approval mail", out)
+        # a broken texts file (not TOML): still approved, nobody told
+        self.calls.unlink()
+        self.set_env(BRAND="Example")
+        (self.repo / "authentik/texts/de.toml").write_text("[approved\nsubject = ")
+        out, calls = self.run_cmd("approve", "anne@example.net")
+        (task,) = self.tasks(calls)
+        self.assertEqual((task["task"], task["args"]["mail"]), ("approve", None))
+        self.assertIn("no approval mail", out)
+
     def test_every_task_called_exists(self):
         tasks_src = (ROOT / "lib/authentik_tasks.py").read_text()
         defined = {n.name for n in ast.parse(tasks_src).body if isinstance(n, ast.FunctionDef)}

@@ -19,22 +19,36 @@ Wishlist. It isn't on a registry yet, so it's built here from one pinned commit.
   Keepsake's look, a word on what it is, a "Sign in" button and a "New in the family?" door. `/welcome` and
   `/api/welcome` (the page's public settings: the sign-in and join addresses and the brand's name, no household data)
   are guest paths. The button is `KEEPSAKE_SIGN_IN_URL`
-  (`/outpost.goauthentik.io/start?rd=/`: the outpost's own start, on Gifts' origin, back to Gifts' home after the
+  (`/outpost.goauthentik.io/start?rd=/`: the outpost's own start, on Keepsake's origin, back to its home after the
   sign-in); unset, the page shows no button. Every other path, the API and deep links (`/wishes/…`) included, still
   goes to Authentik and comes back to where it was.
 - **The first admin** is whoever Authentik calls admin: no setup link in HomersLab mode.
 - **Authentik's addresses** (read once `KEEPSAKE_REF` is a commit that has them; an older one ignores them):
   `KEEPSAKE_SIGN_OUT_URL` is the brand's invalidation flow (`/flows/-/default/invalidation/` on `auth.`), which ends
-  the Authentik session and so every outpost session, Gifts' too (`/outpost.goauthentik.io/sign_out` would end Gifts'
-  cookie only); `KEEPSAKE_INVITE_URL` is the admins' "Invite someone to Gifts" (flow `extended-family-invite-create`).
+  the Authentik session and so every outpost session, Keepsake's too (`/outpost.goauthentik.io/sign_out` would end
+  Keepsake's cookie only); `KEEPSAKE_INVITE_URL` is the admins' "Invite someone to Keepsake" (flow
+  `extended-family-invite-create`).
   `KEEPSAKE_JOIN_URL` is the welcome page's "New in the family?" door: Sign in with Google
   (`/source/oauth/login/google/` on `auth.`, `authentik/gifts-google.yaml`), whose new account waits in
   `extended-family-pending` until someone in the family lets them in. The same address for everyone, built from the
   domain and the public port. Only with both `GOOGLE_CLIENT_ID` and `GOOGLE_CLIENT_SECRET` set, as for the Google
   source itself (otherwise there is no sign-up, invitations only): empty, the door says to ask for an invitation, with
   no button. Setting Google up later (`family-wizard.sh`, stage Google) recreates Keepsake so the door appears.
-  Someone already let in who opens it is signed in but lands on Authentik's own page, not Gifts: Authentik's source
+  Someone already let in who opens it is signed in but lands on Authentik's own page, not Keepsake: Authentik's source
   login (`/source/oauth/login/…`) ignores a `?next=`. Their door is "Sign in".
+- **Where someone stands** is Keepsake's own page, not Authentik's: a new Google account (and one still waiting that
+  signs in with Google again) is sent to `/welcome?s=waiting`, the end of an invitation to `/welcome?s=invited`, each
+  with `&l=` for the reader's language (Keepsake takes it when the device chose none; the address carries no name).
+  Once let in (the approval page or `setup-ssh.sh approve`), they get a mail, "You're in", in the language they asked
+  in (kept on their account at sign-up, or when they sign in again while waiting) with a link to
+  `/welcome?s=approved&l=…`; the approval page says whether it went. Someone denied is not told, and `setup-ssh.sh
+  approve` refuses them as the page does (turn the account on in Authentik first).
+  The few texts Authentik's pages show for Keepsake (the invitation's form, refusals, the admins' approval and
+  invitation pages, the invitation message with its WhatsApp, SMS and mail links) are in English, French, German, Hindi
+  and Malayalam (`authentik/texts/`), dates written out in the household's zone (`TIME_ZONE`); Authentik's own screens
+  follow the browser (French and German from Authentik, else English). An invitation is made in a language (the
+  admin's unless they choose another), and its link carries it (`?locale=`). Its people read "Keepsake" everywhere:
+  the app's name, the tiles and the flow titles (the host `gifts.`, slugs, groups and settings keep "gifts").
 - **The name people read** for what signs them in ("Home signs you in", "People and roles come from Home") is
   `KEEPSAKE_EDGE_NAME`, set to `BRAND` as on the sign-in pages (unset, Keepsake says Homeward; an older
   `KEEPSAKE_REF` ignores it). Only words change: the headers, `homerslab-v1` and the mode stay. Keepsake allows 1 to
@@ -105,7 +119,7 @@ Guest links then answer 409, calendar links 404; Caddy needs no change.
 1. Caddy first: the earlier homelab commit (reverted where your instance's checkout comes from, then updated as in
    step 1), `./homelab configure`, `docker compose up -d --force-recreate --no-deps caddy`.
 2. `KEEPSAKE_REF` back to the old SHA in `.env` (its image is still local), `docker compose stop keepsake`.
-3. The volume from the copy (whatever was added in Gifts since the update is lost):
+3. The volume from the copy (whatever was added in Keepsake since the update is lost):
 
        tar -tf backups/keepsake-before.tar >/dev/null &&
        docker run --rm -i --network none -v homelab_keepsake-data:/v docker.io/library/python:3.13.9-alpine3.22 \
@@ -125,7 +139,7 @@ guest paths are the same, so Caddy needs nothing.
    update. Without one the new Keepsake refuses to start, says why in `docker compose logs keepsake` and changes
    nothing: set it in the old one, then start the new one again.
 2. Steps 1 to 3 above: the checkout and `KEEPSAKE_REF`, a finished backup, the plain copy (Keepsake stopped).
-3. `./keepsake/build.sh` (the guest paths as Caddy has them), `docker compose up -d keepsake`; once Gifts opens, stop it
+3. `./keepsake/build.sh` (the guest paths as Caddy has them), `docker compose up -d keepsake`; once Keepsake opens, stop it
    again (`docker compose stop keepsake`) and take a second copy the same way, into `backups/keepsake-after.tar`. Best
    while nobody uses it: a write in between changes the counts.
 4. **The counts**: every table, child tables included, has as many rows as before; only `__drizzle_migrations` has

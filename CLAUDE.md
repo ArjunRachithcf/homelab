@@ -177,9 +177,14 @@ two differ, `INSTANCE.md` wins.
   elsewhere; or `setup-ssh.sh invite NAME [DAYS]`), Google's
   flows into `extended-family-pending` (the push's and mail's button: flow `extended-family-approve`, admins over
   NetBird with their passkey, Caddy refuses it elsewhere (`caddy/components/gifts/authentik.caddy`); or `setup-ssh.sh
-  pending|approve USER`); `gifts-google.yaml` only with
-  GOOGLE_CLIENT_ID/SECRET. `extended-family` is for Gifts only (`tests/unit/test_extended_family.py`,
-  `tests/authentik/gifts_check.py`). `site/about.html`, `site/privacy.html`: home.*'s only public pages (Google's consent screen).
+  pending|approve USER`; either mails them `approved_notice.html` in the language kept at sign-up, attribute
+  `keepsake_language`, and refuses someone denied); `gifts-google.yaml` only with
+  GOOGLE_CLIENT_ID/SECRET. `extended-family` is for Keepsake only (`tests/unit/test_extended_family.py`,
+  `tests/authentik/gifts_check.py`). People read "Keepsake" (app, tiles, flow titles); identifiers keep "gifts". What
+  Authentik's pages say for it follows the reader's language (en, fr, de, hi, ml): `authentik/texts/<language>.toml`
+  (en the source; `lib/render.py` puts them in as `__TEXTS_<SECTIONS>__` for expressions, which pick per request with
+  the same `lang()`, and `__TEXT_<LANG>_<SECTION>_<KEY>__` for the invitation's form, drawn once per language); waiting
+  and invited are Keepsake's own `/welcome?s=…&l=…`; dates written out in `TIME_ZONE`. `site/about.html`, `site/privacy.html`: home.*'s only public pages (Google's consent screen).
 - `philobiblos/` (component philobiblos, opt-in, NetBird only, its `README.md`): the published image pinned by digest
   (server + media worker: no network, own user, `philobiblos-work` shared by subpath), its sealing key as a file in
   `philobiblos/keys/` (`setup.sh keys`; never in `.env` or `backup.sh`'s archive). Caddy is its HomersLab edge

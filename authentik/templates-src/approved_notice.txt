@@ -1,0 +1,8 @@
+{% autoescape off %}{{ mail.title }}
+
+{{ mail.text }}
+
+{{ mail.here }}
+
+{{ mail.footer }}
+{% endautoescape %}

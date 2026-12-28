@@ -54,7 +54,7 @@ entries:
     identifiers:
       slug: gifts
     attrs:
-      name: Gifts
+      name: Keepsake
       provider: !KeyOf gifts-provider
       meta_launch_url: https://gifts.example.com:9443/
       policy_engine_mode: all
@@ -81,8 +81,8 @@ entries:
     identifiers:
       slug: extended-family-invite
     attrs:
-      name: Example invitation
-      title: Welcome to Example's gifts
+      name: Keepsake invitation
+      title: Keepsake
       designation: enrollment
       authentication: require_unauthenticated
   - model: authentik_stages_invitation.invitationstage
@@ -97,10 +97,10 @@ entries:
       name: extended-family-field-name
     attrs:
       field_key: name
-      label: Your name
+      label: "Your name"
       type: text
       required: true
-      placeholder: Your name
+      placeholder: "Your name"
       order: 0
   - model: authentik_stages_prompt.prompt
     id: invite-field-username
@@ -108,10 +108,10 @@ entries:
       name: extended-family-field-username
     attrs:
       field_key: username
-      label: Username
+      label: "Username"
       type: username
       required: true
-      placeholder: Username
+      placeholder: "Username"
       order: 1
   - model: authentik_stages_prompt.prompt
     id: invite-field-email
@@ -119,10 +119,10 @@ entries:
       name: extended-family-field-email
     attrs:
       field_key: email
-      label: Email
+      label: "Email"
       type: email
       required: true
-      placeholder: Email
+      placeholder: "Email"
       order: 2
   - model: authentik_stages_prompt.promptstage
     id: invite-prompt
@@ -130,6 +130,267 @@ entries:
       name: extended-family-invite-prompt
     attrs:
       fields: [!KeyOf invite-field-name, !KeyOf invite-field-username, !KeyOf invite-field-email]
+  - model: authentik_policies_expression.expressionpolicy
+    id: reads-en
+    identifiers:
+      name: extended-family-reads-en
+    attrs:
+      expression: |
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        return lang(getattr(request, "http_request", None)) == "en"
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-name-fr
+    identifiers:
+      name: extended-family-field-name-fr
+    attrs:
+      field_key: name
+      label: "Votre nom"
+      type: text
+      required: true
+      placeholder: "Votre nom"
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-username-fr
+    identifiers:
+      name: extended-family-field-username-fr
+    attrs:
+      field_key: username
+      label: "Nom d’utilisateur"
+      type: username
+      required: true
+      placeholder: "Nom d’utilisateur"
+      order: 1
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-email-fr
+    identifiers:
+      name: extended-family-field-email-fr
+    attrs:
+      field_key: email
+      label: "Adresse e-mail"
+      type: email
+      required: true
+      placeholder: "Adresse e-mail"
+      order: 2
+  - model: authentik_stages_prompt.promptstage
+    id: invite-prompt-fr
+    identifiers:
+      name: extended-family-invite-prompt-fr
+    attrs:
+      fields: [!KeyOf invite-field-name-fr, !KeyOf invite-field-username-fr, !KeyOf invite-field-email-fr]
+  - model: authentik_policies_expression.expressionpolicy
+    id: reads-fr
+    identifiers:
+      name: extended-family-reads-fr
+    attrs:
+      expression: |
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        return lang(getattr(request, "http_request", None)) == "fr"
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-name-de
+    identifiers:
+      name: extended-family-field-name-de
+    attrs:
+      field_key: name
+      label: "Dein Name"
+      type: text
+      required: true
+      placeholder: "Dein Name"
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-username-de
+    identifiers:
+      name: extended-family-field-username-de
+    attrs:
+      field_key: username
+      label: "Benutzername"
+      type: username
+      required: true
+      placeholder: "Benutzername"
+      order: 1
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-email-de
+    identifiers:
+      name: extended-family-field-email-de
+    attrs:
+      field_key: email
+      label: "E-Mail-Adresse"
+      type: email
+      required: true
+      placeholder: "E-Mail-Adresse"
+      order: 2
+  - model: authentik_stages_prompt.promptstage
+    id: invite-prompt-de
+    identifiers:
+      name: extended-family-invite-prompt-de
+    attrs:
+      fields: [!KeyOf invite-field-name-de, !KeyOf invite-field-username-de, !KeyOf invite-field-email-de]
+  - model: authentik_policies_expression.expressionpolicy
+    id: reads-de
+    identifiers:
+      name: extended-family-reads-de
+    attrs:
+      expression: |
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        return lang(getattr(request, "http_request", None)) == "de"
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-name-hi
+    identifiers:
+      name: extended-family-field-name-hi
+    attrs:
+      field_key: name
+      label: "आपका नाम"
+      type: text
+      required: true
+      placeholder: "आपका नाम"
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-username-hi
+    identifiers:
+      name: extended-family-field-username-hi
+    attrs:
+      field_key: username
+      label: "यूज़रनेम"
+      type: username
+      required: true
+      placeholder: "यूज़रनेम"
+      order: 1
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-email-hi
+    identifiers:
+      name: extended-family-field-email-hi
+    attrs:
+      field_key: email
+      label: "ईमेल"
+      type: email
+      required: true
+      placeholder: "ईमेल"
+      order: 2
+  - model: authentik_stages_prompt.promptstage
+    id: invite-prompt-hi
+    identifiers:
+      name: extended-family-invite-prompt-hi
+    attrs:
+      fields: [!KeyOf invite-field-name-hi, !KeyOf invite-field-username-hi, !KeyOf invite-field-email-hi]
+  - model: authentik_policies_expression.expressionpolicy
+    id: reads-hi
+    identifiers:
+      name: extended-family-reads-hi
+    attrs:
+      expression: |
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        return lang(getattr(request, "http_request", None)) == "hi"
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-name-ml
+    identifiers:
+      name: extended-family-field-name-ml
+    attrs:
+      field_key: name
+      label: "നിങ്ങളുടെ പേര്"
+      type: text
+      required: true
+      placeholder: "നിങ്ങളുടെ പേര്"
+      order: 0
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-username-ml
+    identifiers:
+      name: extended-family-field-username-ml
+    attrs:
+      field_key: username
+      label: "ഉപയോക്തൃനാമം"
+      type: username
+      required: true
+      placeholder: "ഉപയോക്തൃനാമം"
+      order: 1
+  - model: authentik_stages_prompt.prompt
+    id: invite-field-email-ml
+    identifiers:
+      name: extended-family-field-email-ml
+    attrs:
+      field_key: email
+      label: "ഇമെയിൽ"
+      type: email
+      required: true
+      placeholder: "ഇമെയിൽ"
+      order: 2
+  - model: authentik_stages_prompt.promptstage
+    id: invite-prompt-ml
+    identifiers:
+      name: extended-family-invite-prompt-ml
+    attrs:
+      fields: [!KeyOf invite-field-name-ml, !KeyOf invite-field-username-ml, !KeyOf invite-field-email-ml]
+  - model: authentik_policies_expression.expressionpolicy
+    id: reads-ml
+    identifiers:
+      name: extended-family-reads-ml
+    attrs:
+      expression: |
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        return lang(getattr(request, "http_request", None)) == "ml"
   - model: authentik_stages_user_write.userwritestage
     id: invite-write
     identifiers:
@@ -167,11 +428,33 @@ entries:
     attrs:
       expression: |
         from authentik.core.models import User
+        T = {"de": {"address_taken": "Für diese Adresse gibt es hier schon ein Konto. Melde dich stattdessen mit diesem Konto an.", "own_account": "Melde dich bitte stattdessen mit deinem eigenen Example-Konto an.", "unverified": "Google hat diese Adresse nicht bestätigt. Bestätige sie bei Google und versuch es dann noch einmal."}, "en": {"address_taken": "This address already has an account here. Sign in with that account instead.", "own_account": "Please sign in with your own Example account instead.", "unverified": "Google hasn't confirmed this address. Confirm it with Google, then try again."}, "fr": {"address_taken": "Cette adresse a déjà un compte ici. Connectez-vous plutôt avec ce compte.", "own_account": "Connectez-vous plutôt avec votre propre compte Example.", "unverified": "Google n’a pas confirmé cette adresse. Confirmez-la auprès de Google, puis réessayez."}, "hi": {"address_taken": "इस पते का यहाँ पहले से एक खाता है। कृपया उसी खाते से साइन इन करें।", "own_account": "कृपया इसके बजाय अपने Example खाते से साइन इन करें।", "unverified": "Google ने इस पते की पुष्टि नहीं की है। Google पर इसकी पुष्टि करें, फिर दोबारा कोशिश करें।"}, "ml": {"address_taken": "ഈ വിലാസത്തിന് ഇവിടെ ഇതിനകം ഒരു അക്കൗണ്ട് ഉണ്ട്. പകരം ആ അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.", "own_account": "പകരം നിങ്ങളുടെ സ്വന്തം Example അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.", "unverified": "Google ഈ വിലാസം സ്ഥിരീകരിച്ചിട്ടില്ല. Google-ൽ അത് സ്ഥിരീകരിച്ച ശേഷം വീണ്ടും ശ്രമിക്കുക."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
         data = request.context.get("prompt_data", {}) or {}
         email = (data.get("email") or "").strip()
         name = (data.get("username") or "").strip()
-        return (not email or User.objects.filter(email__iexact=email).exists()
-                or (name and User.objects.filter(username__iexact=name).exists()))
+        taken = bool(not email or User.objects.filter(email__iexact=email).exists()
+                     or (name and User.objects.filter(username__iexact=name).exists()))
+        if taken:
+            try:
+                t = T[lang(getattr(request, "http_request", None))]
+                context["flow_plan"].context["deny_message"] = t["address_taken"]
+            except Exception:
+                pass
+        return taken
   - model: authentik_policies_expression.expressionpolicy
     id: no-password
     identifiers:
@@ -188,16 +471,108 @@ entries:
                 u.save(update_fields=["password"])
         return True
 
+  - model: authentik_policies_expression.expressionpolicy
+    id: invite-landing
+    identifiers:
+      name: extended-family-invite-landing
+    attrs:
+      expression: |
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        try:
+            context["flow_plan"].context["redirect"] = ("https://gifts.example.com:9443/welcome?s=invited&l="
+                                                        + lang(getattr(request, "http_request", None)))
+        except Exception:
+            pass
+        return True
+
   - model: authentik_flows.flowstagebinding
     identifiers:
       target: !KeyOf invite-flow
       stage: !KeyOf invite-invitation
       order: 10
   - model: authentik_flows.flowstagebinding
+    id: invite-prompt-en-binding
     identifiers:
       target: !KeyOf invite-flow
       stage: !KeyOf invite-prompt
       order: 20
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf reads-en
+      target: !KeyOf invite-prompt-en-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    id: invite-prompt-fr-binding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-prompt-fr
+      order: 21
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf reads-fr
+      target: !KeyOf invite-prompt-fr-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    id: invite-prompt-de-binding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-prompt-de
+      order: 22
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf reads-de
+      target: !KeyOf invite-prompt-de-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    id: invite-prompt-hi-binding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-prompt-hi
+      order: 23
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf reads-hi
+      target: !KeyOf invite-prompt-hi-binding
+      order: 0
+  - model: authentik_flows.flowstagebinding
+    id: invite-prompt-ml-binding
+    identifiers:
+      target: !KeyOf invite-flow
+      stage: !KeyOf invite-prompt-ml
+      order: 24
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf reads-ml
+      target: !KeyOf invite-prompt-ml-binding
+      order: 0
   - model: authentik_flows.flowstagebinding
     id: invite-taken-binding
     identifiers:
@@ -232,39 +607,90 @@ entries:
       target: !KeyOf invite-passkey-binding
       order: 0
   - model: authentik_flows.flowstagebinding
+    id: invite-login-binding
     identifiers:
       target: !KeyOf invite-flow
       stage: !KeyOf invite-login
       order: 50
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf invite-landing
+      target: !KeyOf invite-login-binding
+      order: 0
 
   - model: authentik_stages_deny.denystage
-    id: waiting-deny
+    state: absent
     identifiers:
       name: extended-family-waiting
+  - model: authentik_stages_redirect.redirectstage
+    id: waiting-redirect
+    identifiers:
+      name: extended-family-waiting-welcome
     attrs:
-      deny_message: Waiting for approval. You'll get into Example's gifts once someone in the family lets you in.
+      mode: static
+      target_static: https://gifts.example.com:9443/welcome?s=waiting
+      keep_context: false
+  - model: authentik_policies_expression.expressionpolicy
+    id: waiting-welcome
+    identifiers:
+      name: extended-family-waiting-welcome
+    attrs:
+      expression: |
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        try:
+            to = "https://gifts.example.com:9443/welcome?s=waiting&l="
+            to += lang(getattr(request, "http_request", None))
+            context["flow_plan"].context["redirect_stage_target"] = to
+        except Exception:
+            pass
+        return True
   - model: authentik_flows.flow
     id: waiting-flow
     identifiers:
       slug: extended-family-waiting
     attrs:
-      name: Example waiting for approval
-      title: Waiting for approval
+      name: "Keepsake: waiting for approval"
+      title: Keepsake
       designation: authentication
       authentication: none
   - model: authentik_flows.flowstagebinding
+    id: waiting-flow-binding
     identifiers:
       target: !KeyOf waiting-flow
-      stage: !KeyOf waiting-deny
+      stage: !KeyOf waiting-redirect
       order: 10
+    attrs:
+      evaluate_on_plan: false
+      re_evaluate_policies: true
+  - model: authentik_policies.policybinding
+    identifiers:
+      policy: !KeyOf waiting-welcome
+      target: !KeyOf waiting-flow-binding
+      order: 0
 
   - model: authentik_flows.flow
     id: source-enrol-flow
     identifiers:
       slug: extended-family-source-enrollment
     attrs:
-      name: Example sign-up with Google (waits for approval)
-      title: Waiting for approval
+      name: "Keepsake: sign-up with Google (waits for approval)"
+      title: Keepsake
       designation: enrollment
       authentication: require_unauthenticated
   - model: authentik_stages_user_write.userwritestage
@@ -290,7 +716,23 @@ entries:
       expression: |
         import os
         from authentik.core.models import User
-        context["flow_plan"].context["redirect"] = "/if/flow/extended-family-waiting/"
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        language = lang(getattr(request, "http_request", None))
+        context["flow_plan"].context["redirect"] = ("https://gifts.example.com:9443/welcome?s=waiting&l="
+                                                    + language)
         try:
             u = request.context.get("pending_user")
             if u and u.pk:
@@ -311,20 +753,27 @@ entries:
                     "approve_url": "https://auth.example.com:9443/if/flow/extended-family-approve/",
                 }
                 if to:
-                    ak_send_email(to, f"Example: Waiting for approval: {member['name']}",
+                    ak_send_email(to, f"Keepsake: waiting for approval: {member['name']}",
                                   template="example/approval_notice.html", context={"member": member})
                 token = os.environ.get("HOMELAB_SIGNUPS_NTFY_TOKEN", "")
                 topic = os.environ.get("HOMELAB_SIGNUPS_NTFY_TOPIC", "") or "signups"
                 if token:
                     import requests
                     requests.post(f"http://ntfy/{topic}", timeout=5,
-                                  data=f"{member['name']} ({member['email']}) signed up with Google and waits: "
-                                       f"setup-ssh.sh approve {member['username']}".encode(),
-                                  headers={"Authorization": f"Bearer {token}", "Title": "Example: waiting for approval",
+                                  data=f"{member['name']} ({member['email']}) asked to join Keepsake with Google "
+                                       f"and waits: setup-ssh.sh approve {member['username']}".encode(),
+                                  headers={"Authorization": f"Bearer {token}",
+                                           "Title": "Keepsake: waiting for approval",
                                            "Tags": "gift", "Click": member["approve_url"],
                                            "Actions": f"view, Approve or deny, {member['approve_url']}"})
         except Exception as exc:
             ak_logger.warning("extended-family-pending-notify failed", exc=exc)
+        try:   # after the password and the admins' notice, which never wait for it
+            if u and u.pk:
+                u.attributes["keepsake_language"] = language   # the approval's mail is written in it
+                u.save(update_fields=["attributes"])
+        except Exception as exc:
+            ak_logger.warning("extended-family-pending-notify: language not kept", error=type(exc).__name__)
         return True
   - model: authentik_stages_deny.denystage
     id: unverified-deny
@@ -338,8 +787,30 @@ entries:
       name: google-address-not-verified
     attrs:
       expression: |
+        T = {"de": {"address_taken": "Für diese Adresse gibt es hier schon ein Konto. Melde dich stattdessen mit diesem Konto an.", "own_account": "Melde dich bitte stattdessen mit deinem eigenen Example-Konto an.", "unverified": "Google hat diese Adresse nicht bestätigt. Bestätige sie bei Google und versuch es dann noch einmal."}, "en": {"address_taken": "This address already has an account here. Sign in with that account instead.", "own_account": "Please sign in with your own Example account instead.", "unverified": "Google hasn't confirmed this address. Confirm it with Google, then try again."}, "fr": {"address_taken": "Cette adresse a déjà un compte ici. Connectez-vous plutôt avec ce compte.", "own_account": "Connectez-vous plutôt avec votre propre compte Example.", "unverified": "Google n’a pas confirmé cette adresse. Confirmez-la auprès de Google, puis réessayez."}, "hi": {"address_taken": "इस पते का यहाँ पहले से एक खाता है। कृपया उसी खाते से साइन इन करें।", "own_account": "कृपया इसके बजाय अपने Example खाते से साइन इन करें।", "unverified": "Google ने इस पते की पुष्टि नहीं की है। Google पर इसकी पुष्टि करें, फिर दोबारा कोशिश करें।"}, "ml": {"address_taken": "ഈ വിലാസത്തിന് ഇവിടെ ഇതിനകം ഒരു അക്കൗണ്ട് ഉണ്ട്. പകരം ആ അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.", "own_account": "പകരം നിങ്ങളുടെ സ്വന്തം Example അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.", "unverified": "Google ഈ വിലാസം സ്ഥിരീകരിച്ചിട്ടില്ല. Google-ൽ അത് സ്ഥിരീകരിച്ച ശേഷം വീണ്ടും ശ്രമിക്കുക."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
         info = request.context.get("oauth_userinfo") or {}
-        return not (info.get("email_verified") is True or info.get("verified_email") is True)
+        unverified = not (info.get("email_verified") is True or info.get("verified_email") is True)
+        if unverified:   # its message in the reader's language; a failure there leaves the English one
+            try:
+                t = T[lang(getattr(request, "http_request", None))]
+                context["flow_plan"].context["deny_message"] = t["unverified"]
+            except Exception:
+                pass
+        return unverified
   - model: authentik_flows.flowstagebinding
     id: source-unverified-binding
     identifiers:
@@ -393,8 +864,8 @@ entries:
     identifiers:
       slug: extended-family-source-login
     attrs:
-      name: Example sign-in with Google
-      title: Sign in
+      name: "Keepsake: sign-in with Google"
+      title: Keepsake
       designation: authentication
       authentication: require_unauthenticated
   - model: authentik_stages_deny.denystage
@@ -409,16 +880,66 @@ entries:
       name: pending-user-waits-for-approval
     attrs:
       expression: |
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
         u = request.context.get("pending_user")
-        return bool(u) and ak_is_group_member(u, name="extended-family-pending")
+        waits = bool(u) and ak_is_group_member(u, name="extended-family-pending")
+        if waits:   # Keepsake's waiting page in their language (the redirect stage's address)
+            language = lang(getattr(request, "http_request", None))
+            try:
+                to = "https://gifts.example.com:9443/welcome?s=waiting&l=" + language
+                context["flow_plan"].context["redirect_stage_target"] = to
+            except Exception:
+                pass
+            try:   # signed up before the sign-up kept it: kept now (the approval's mail is written in it)
+                if u.pk and "keepsake_language" not in (u.attributes or {}):
+                    u.attributes = dict(u.attributes or {}, keepsake_language=language)
+                    u.save(update_fields=["attributes"])
+            except Exception:
+                pass
+        return waits
   - model: authentik_policies_expression.expressionpolicy
     id: is-not-extended
     identifiers:
       name: pending-user-is-not-only-extended-family
     attrs:
       expression: |
+        T = {"de": {"address_taken": "Für diese Adresse gibt es hier schon ein Konto. Melde dich stattdessen mit diesem Konto an.", "own_account": "Melde dich bitte stattdessen mit deinem eigenen Example-Konto an.", "unverified": "Google hat diese Adresse nicht bestätigt. Bestätige sie bei Google und versuch es dann noch einmal."}, "en": {"address_taken": "This address already has an account here. Sign in with that account instead.", "own_account": "Please sign in with your own Example account instead.", "unverified": "Google hasn't confirmed this address. Confirm it with Google, then try again."}, "fr": {"address_taken": "Cette adresse a déjà un compte ici. Connectez-vous plutôt avec ce compte.", "own_account": "Connectez-vous plutôt avec votre propre compte Example.", "unverified": "Google n’a pas confirmé cette adresse. Confirmez-la auprès de Google, puis réessayez."}, "hi": {"address_taken": "इस पते का यहाँ पहले से एक खाता है। कृपया उसी खाते से साइन इन करें।", "own_account": "कृपया इसके बजाय अपने Example खाते से साइन इन करें।", "unverified": "Google ने इस पते की पुष्टि नहीं की है। Google पर इसकी पुष्टि करें, फिर दोबारा कोशिश करें।"}, "ml": {"address_taken": "ഈ വിലാസത്തിന് ഇവിടെ ഇതിനകം ഒരു അക്കൗണ്ട് ഉണ്ട്. പകരം ആ അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.", "own_account": "പകരം നിങ്ങളുടെ സ്വന്തം Example അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.", "unverified": "Google ഈ വിലാസം സ്ഥിരീകരിച്ചിട്ടില്ല. Google-ൽ അത് സ്ഥിരീകരിച്ച ശേഷം വീണ്ടും ശ്രമിക്കുക."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
         u = request.context.get("pending_user")
-        return not u or u.is_superuser or set(u.all_groups().values_list("name", flat=True)) != {"extended-family"}
+        other = not u or u.is_superuser or set(u.all_groups().values_list("name", flat=True)) != {"extended-family"}
+        if other:   # its message in the reader's language; a failure there leaves the English one
+            try:
+                t = T[lang(getattr(request, "http_request", None))]
+                context["flow_plan"].context["deny_message"] = t["own_account"]
+            except Exception:
+                pass
+        return other
   - model: authentik_policies_expression.expressionpolicy
     id: is-only-extended
     identifiers:
@@ -431,7 +952,7 @@ entries:
     id: source-login-waiting
     identifiers:
       target: !KeyOf source-login-flow
-      stage: !KeyOf waiting-deny
+      stage: !KeyOf waiting-redirect
       order: 10
     attrs:
       evaluate_on_plan: false
@@ -478,7 +999,22 @@ entries:
       expression: |
         if ak_client_ip in ip_network("100.64.0.0/10"):
             return True
-        ak_message("Approving works over NetBird only.")
+        T = {"de": {"approving": "Freigeben geht nur über NetBird.", "inviting": "Einladen geht nur über NetBird."}, "en": {"approving": "Approving works over NetBird only.", "inviting": "Inviting works over NetBird only."}, "fr": {"approving": "L’approbation ne marche que par NetBird.", "inviting": "L’invitation ne marche que par NetBird."}, "hi": {"approving": "स्वीकृति केवल NetBird से ही दी जा सकती है।", "inviting": "आमंत्रण केवल NetBird से ही भेजा जा सकता है।"}, "ml": {"approving": "അംഗീകരിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ.", "inviting": "ക്ഷണിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        ak_message(T[lang(getattr(request, "http_request", None))]["approving"])
         return False
   - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
     id: approve-passkey
@@ -505,6 +1041,22 @@ entries:
         from authentik.stages.authenticator_totp.models import TOTPDevice
         from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage
         from authentik.stages.authenticator_webauthn.models import WebAuthnDevice
+        T = {"de": {"admins_only": "Nur Admins geben Anmeldungen frei.", "approving": "Freigeben geht nur über NetBird.", "button": "Keepsake öffnen", "choose_answer": "Freigeben oder ablehnen.", "choose_person": "Wähle jemanden, der wartet.", "failed": "Etwas ist schiefgelaufen; es wurde nichts geändert.", "footer": "Gesendet vom Example-Familienserver.", "gone": "Diese Person wartet nicht mehr.", "here": "Öffne Keepsake hier: {url}", "impersonating": "Nicht, während du als jemand anderes unterwegs bist.", "inviting": "Einladen geht nur über NetBird.", "passkey_again": "Bestätige noch einmal mit deinem Passkey: Fang über den Link neu an.", "sign_in_again": "Melde dich neu an und versuch es dann noch einmal.", "subject": "Keepsake: Du bist dabei", "text": "Jemand aus der Familie hat dich hereingelassen. Melde dich mit dem Google-Konto an, mit dem du gefragt hast, um die Wünsche der Familie zu sehen.", "title": "Du bist dabei."}, "en": {"admins_only": "Only admins approve sign-ups.", "approving": "Approving works over NetBird only.", "button": "Open Keepsake", "choose_answer": "Approve or deny.", "choose_person": "Pick someone who waits.", "failed": "Something went wrong; nothing was changed.", "footer": "Sent by the Example family server.", "gone": "They aren't waiting any more.", "here": "Open Keepsake here: {url}", "impersonating": "Not while impersonating someone.", "inviting": "Inviting works over NetBird only.", "passkey_again": "Confirm with your passkey again: start over from the link.", "sign_in_again": "Sign in again, then try once more.", "subject": "Keepsake: you're in", "text": "Someone in the family let you in. Sign in with the Google account you asked with to see the family's wishes.", "title": "You're in."}, "fr": {"admins_only": "Seuls les admins approuvent les inscriptions.", "approving": "L’approbation ne marche que par NetBird.", "button": "Ouvrir Keepsake", "choose_answer": "Approuvez ou refusez.", "choose_person": "Choisissez une personne qui attend.", "failed": "Un problème est survenu ; rien n’a été modifié.", "footer": "Envoyé par le serveur familial Example.", "gone": "Cette personne n’attend plus.", "here": "Ouvrez Keepsake ici : {url}", "impersonating": "Pas tant que vous agissez à la place de quelqu’un.", "inviting": "L’invitation ne marche que par NetBird.", "passkey_again": "Confirmez de nouveau avec votre clé d’accès : recommencez depuis le lien.", "sign_in_again": "Reconnectez-vous, puis réessayez.", "subject": "Keepsake : c’est ouvert", "text": "Quelqu’un de la famille vous a ouvert la porte. Connectez-vous avec le compte Google de votre demande pour voir les souhaits de la famille.", "title": "C’est ouvert."}, "hi": {"admins_only": "केवल एडमिन ही साइन-अप स्वीकार करते हैं।", "approving": "स्वीकृति केवल NetBird से ही दी जा सकती है।", "button": "Keepsake खोलें", "choose_answer": "स्वीकार या अस्वीकार करें।", "choose_person": "प्रतीक्षा कर रहे किसी व्यक्ति को चुनें।", "failed": "कुछ गड़बड़ हो गई; कुछ भी नहीं बदला गया।", "footer": "Example परिवार के सर्वर से भेजा गया।", "gone": "वे अब प्रतीक्षा में नहीं हैं।", "here": "Keepsake यहाँ खोलें: {url}", "impersonating": "किसी और की जगह लॉग इन रहते हुए नहीं।", "inviting": "आमंत्रण केवल NetBird से ही भेजा जा सकता है।", "passkey_again": "अपनी पासकी से फिर पुष्टि करें: लिंक से दोबारा शुरू करें।", "sign_in_again": "फिर से साइन इन करें, फिर एक बार और कोशिश करें।", "subject": "Keepsake: आप जुड़ गए हैं", "text": "परिवार के किसी सदस्य ने आपको शामिल कर लिया है। परिवार की इच्छाएँ देखने के लिए उसी Google खाते से साइन इन करें जिससे आपने अनुरोध किया था।", "title": "आप जुड़ गए हैं।"}, "ml": {"admins_only": "സൈൻ-അപ്പുകൾ അംഗീകരിക്കുന്നത് അഡ്മിൻമാർ മാത്രമാണ്.", "approving": "അംഗീകരിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ.", "button": "Keepsake തുറക്കുക", "choose_answer": "അംഗീകരിക്കുക അല്ലെങ്കിൽ നിരസിക്കുക.", "choose_person": "കാത്തിരിക്കുന്ന ഒരാളെ തിരഞ്ഞെടുക്കുക.", "failed": "എന്തോ പിശക് സംഭവിച്ചു; ഒന്നും മാറ്റിയിട്ടില്ല.", "footer": "Example കുടുംബ സെർവറിൽ നിന്ന് അയച്ചത്.", "gone": "അവർ ഇപ്പോൾ കാത്തിരിക്കുന്നില്ല.", "here": "Keepsake ഇവിടെ തുറക്കുക: {url}", "impersonating": "മറ്റൊരാളായി പ്രവർത്തിക്കുമ്പോൾ പറ്റില്ല.", "inviting": "ക്ഷണിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ.", "passkey_again": "നിങ്ങളുടെ പാസ്‌കീ ഉപയോഗിച്ച് വീണ്ടും സ്ഥിരീകരിക്കുക: ലിങ്കിൽ നിന്ന് വീണ്ടും തുടങ്ങുക.", "sign_in_again": "വീണ്ടും സൈൻ ഇൻ ചെയ്ത് ഒരിക്കൽ കൂടി ശ്രമിക്കുക.", "subject": "Keepsake: നിങ്ങൾക്ക് പ്രവേശനം ലഭിച്ചു", "text": "കുടുംബത്തിലെ ഒരാൾ നിങ്ങളെ ഉൾപ്പെടുത്തി. കുടുംബത്തിന്റെ ആഗ്രഹങ്ങൾ കാണാൻ, അപേക്ഷിച്ച അതേ Google അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.", "title": "നിങ്ങൾക്ക് പ്രവേശനം ലഭിച്ചു."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        t = T[lang(getattr(request, "http_request", None))]
 
         def refuse(text):
             ak_message(text)
@@ -518,34 +1070,61 @@ entries:
             return any(kinds[c].objects.filter(user=user, last_used__gte=since).exists()
                        for c in (stage.device_classes if stage else ["webauthn"]) if c in kinds)
 
+        def approved_mail(t, language, url):
+            """The approval mail's words (authentik/texts [approved], one language) and Keepsake's welcome in it"""
+            url = url + language
+            before, _, after = t["here"].partition("{url}")
+            return dict(t, lang=language, url=url, here=t["here"].format(url=url), here_before=before,
+                        here_after=after)
+
+        def tell(p):
+            """Their mail, in the language they asked in (kept at sign-up, else English). True once it is on its way
+            (queued: Authentik's worker sends it); False with no address or when Authentik could not queue it (it
+            logs why). Never raises."""
+            try:
+                language = (p.attributes or {}).get("keepsake_language")
+                language = language if language in T else "en"
+                if not p.email:
+                    ak_logger.warning("extended-family-approve-decide: no mail", error="no address")
+                    return False
+                m = approved_mail(T[language], language,
+                                  "https://gifts.example.com:9443/welcome?s=approved&l=")
+                if ak_send_email(p.email, m["subject"], template="example/approved_notice.html",
+                                 context={"mail": m}) is True:
+                    return True
+                ak_logger.warning("extended-family-approve-decide: no mail", error="not queued")
+            except Exception as exc:
+                ak_logger.warning("extended-family-approve-decide: no mail", error=type(exc).__name__)
+            return False
+
         def main():
             data = request.context.get("prompt_data") or {}
             http = request.http_request
             if ak_client_ip not in ip_network("100.64.0.0/10"):
-                return refuse("Approving works over NetBird only.")
+                return refuse(t["approving"])
             if http is None or not http.user.is_authenticated or http.user.pk != request.user.pk:
-                return refuse("Sign in again, then try once more.")
+                return refuse(t["sign_in_again"])
             if "authentik/impersonate/user" in http.session:
-                return refuse("Not while impersonating someone.")
+                return refuse(t["impersonating"])
             me = User.objects.filter(pk=request.user.pk, is_active=True, groups__name="authentik Admins").first()
             if me is None:
-                return refuse("Only admins approve sign-ups.")
+                return refuse(t["admins_only"])
             if not fresh(me):
-                return refuse("Confirm with your passkey again: start over from the link.")
+                return refuse(t["passkey_again"])
             decision = str(data.get("gifts_decision") or "")
             if decision not in ("approve", "deny"):
-                return refuse("Approve or deny.")
+                return refuse(t["choose_answer"])
             try:
                 who = uuid.UUID(str(data.get("gifts_person") or ""))
             except ValueError:
-                return refuse("Pick someone who waits.")
+                return refuse(t["choose_person"])
             if request.debug:
                 return True
             with transaction.atomic():
                 p = User.objects.select_for_update().filter(uuid=who).first()
                 pending = Group.objects.get(name="extended-family-pending")
                 if p is None or not p.is_active or not pending.users.filter(pk=p.pk).exists():
-                    return refuse("They aren't waiting any more.")
+                    return refuse(t["gone"])
                 if decision == "approve":
                     Group.objects.get(name="extended-family").users.add(p)
                     pending.users.remove(p)
@@ -554,13 +1133,20 @@ entries:
                     p.save(update_fields=["is_active"])
                 Event.new("extended_family_decision", app="homelab-gifts", decision=decision, person=p.username,
                           name=p.name, email=p.email).from_http(http, user=me)
+            if decision == "approve":   # after the commit: a mail cannot undo the approval
+                sent = tell(p)
+                try:   # whether it went, for the last page (f-outcome)
+                    Event.new("extended_family_mail", app="homelab-gifts", person=p.username,
+                              sent=sent).from_http(http, user=me)
+                except Exception as exc:
+                    ak_logger.warning("extended-family-approve-decide: mail event", error=type(exc).__name__)
             return True
 
         try:
             return main()
         except Exception as exc:
             ak_logger.warning("extended-family-approve-decide failed", error=type(exc).__name__)
-            return refuse("Something went wrong; nothing was changed.")
+            return refuse(t["failed"])
   - model: authentik_stages_prompt.prompt
     id: f-person
     identifiers:
@@ -576,15 +1162,41 @@ entries:
         from ipaddress import ip_address, ip_network
         from authentik.core.models import Group
         from authentik.root.middleware import ClientIPMiddleware
+        T = {"de": {"choose_who": "Person wählen …", "date": "{day}. {month} {year} um {time}", "months": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"], "person": "{name} · {email} · angemeldet am {since}"}, "en": {"choose_who": "Choose who…", "date": "{day} {month} {year} at {time}", "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], "person": "{name} · {email} · signed up {since}"}, "fr": {"choose_who": "Choisissez qui…", "date": "{day} {month} {year} à {time}", "months": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], "person": "{name} · {email} · inscription le {since}"}, "hi": {"choose_who": "व्यक्ति चुनें…", "date": "{day} {month} {year}, {time}", "months": ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"], "person": "{name} · {email} · {since} को साइन अप किया"}, "ml": {"choose_who": "ആളെ തിരഞ്ഞെടുക്കുക…", "date": "{day} {month} {year}, {time}", "months": ["ജനുവരി", "ഫെബ്രുവരി", "മാർച്ച്", "ഏപ്രിൽ", "മേയ്", "ജൂൺ", "ജൂലൈ", "ഓഗസ്റ്റ്", "സെപ്റ്റംബർ", "ഒക്‌ടോബർ", "നവംബർ", "ഡിസംബർ"], "person": "{name} · {email} · സൈൻ അപ്പ് ചെയ്തത് {since}"}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        def when(t, moment):
+            """A moment written out, day first, in the household's zone (TIME_ZONE): 29 December 2026 at 18:05"""
+            from zoneinfo import ZoneInfo
+            try:
+                moment = moment.astimezone(ZoneInfo("Europe/Zurich"))
+            except Exception:
+                pass
+            return t["date"].format(day=moment.day, month=t["months"][moment.month - 1], year=moment.year,
+                                    time=moment.strftime("%H:%M"))
         try:
             http = getattr(request, "http_request", None) or (request if hasattr(request, "GET") else None)
             if http is None or ip_address(ClientIPMiddleware.get_client_ip(http)) not in ip_network("100.64.0.0/10") \
                     or not getattr(user, "is_active", False) or not ak_is_group_member(user, name="authentik Admins"):
                 return []
             g = Group.objects.filter(name="extended-family-pending").first()
-            return [{"label": "Choose who…", "value": "-"}] + [{"label": "%s · %s · signed up %s" % (u.name or u.username, u.email, u.date_joined.strftime("%Y-%m-%d %H:%M")),
-                     "value": str(u.uuid)}
-                    for u in (g.users.filter(is_active=True).order_by("date_joined") if g else [])]
+            t = T[lang(http)]
+            return [{"label": t["choose_who"], "value": "-"}] + [
+                {"label": t["person"].format(name=u.name or u.username, email=u.email, since=when(t, u.date_joined)),
+                 "value": str(u.uuid)}
+                for u in (g.users.filter(is_active=True).order_by("date_joined") if g else [])]
         except Exception:
             return []
       order: 10
@@ -600,9 +1212,25 @@ entries:
       required: true
       placeholder_expression: true
       placeholder: |
-        return [{"label": "Choose…", "value": "-"},
-                {"label": "Approve: they can open Gifts (and nothing else)", "value": "approve"},
-                {"label": "Deny: their account is turned off", "value": "deny"}]
+        T = {"de": {"approve": "Freigeben: Die Person kann Keepsake öffnen (und sonst nichts)", "choose": "Auswählen …", "deny": "Ablehnen: Das Konto wird abgeschaltet"}, "en": {"approve": "Approve: they can open Keepsake (and nothing else)", "choose": "Choose…", "deny": "Deny: their account is turned off"}, "fr": {"approve": "Approuver : la personne peut ouvrir Keepsake (et rien d’autre)", "choose": "Choisissez…", "deny": "Refuser : son compte est désactivé"}, "hi": {"approve": "स्वीकार करें: वे Keepsake खोल सकेंगे (और कुछ नहीं)", "choose": "चुनें…", "deny": "अस्वीकार करें: उनका खाता बंद हो जाएगा"}, "ml": {"approve": "അംഗീകരിക്കുക: അവർക്ക് Keepsake തുറക്കാം (മറ്റൊന്നും ഇല്ല)", "choose": "തിരഞ്ഞെടുക്കുക…", "deny": "നിരസിക്കുക: അവരുടെ അക്കൗണ്ട് ഓഫാക്കും"}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        t = T[lang(getattr(request, "http_request", None))]
+        return [{"label": t["choose"], "value": "-"},
+                {"label": t["approve"], "value": "approve"},
+                {"label": t["deny"], "value": "deny"}]
       order: 20
   - model: authentik_stages_prompt.prompt
     id: f-approve-note
@@ -613,7 +1241,25 @@ entries:
       label: Note
       type: alert_info
       required: false
-      initial_value: Nobody waiting? The list is empty then. Someone you don't know, or not sure? Deny; the account stays, turned off.
+      initial_value_expression: true
+      initial_value: |
+        from html import escape
+        T = {"de": {"note": "Niemand wartet? Dann ist die Liste leer. Jemand, den du nicht kennst, oder unsicher? Ablehnen; das Konto bleibt, abgeschaltet."}, "en": {"note": "Nobody waiting? The list is empty then. Someone you don't know, or not sure? Deny; the account stays, turned off."}, "fr": {"note": "Personne n’attend ? La liste est alors vide. Quelqu’un que vous ne connaissez pas, ou un doute ? Refusez ; le compte reste, désactivé."}, "hi": {"note": "कोई प्रतीक्षा में नहीं? तब सूची खाली रहती है। कोई अनजान है, या पक्का नहीं? अस्वीकार करें; खाता बंद होकर बना रहता है।"}, "ml": {"note": "ആരും കാത്തിരിക്കുന്നില്ലേ? അപ്പോൾ പട്ടിക ശൂന്യമായിരിക്കും. അറിയാത്ത ഒരാളാണോ, ഉറപ്പില്ലേ? നിരസിക്കുക; അക്കൗണ്ട് ഓഫായി നിലനിൽക്കും."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        return escape(T[lang(getattr(request, "http_request", None))]["note"])
       order: 30
   - model: authentik_stages_prompt.promptstage
     id: approve-form
@@ -636,16 +1282,36 @@ entries:
         from datetime import timedelta
         from django.utils.timezone import now
         from authentik.events.models import Event
+        T = {"de": {"approved": "Freigegeben: {who} kann Keepsake jetzt öffnen.", "approved_mailed": "Freigegeben: {who} kann Keepsake jetzt öffnen. Eine E-Mail ist unterwegs, in der Sprache ihrer Anfrage.", "approved_unmailed": "Freigegeben: {who} kann Keepsake jetzt öffnen. Es ging keine E-Mail raus: Sag es ihnen selbst.", "denied": "Abgelehnt: Das Konto von {who} ist abgeschaltet. Es bleibt, in extended-family-pending.", "nothing": "Es wurde nichts entschieden."}, "en": {"approved": "Approved: {who} can open Keepsake now.", "approved_mailed": "Approved: {who} can open Keepsake now. A mail is on its way to them, in the language they asked in.", "approved_unmailed": "Approved: {who} can open Keepsake now. No mail could go to them: tell them yourself.", "denied": "Denied: {who}'s account is turned off. It stays, in extended-family-pending.", "nothing": "Nothing was decided."}, "fr": {"approved": "Approuvé : {who} peut maintenant ouvrir Keepsake.", "approved_mailed": "Approuvé : {who} peut maintenant ouvrir Keepsake. Un e-mail part le lui dire, dans la langue de sa demande.", "approved_unmailed": "Approuvé : {who} peut maintenant ouvrir Keepsake. Aucun e-mail n’a pu partir : prévenez cette personne vous-même.", "denied": "Refusé : {who}, compte désactivé. Il reste, dans extended-family-pending.", "nothing": "Rien n’a été décidé."}, "hi": {"approved": "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं।", "approved_mailed": "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं। उन्हें उसी भाषा में ईमेल भेजा जा रहा है जिसमें उन्होंने अनुरोध किया था।", "approved_unmailed": "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं। उन्हें ईमेल नहीं भेजा जा सका: आप उन्हें खुद बताइए।", "denied": "अस्वीकार किया गया: {who} का खाता बंद है। यह extended-family-pending में बना रहता है।", "nothing": "कुछ तय नहीं हुआ।"}, "ml": {"approved": "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം.", "approved_mailed": "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം. അപേക്ഷിച്ച ഭാഷയിൽ ഒരു ഇമെയിൽ അവർക്ക് അയയ്ക്കുന്നു.", "approved_unmailed": "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം. ഇമെയിൽ അയയ്ക്കാനായില്ല: നിങ്ങൾ തന്നെ അവരെ അറിയിക്കുക.", "denied": "നിരസിച്ചു: {who} — അക്കൗണ്ട് ഓഫാക്കി. അത് extended-family-pending-ൽ നിലനിൽക്കും.", "nothing": "ഒന്നും തീരുമാനിച്ചില്ല."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
         try:
+            t = T[lang(getattr(request, "http_request", None))]
             e = Event.objects.filter(action="custom_extended_family_decision", user__pk=user.pk,
                                      created__gte=now() - timedelta(minutes=2)).order_by("-created").first()
             if e is None:
-                return "Nothing was decided."
+                return t["nothing"]
             c = e.context
             who = "%s (%s)" % (c.get("name") or c.get("person"), c.get("email"))
-            if c.get("decision") == "approve":
-                return "Approved: %s can open Gifts now." % who
-            return "Denied: %s's account is turned off. It stays, in extended-family-pending." % who
+            if c.get("decision") == "approve":   # and whether their mail went (approve-decide's second event)
+                m = Event.objects.filter(action="custom_extended_family_mail", user__pk=user.pk,
+                                         created__gte=e.created).order_by("-created").first()
+                if m is None or m.context.get("person") != c.get("person"):
+                    return t["approved"].format(who=who)
+                return t["approved_mailed" if m.context.get("sent") is True else "approved_unmailed"].format(who=who)
+            return t["denied"].format(who=who)
         except Exception:
             return ""
       order: 10
@@ -658,7 +1324,27 @@ entries:
       label: Invite
       type: static
       required: false
-      initial_value: <a href="https://auth.example.com:9443/if/flow/extended-family-invite-create/">Invite someone to Gifts</a> (a link that works once)
+      initial_value_expression: true
+      initial_value: |
+        from html import escape
+        T = {"de": {"link": "Jemanden zu Keepsake einladen", "once": "(ein Link, der einmal funktioniert)"}, "en": {"link": "Invite someone to Keepsake", "once": "(a link that works once)"}, "fr": {"link": "Inviter quelqu’un dans Keepsake", "once": "(un lien qui ne marche qu’une fois)"}, "hi": {"link": "किसी को Keepsake में आमंत्रित करें", "once": "(एक लिंक जो एक ही बार काम करता है)"}, "ml": {"link": "ഒരാളെ Keepsake-ലേക്ക് ക്ഷണിക്കുക", "once": "(ഒരിക്കൽ മാത്രം പ്രവർത്തിക്കുന്ന ലിങ്ക്)"}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        t = T[lang(getattr(request, "http_request", None))]
+        return '<a href="https://auth.example.com:9443/if/flow/extended-family-invite-create/">%s</a> %s' % (
+            escape(t["link"]), escape(t["once"]))
       order: 20
   - model: authentik_stages_prompt.promptstage
     id: approve-done
@@ -671,8 +1357,8 @@ entries:
     identifiers:
       slug: extended-family-approve
     attrs:
-      name: Approve a Google sign-up
-      title: Waiting for approval
+      name: "Keepsake: approve a Google sign-up"
+      title: Keepsake
       designation: stage_configuration
       authentication: require_authenticated
       policy_engine_mode: all
@@ -712,7 +1398,22 @@ entries:
       expression: |
         if ak_client_ip in ip_network("100.64.0.0/10"):
             return True
-        ak_message("Inviting works over NetBird only.")
+        T = {"de": {"approving": "Freigeben geht nur über NetBird.", "inviting": "Einladen geht nur über NetBird."}, "en": {"approving": "Approving works over NetBird only.", "inviting": "Inviting works over NetBird only."}, "fr": {"approving": "L’approbation ne marche que par NetBird.", "inviting": "L’invitation ne marche que par NetBird."}, "hi": {"approving": "स्वीकृति केवल NetBird से ही दी जा सकती है।", "inviting": "आमंत्रण केवल NetBird से ही भेजा जा सकता है।"}, "ml": {"approving": "അംഗീകരിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ.", "inviting": "ക്ഷണിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        ak_message(T[lang(getattr(request, "http_request", None))]["inviting"])
         return False
   - model: authentik_stages_authenticator_validate.authenticatorvalidatestage
     id: invite-create-passkey
@@ -743,6 +1444,22 @@ entries:
         from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage
         from authentik.stages.authenticator_webauthn.models import WebAuthnDevice
         from authentik.stages.invitation.models import Invitation
+        T = {"de": {"admins_only": "Nur Admins laden ein.", "approving": "Freigeben geht nur über NetBird.", "days": "Tage: eine ganze Zahl von 1 bis 30.", "failed": "Etwas ist schiefgelaufen; es wurde nichts erstellt.", "flow_missing": "Der Einladungsablauf fehlt (setup-ssh.sh family-apps); es wurde nichts erstellt.", "impersonating": "Nicht, während du als jemand anderes unterwegs bist.", "inviting": "Einladen geht nur über NetBird.", "language": "Wähle die Sprache der Einladung.", "name": "Der Name, höchstens 80 Zeichen.", "passkey_again": "Bestätige noch einmal mit deinem Passkey: Fang über den Link neu an.", "sign_in_again": "Melde dich neu an und versuch es dann noch einmal."}, "en": {"admins_only": "Only admins invite.", "approving": "Approving works over NetBird only.", "days": "Days: a whole number from 1 to 30.", "failed": "Something went wrong; nothing was made.", "flow_missing": "The invitation flow is missing (setup-ssh.sh family-apps); nothing was made.", "impersonating": "Not while impersonating someone.", "inviting": "Inviting works over NetBird only.", "language": "Choose the invitation's language.", "name": "Their name, up to 80 characters.", "passkey_again": "Confirm with your passkey again: start over from the link.", "sign_in_again": "Sign in again, then try once more."}, "fr": {"admins_only": "Seuls les admins invitent.", "approving": "L’approbation ne marche que par NetBird.", "days": "Jours : un nombre entier de 1 à 30.", "failed": "Un problème est survenu ; rien n’a été créé.", "flow_missing": "Le parcours d’invitation manque (setup-ssh.sh family-apps) ; rien n’a été créé.", "impersonating": "Pas tant que vous agissez à la place de quelqu’un.", "inviting": "L’invitation ne marche que par NetBird.", "language": "Choisissez la langue de l’invitation.", "name": "Son nom, 80 caractères au plus.", "passkey_again": "Confirmez de nouveau avec votre clé d’accès : recommencez depuis le lien.", "sign_in_again": "Reconnectez-vous, puis réessayez."}, "hi": {"admins_only": "केवल एडमिन ही आमंत्रित करते हैं।", "approving": "स्वीकृति केवल NetBird से ही दी जा सकती है।", "days": "दिन: 1 से 30 तक की कोई पूर्ण संख्या।", "failed": "कुछ गड़बड़ हो गई; कुछ नहीं बनाया गया।", "flow_missing": "आमंत्रण फ़्लो मौजूद नहीं है (setup-ssh.sh family-apps); कुछ नहीं बनाया गया।", "impersonating": "किसी और की जगह लॉग इन रहते हुए नहीं।", "inviting": "आमंत्रण केवल NetBird से ही भेजा जा सकता है।", "language": "आमंत्रण की भाषा चुनें।", "name": "उनका नाम, अधिकतम 80 अक्षर।", "passkey_again": "अपनी पासकी से फिर पुष्टि करें: लिंक से दोबारा शुरू करें।", "sign_in_again": "फिर से साइन इन करें, फिर एक बार और कोशिश करें।"}, "ml": {"admins_only": "ക്ഷണിക്കുന്നത് അഡ്മിൻമാർ മാത്രമാണ്.", "approving": "അംഗീകരിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ.", "days": "ദിവസങ്ങൾ: 1 മുതൽ 30 വരെയുള്ള ഒരു പൂർണ്ണസംഖ്യ.", "failed": "എന്തോ പിശക് സംഭവിച്ചു; ഒന്നും ഉണ്ടാക്കിയിട്ടില്ല.", "flow_missing": "ക്ഷണ ഫ്ലോ ഇല്ല (setup-ssh.sh family-apps); ഒന്നും ഉണ്ടാക്കിയിട്ടില്ല.", "impersonating": "മറ്റൊരാളായി പ്രവർത്തിക്കുമ്പോൾ പറ്റില്ല.", "inviting": "ക്ഷണിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ.", "language": "ക്ഷണത്തിന്റെ ഭാഷ തിരഞ്ഞെടുക്കുക.", "name": "അവരുടെ പേര്, പരമാവധി 80 അക്ഷരങ്ങൾ.", "passkey_again": "നിങ്ങളുടെ പാസ്‌കീ ഉപയോഗിച്ച് വീണ്ടും സ്ഥിരീകരിക്കുക: ലിങ്കിൽ നിന്ന് വീണ്ടും തുടങ്ങുക.", "sign_in_again": "വീണ്ടും സൈൻ ഇൻ ചെയ്ത് ഒരിക്കൽ കൂടി ശ്രമിക്കുക."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        t = T[lang(getattr(request, "http_request", None))]
 
         def refuse(text):
             ak_message(text)
@@ -772,27 +1489,30 @@ entries:
             data = request.context.get("prompt_data") or {}
             http = request.http_request
             if ak_client_ip not in ip_network("100.64.0.0/10"):
-                return refuse("Inviting works over NetBird only.")
+                return refuse(t["inviting"])
             if http is None or not http.user.is_authenticated or http.user.pk != request.user.pk:
-                return refuse("Sign in again, then try once more.")
+                return refuse(t["sign_in_again"])
             if "authentik/impersonate/user" in http.session:
-                return refuse("Not while impersonating someone.")
+                return refuse(t["impersonating"])
             me = User.objects.filter(pk=request.user.pk, is_active=True, groups__name="authentik Admins").first()
             if me is None:
-                return refuse("Only admins invite.")
+                return refuse(t["admins_only"])
             if not fresh(me):
-                return refuse("Confirm with your passkey again: start over from the link.")
+                return refuse(t["passkey_again"])
             name = str(data.get("gifts_invite_name") or "").strip()
             if not name or len(name) > 80 or any(ord(c) < 32 or ord(c) == 127 for c in name):
-                return refuse("Their name, up to 80 characters.")
+                return refuse(t["name"])
             days = days_of(data.get("gifts_invite_days"))
             if days is None:
-                return refuse("Days: a whole number from 1 to 30.")
+                return refuse(t["days"])
+            language = str(data.get("gifts_invite_language") or "")
+            if language not in ("en", "fr", "de", "hi", "ml"):
+                return refuse(t["language"])
             if request.debug:
                 return True
             flow = Flow.objects.filter(slug="extended-family-invite").first()
             if flow is None:
-                return refuse("The invitation flow is missing (setup-ssh.sh family-apps); nothing was made.")
+                return refuse(t["flow_missing"])
             slug = re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")[:40] or "guest"
             with transaction.atomic():
                 with audit_ignore():
@@ -800,14 +1520,15 @@ entries:
                                                     expires=now() + timedelta(days=days), expiring=True,
                                                     created_by=me, fixed_data={})
                 Event.new("extended_family_invitation", app="homelab-gifts", invitation=inv.name, name=name,
-                          days=days, expires=inv.expires.strftime("%Y-%m-%d %H:%M UTC")).from_http(http, user=me)
+                          days=days, language=language,
+                          expires=inv.expires.strftime("%Y-%m-%d %H:%M UTC")).from_http(http, user=me)
             return True
 
         try:
             return main()
         except Exception as exc:
             ak_logger.warning("extended-family-invite-create-make failed", error=type(exc).__name__)
-            return refuse("Something went wrong; nothing was made.")
+            return refuse(t["failed"])
   - model: authentik_stages_prompt.prompt
     id: f-invite-name
     identifiers:
@@ -817,7 +1538,24 @@ entries:
       label: Their name
       type: text
       required: true
-      placeholder: e.g. Aunt Mary
+      placeholder_expression: true
+      placeholder: |
+        T = {"de": {"name_example": "z. B. Anne", "note": "Der Link funktioniert einmal. Damit entsteht ein Passkey, der Keepsake öffnet, und sonst nichts."}, "en": {"name_example": "e.g. Anne", "note": "The link works once. They make a passkey with it and can open Keepsake, and nothing else."}, "fr": {"name_example": "p. ex. Anne", "note": "Le lien ne marche qu’une fois. La personne y crée une clé d’accès et peut ouvrir Keepsake, et rien d’autre."}, "hi": {"name_example": "जैसे Anne", "note": "लिंक एक ही बार काम करता है। इससे वे एक पासकी बनाते हैं और Keepsake खोल सकते हैं, और कुछ नहीं।"}, "ml": {"name_example": "ഉദാ. Anne", "note": "ലിങ്ക് ഒരിക്കൽ മാത്രം പ്രവർത്തിക്കും. അതുവഴി അവർ ഒരു പാസ്‌കീ ഉണ്ടാക്കി Keepsake തുറക്കാം, മറ്റൊന്നും ഇല്ല."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        return T[lang(getattr(request, "http_request", None))]["name_example"]
       order: 10
   - model: authentik_stages_prompt.prompt
     id: f-invite-days
@@ -831,6 +1569,36 @@ entries:
       initial_value: "14"
       order: 20
   - model: authentik_stages_prompt.prompt
+    id: f-invite-language
+    identifiers:
+      name: extended-family-invite-create-language
+    attrs:
+      field_key: gifts_invite_language
+      label: Language of the invitation
+      type: dropdown
+      required: true
+      placeholder_expression: true
+      placeholder: |
+        T = {"de": {"name": "Deutsch"}, "en": {"name": "English"}, "fr": {"name": "Français"}, "hi": {"name": "हिन्दी"}, "ml": {"name": "മലയാളം"}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        mine = lang(getattr(request, "http_request", None))
+        order = [mine] + [c for c in ("en", "fr", "de", "hi", "ml") if c != mine]
+        return [{"label": T[c]["name"], "value": c} for c in order]
+      order: 25
+  - model: authentik_stages_prompt.prompt
     id: f-invite-note
     identifiers:
       name: extended-family-invite-create-note
@@ -839,14 +1607,32 @@ entries:
       label: Note
       type: alert_info
       required: false
-      initial_value: The link works once. They make a passkey with it and can open Gifts, and nothing else.
+      initial_value_expression: true
+      initial_value: |
+        from html import escape
+        T = {"de": {"name_example": "z. B. Anne", "note": "Der Link funktioniert einmal. Damit entsteht ein Passkey, der Keepsake öffnet, und sonst nichts."}, "en": {"name_example": "e.g. Anne", "note": "The link works once. They make a passkey with it and can open Keepsake, and nothing else."}, "fr": {"name_example": "p. ex. Anne", "note": "Le lien ne marche qu’une fois. La personne y crée une clé d’accès et peut ouvrir Keepsake, et rien d’autre."}, "hi": {"name_example": "जैसे Anne", "note": "लिंक एक ही बार काम करता है। इससे वे एक पासकी बनाते हैं और Keepsake खोल सकते हैं, और कुछ नहीं।"}, "ml": {"name_example": "ഉദാ. Anne", "note": "ലിങ്ക് ഒരിക്കൽ മാത്രം പ്രവർത്തിക്കും. അതുവഴി അവർ ഒരു പാസ്‌കീ ഉണ്ടാക്കി Keepsake തുറക്കാം, മറ്റൊന്നും ഇല്ല."}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        return escape(T[lang(getattr(request, "http_request", None))]["note"])
       order: 30
   - model: authentik_stages_prompt.promptstage
     id: invite-create-form
     identifiers:
       name: extended-family-invite-create-form
     attrs:
-      fields: [!KeyOf f-invite-name, !KeyOf f-invite-days, !KeyOf f-invite-note]
+      fields: [!KeyOf f-invite-name, !KeyOf f-invite-days, !KeyOf f-invite-language, !KeyOf f-invite-note]
       validation_policies: [!KeyOf invite-create-make]
   - model: authentik_stages_prompt.prompt
     id: f-invite-link
@@ -863,14 +1649,31 @@ entries:
         from django.utils.timezone import now
         from authentik.events.models import Event
         from authentik.stages.invitation.models import Invitation
+        T = {"de": {"for_whom": "Für {name} ({language}): funktioniert einmal, bis {until}.", "mail": "Per E-Mail senden", "message": "Als Nachricht senden", "nothing_made": "Es wurde nichts erstellt.", "whatsapp": "Über WhatsApp senden"}, "en": {"for_whom": "For {name} ({language}): works once, until {until}.", "mail": "Send by mail", "message": "Send as a message", "nothing_made": "Nothing was made.", "whatsapp": "Send on WhatsApp"}, "fr": {"for_whom": "Pour {name} ({language}) : marche une fois, jusqu’au {until}.", "mail": "Envoyer par e-mail", "message": "Envoyer par message", "nothing_made": "Rien n’a été créé.", "whatsapp": "Envoyer sur WhatsApp"}, "hi": {"for_whom": "{name} ({language}) के लिए: एक ही बार, {until} तक काम करता है।", "mail": "ईमेल से भेजें", "message": "संदेश से भेजें", "nothing_made": "कुछ नहीं बनाया गया।", "whatsapp": "WhatsApp पर भेजें"}, "ml": {"for_whom": "ആർക്ക്: {name} ({language}) — ഒരിക്കൽ മാത്രം, {until} വരെ പ്രവർത്തിക്കും.", "mail": "ഇമെയിലായി അയയ്ക്കുക", "message": "സന്ദേശമായി അയയ്ക്കുക", "nothing_made": "ഒന്നും ഉണ്ടാക്കിയിട്ടില്ല.", "whatsapp": "WhatsApp-ൽ അയയ്ക്കുക"}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
         try:
             e = Event.objects.filter(action="custom_extended_family_invitation", user__pk=user.pk,
                                      created__gte=now() - timedelta(minutes=5)).order_by("-created").first()
             inv = e and Invitation.objects.filter(name=e.context.get("invitation"), created_by__pk=user.pk,
                                                   flow__slug="extended-family-invite", expires__gt=now()).first()
             if not inv:
-                return "Nothing was made."
-            return "https://auth.example.com:9443/if/flow/extended-family-invite/?itoken=%s" % inv.invite_uuid
+                return T[lang(getattr(request, "http_request", None))]["nothing_made"]
+            theirs = e.context.get("language") if e.context.get("language") in T else "en"
+            return ("https://auth.example.com:9443/if/flow/extended-family-invite/?itoken=%s&locale=%s"
+                    % (inv.invite_uuid, theirs))
         except Exception:
             return ""
       order: 10
@@ -891,6 +1694,30 @@ entries:
         from django.utils.timezone import now
         from authentik.events.models import Event
         from authentik.stages.invitation.models import Invitation
+        T = {"de": {"date": "{day}. {month} {year} um {time}", "for_whom": "Für {name} ({language}): funktioniert einmal, bis {until}.", "mail": "Per E-Mail senden", "message": "Als Nachricht senden", "months": ["Januar", "Februar", "März", "April", "Mai", "Juni", "Juli", "August", "September", "Oktober", "November", "Dezember"], "name": "Deutsch", "nothing_made": "Es wurde nichts erstellt.", "subject": "Deine Einladung zu Keepsake", "text": "Deine Einladung zu Keepsake, wo unsere Familie Wünsche und Geschenke teilt. Der Link funktioniert einmal, bis {until} ({zone}): {link}", "whatsapp": "Über WhatsApp senden"}, "en": {"date": "{day} {month} {year} at {time}", "for_whom": "For {name} ({language}): works once, until {until}.", "mail": "Send by mail", "message": "Send as a message", "months": ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November", "December"], "name": "English", "nothing_made": "Nothing was made.", "subject": "Your invitation to Keepsake", "text": "Your invitation to Keepsake, where our family shares wishes and gifts. The link works once, until {until} ({zone}): {link}", "whatsapp": "Send on WhatsApp"}, "fr": {"date": "{day} {month} {year} à {time}", "for_whom": "Pour {name} ({language}) : marche une fois, jusqu’au {until}.", "mail": "Envoyer par e-mail", "message": "Envoyer par message", "months": ["janvier", "février", "mars", "avril", "mai", "juin", "juillet", "août", "septembre", "octobre", "novembre", "décembre"], "name": "Français", "nothing_made": "Rien n’a été créé.", "subject": "Votre invitation à Keepsake", "text": "Votre invitation à Keepsake, où notre famille partage ses souhaits et ses cadeaux. Le lien ne marche qu’une fois, jusqu’au {until} ({zone}) : {link}", "whatsapp": "Envoyer sur WhatsApp"}, "hi": {"date": "{day} {month} {year}, {time}", "for_whom": "{name} ({language}) के लिए: एक ही बार, {until} तक काम करता है।", "mail": "ईमेल से भेजें", "message": "संदेश से भेजें", "months": ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"], "name": "हिन्दी", "nothing_made": "कुछ नहीं बनाया गया।", "subject": "Keepsake के लिए आपका आमंत्रण", "text": "Keepsake के लिए आपका आमंत्रण, जहाँ हमारा परिवार इच्छाएँ और उपहार साझा करता है। लिंक एक ही बार, {until} ({zone}) तक काम करता है: {link}", "whatsapp": "WhatsApp पर भेजें"}, "ml": {"date": "{day} {month} {year}, {time}", "for_whom": "ആർക്ക്: {name} ({language}) — ഒരിക്കൽ മാത്രം, {until} വരെ പ്രവർത്തിക്കും.", "mail": "ഇമെയിലായി അയയ്ക്കുക", "message": "സന്ദേശമായി അയയ്ക്കുക", "months": ["ജനുവരി", "ഫെബ്രുവരി", "മാർച്ച്", "ഏപ്രിൽ", "മേയ്", "ജൂൺ", "ജൂലൈ", "ഓഗസ്റ്റ്", "സെപ്റ്റംബർ", "ഒക്‌ടോബർ", "നവംബർ", "ഡിസംബർ"], "name": "മലയാളം", "nothing_made": "ഒന്നും ഉണ്ടാക്കിയിട്ടില്ല.", "subject": "Keepsake-ലേക്കുള്ള നിങ്ങളുടെ ക്ഷണം", "text": "Keepsake-ലേക്കുള്ള നിങ്ങളുടെ ക്ഷണം, ഞങ്ങളുടെ കുടുംബം ആഗ്രഹങ്ങളും സമ്മാനങ്ങളും പങ്കിടുന്ന ഇടം. ലിങ്ക് ഒരിക്കൽ മാത്രം, {until} ({zone}) വരെ പ്രവർത്തിക്കും: {link}", "whatsapp": "WhatsApp-ൽ അയയ്ക്കുക"}}
+        def lang(http):
+            """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
+            try:
+                asked = (http.session.get("authentik/flows/get") or {}).get("locale") or ""
+                tags = [t.split(";")[0].strip() for t in http.headers.get("Accept-Language", "").split(",")]
+                codes = [t.replace("_", "-").split("-")[0].lower() for t in [str(asked)] + tags]
+                ours = [c for c in codes if c in ("en", "fr", "de", "hi", "ml")]
+                if codes[0] not in ours and codes[1] == "en":   # Authentik shows English: its header drops the
+                    return ours[1] if ours[1:] and ours[1] in ("hi", "ml") else "en"
+                if ours:
+                    return ours[0]
+            except Exception:
+                pass
+            return "en"
+        def when(t, moment):
+            """A moment written out, day first, in the household's zone (TIME_ZONE): 29 December 2026 at 18:05"""
+            from zoneinfo import ZoneInfo
+            try:
+                moment = moment.astimezone(ZoneInfo("Europe/Zurich"))
+            except Exception:
+                pass
+            return t["date"].format(day=moment.day, month=t["months"][moment.month - 1], year=moment.year,
+                                    time=moment.strftime("%H:%M"))
         try:
             e = Event.objects.filter(action="custom_extended_family_invitation", user__pk=user.pk,
                                      created__gte=now() - timedelta(minutes=5)).order_by("-created").first()
@@ -898,14 +1725,21 @@ entries:
                                                   flow__slug="extended-family-invite", expires__gt=now()).first()
             if not inv:
                 return ""
-            link = "https://auth.example.com:9443/if/flow/extended-family-invite/?itoken=%s" % inv.invite_uuid
-            until = inv.expires.strftime("%Y-%m-%d %H:%M UTC")
-            text = "Your invitation to our family's gifts (it works once, until %s): %s" % (until, link)
+            mine = T[lang(getattr(request, "http_request", None))]
+            code = e.context.get("language") if e.context.get("language") in T else "en"
+            theirs = T[code]
+            link = ("https://auth.example.com:9443/if/flow/extended-family-invite/?itoken=%s&locale=%s"
+                    % (inv.invite_uuid, code))
+            text = theirs["text"].format(until=when(theirs, inv.expires), zone="Europe/Zurich".replace("_", " "),
+                                         link=link)
             sms = "sms:?&body=" + quote(text, safe="")
-            mail = "mailto:?subject=%s&body=%s" % (quote("Your invitation to our family's gifts", safe=""), quote(text, safe=""))
-            return ("For %s: works once, until %s. "
-                    "<a href=\"%s\">Send as a message</a> · <a href=\"%s\">Send by mail</a>"
-                    % (escape(str(e.context.get("name") or "")), escape(until), escape(sms), escape(mail)))
+            whatsapp = "https://wa.me/?text=" + quote(text, safe="")
+            mail = "mailto:?subject=%s&body=%s" % (quote(theirs["subject"], safe=""), quote(text, safe=""))
+            said = mine["for_whom"].format(name=str(e.context.get("name") or ""), language=theirs["name"],
+                                           until=when(mine, inv.expires))
+            return ("%s <a href=\"%s\">%s</a> · <a href=\"%s\">%s</a> · <a href=\"%s\">%s</a>"
+                    % (escape(said), escape(sms), escape(mine["message"]), escape(whatsapp), escape(mine["whatsapp"]),
+                       escape(mail), escape(mine["mail"])))
         except Exception:
             return ""
       order: 20
@@ -920,8 +1754,8 @@ entries:
     identifiers:
       slug: extended-family-invite-create
     attrs:
-      name: Invite someone to Gifts
-      title: Invite someone to Gifts
+      name: Invite someone to Keepsake
+      title: Keepsake
       designation: stage_configuration
       authentication: require_authenticated
       policy_engine_mode: all

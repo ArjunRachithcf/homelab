@@ -15,16 +15,17 @@ BASE = "http://authentik-server:9000"
 
 
 class Session:
-    def __init__(self, xff=None):
+    def __init__(self, xff=None, headers=None):
         self.jar = http.cookiejar.CookieJar()
         self.op = urllib.request.build_opener(urllib.request.HTTPCookieProcessor(self.jar))
         self.xff = xff
+        self.headers = dict(headers or {})   # e.g. Accept-Language, as Authentik's page sends it
 
     def csrf(self):
         return next((c.value for c in self.jar if c.name == "authentik_csrf"), None)
 
     def req(self, method, path, body=None, csrf=True, raw=False):
-        h = {"Accept": "application/json"}
+        h = {"Accept": "application/json", **self.headers}
         if self.xff:
             h["X-Forwarded-For"] = self.xff
         if body is not None:
@@ -103,7 +104,8 @@ def summary(ch):
     if "response_errors" in ch:
         out["errors"] = [e.get("string") for v in ch["response_errors"].values() for e in v]
     if "fields" in ch:
-        out["fields"] = [{f: x.get(f) for f in ("field_key", "type", "initial_value", "choices")} for x in ch["fields"]]
+        out["fields"] = [{f: x.get(f) for f in ("field_key", "type", "label", "initial_value", "choices")}
+                         for x in ch["fields"]]
     return out
 
 
@@ -194,7 +196,7 @@ def main():
                 result = summary(s.post(path, {"component": "ak-stage-prompt"})[1])
         emit("approve", first=first, form=form, done=done, result=result)
     elif scenario == "invite-create":
-        # the home page's tile: the passkey, the form (name, days), the last page (the link), as approve above
+        # the home page's tile: the passkey, the form (name, days, language), the last page (the link), as approve above
         path, ch = s.start("extended-family-invite-create", nxt="")
         first = summary(ch)
         ch = step_up(s, path, ch, codes)
@@ -206,7 +208,8 @@ def main():
                 sys.stdin.readline()
             if a.get("public"):
                 s.xff = a["public"]
-            body = {"component": "ak-stage-prompt", "gifts_invite_name": a.get("name", "")}
+            body = {"component": "ak-stage-prompt", "gifts_invite_name": a.get("name", ""),
+                    "gifts_invite_language": a.get("language", "en")}
             if "days" in a:
                 body["gifts_invite_days"] = a["days"]
             ch = s.post(path, body)[1]

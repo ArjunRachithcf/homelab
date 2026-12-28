@@ -18,7 +18,7 @@
 {{- /* Today's fact, from the last heartbeat (status/heartbeat.json, every 5 min); the script
      below refines it from the live status checks. */ -}}
 {{- $fact := "" -}}
-{{- /* The extended family (Gifts only): no word on the other apps, no live checks (Caddy refuses them /status/*) */ -}}
+{{- /* The extended family (Keepsake only): no word on the other apps, no live checks (Caddy refuses them /status/*) */ -}}
 {{- if and $h.known (eq $d.layout "adult") (not $d.user.extended) }}{{ if $h.ok }}{{ $fact = "Everything is up." }}{{ else if $d.user.admin }}{{ $fact = "Something needs a look." }}{{ else }}{{ $fact = printf "Something isn't working. %s knows." $Owner }}{{ end }}{{ end -}}
 <!doctype html>
 <html lang="en">

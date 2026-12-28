@@ -173,6 +173,6 @@ printf 'FROM %s\nRUN apk add --no-cache openldap-clients\n' "$PY_IMAGE" | docker
 echo "· the cases"
 rc=0
 LDAP_CLIENT_IMAGE=homelab-aktest-ldapc:1 python3 "$src/tests/authentik/check.py" "$work" || rc=1
-echo "· the extended family (Gifts)"
+echo "· the extended family (Keepsake)"
 python3 "$src/tests/authentik/gifts_check.py" "$work" || rc=1
 exit $rc

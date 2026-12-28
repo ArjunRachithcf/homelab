@@ -1,0 +1,113 @@
+# ~/homelab/authentik/texts/en.toml: Keepsake's texts in Authentik (authentik/gifts.yaml), in English. The blueprint is
+# rendered once, so a text can follow the reader's language only where an expression picks it per request, or where
+# a page is drawn once per language and a policy shows the reader's. lib/render.py puts these files into the blueprint
+# (placeholders TEXTS_<SECTIONS> and TEXT_<LANGUAGE>_<SECTION>_<KEY>, its docstring). This file is the source: fr, de,
+# hi and ml have the same sections, keys and {placeholders} (lib/render.py refuses them otherwise). "Keepsake" stays in
+# Latin letters in every language; BRAND (.env) names who signs people in. Flow titles and the labels of the admins'
+# forms cannot vary: they read "Keepsake" or stay English. Authentik's own screens (passkeys, its errors) are its own:
+# French and German, else English.
+
+# The invitation's form (flow extended-family-invite): one prompt stage per language, the reader's shown
+[signup]
+name_label = "Your name"
+name_placeholder = "Your name"
+username_label = "Username"
+username_placeholder = "Username"
+email_label = "Email"
+email_placeholder = "Email"
+
+# Refusals on the invitation and on Google's sign-up and sign-in (the deny stages' message, set by their policy)
+[refuse]
+address_taken = "This address already has an account here. Sign in with that account instead."
+unverified = "Google hasn't confirmed this address. Confirm it with Google, then try again."
+own_account = "Please sign in with your own __BRAND__ account instead."
+
+# A moment written out, day first, in the household's zone (TIME_ZONE)
+[when]
+months = ["January", "February", "March", "April", "May", "June", "July", "August", "September", "October", "November",
+          "December"]
+date = "{day} {month} {year} at {time}"
+
+# Approving and inviting only over NetBird (the flows' own policy)
+[mesh]
+approving = "Approving works over NetBird only."
+inviting = "Inviting works over NetBird only."
+
+# Checked again on every submit, approving and inviting
+[checks]
+sign_in_again = "Sign in again, then try once more."
+impersonating = "Not while impersonating someone."
+passkey_again = "Confirm with your passkey again: start over from the link."
+
+# Approving a Google sign-up (flow extended-family-approve)
+[decide]
+admins_only = "Only admins approve sign-ups."
+choose_answer = "Approve or deny."
+choose_person = "Pick someone who waits."
+gone = "They aren't waiting any more."
+failed = "Something went wrong; nothing was changed."
+
+[pick]
+choose_who = "Choose who…"
+person = "{name} · {email} · signed up {since}"
+
+[answer]
+choose = "Choose…"
+approve = "Approve: they can open Keepsake (and nothing else)"
+deny = "Deny: their account is turned off"
+
+[waiting]
+note = "Nobody waiting? The list is empty then. Someone you don't know, or not sure? Deny; the account stays, turned off."
+
+[outcome]
+nothing = "Nothing was decided."
+approved = "Approved: {who} can open Keepsake now."
+approved_mailed = "Approved: {who} can open Keepsake now. A mail is on its way to them, in the language they asked in."
+approved_unmailed = "Approved: {who} can open Keepsake now. No mail could go to them: tell them yourself."
+denied = "Denied: {who}'s account is turned off. It stays, in extended-family-pending."
+
+[invitelink]
+link = "Invite someone to Keepsake"
+once = "(a link that works once)"
+
+# Making an invitation (flow extended-family-invite-create)
+[make]
+admins_only = "Only admins invite."
+name = "Their name, up to 80 characters."
+days = "Days: a whole number from 1 to 30."
+language = "Choose the invitation's language."
+flow_missing = "The invitation flow is missing (setup-ssh.sh family-apps); nothing was made."
+failed = "Something went wrong; nothing was made."
+
+[inviteform]
+name_example = "e.g. Anne"
+note = "The link works once. They make a passkey with it and can open Keepsake, and nothing else."
+
+# Each language's name in itself (the invitation's language, a choice on the form)
+[language]
+name = "English"
+
+# The last page, in the language of whoever made the invitation
+[sent]
+nothing_made = "Nothing was made."
+for_whom = "For {name} ({language}): works once, until {until}."
+message = "Send as a message"
+whatsapp = "Send on WhatsApp"
+mail = "Send by mail"
+
+# The invitation itself, in the language chosen for it. It leaves the household, so the time names whose clock it is:
+# {zone} is TIME_ZONE (Europe/Zurich)
+[invitation]
+subject = "Your invitation to Keepsake"
+text = "Your invitation to Keepsake, where our family shares wishes and gifts. The link works once, until {until} ({zone}): {link}"
+
+# The mail to someone who asked with Google, once let in (flow extended-family-approve, setup-ssh.sh approve), in the
+# language they asked in (kept on their account at sign-up, else English). {url} is Keepsake's welcome (s=approved) in
+# that language. Someone denied is not told.
+[approved]
+subject = "Keepsake: you're in"
+title = "You're in."
+text = "Someone in the family let you in. Sign in with the Google account you asked with to see the family's wishes."
+here = "Open Keepsake here: {url}"
+button = "Open Keepsake"
+footer = "Sent by the __BRAND__ family server."

@@ -1,0 +1,95 @@
+# ~/homelab/authentik/texts/ml.toml: Keepsake's texts in Authentik, in Malayalam ("നിങ്ങൾ", as Keepsake; "Keepsake" in
+# Latin letters; dates day first, as Keepsake writes them). Same sections, keys and {placeholders} as en.toml, the source
+# (what each is for is there). Beta until a native speaker has read them on the pages. Authentik ships no Malayalam: its
+# own screens stay English.
+
+[signup]
+name_label = "നിങ്ങളുടെ പേര്"
+name_placeholder = "നിങ്ങളുടെ പേര്"
+username_label = "ഉപയോക്തൃനാമം"
+username_placeholder = "ഉപയോക്തൃനാമം"
+email_label = "ഇമെയിൽ"
+email_placeholder = "ഇമെയിൽ"
+
+[refuse]
+address_taken = "ഈ വിലാസത്തിന് ഇവിടെ ഇതിനകം ഒരു അക്കൗണ്ട് ഉണ്ട്. പകരം ആ അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക."
+unverified = "Google ഈ വിലാസം സ്ഥിരീകരിച്ചിട്ടില്ല. Google-ൽ അത് സ്ഥിരീകരിച്ച ശേഷം വീണ്ടും ശ്രമിക്കുക."
+own_account = "പകരം നിങ്ങളുടെ സ്വന്തം __BRAND__ അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക."
+
+[when]
+months = ["ജനുവരി", "ഫെബ്രുവരി", "മാർച്ച്", "ഏപ്രിൽ", "മേയ്", "ജൂൺ", "ജൂലൈ", "ഓഗസ്റ്റ്", "സെപ്റ്റംബർ", "ഒക്‌ടോബർ",
+          "നവംബർ", "ഡിസംബർ"]
+date = "{day} {month} {year}, {time}"
+
+[mesh]
+approving = "അംഗീകരിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ."
+inviting = "ക്ഷണിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ."
+
+[checks]
+sign_in_again = "വീണ്ടും സൈൻ ഇൻ ചെയ്ത് ഒരിക്കൽ കൂടി ശ്രമിക്കുക."
+impersonating = "മറ്റൊരാളായി പ്രവർത്തിക്കുമ്പോൾ പറ്റില്ല."
+passkey_again = "നിങ്ങളുടെ പാസ്‌കീ ഉപയോഗിച്ച് വീണ്ടും സ്ഥിരീകരിക്കുക: ലിങ്കിൽ നിന്ന് വീണ്ടും തുടങ്ങുക."
+
+[decide]
+admins_only = "സൈൻ-അപ്പുകൾ അംഗീകരിക്കുന്നത് അഡ്മിൻമാർ മാത്രമാണ്."
+choose_answer = "അംഗീകരിക്കുക അല്ലെങ്കിൽ നിരസിക്കുക."
+choose_person = "കാത്തിരിക്കുന്ന ഒരാളെ തിരഞ്ഞെടുക്കുക."
+gone = "അവർ ഇപ്പോൾ കാത്തിരിക്കുന്നില്ല."
+failed = "എന്തോ പിശക് സംഭവിച്ചു; ഒന്നും മാറ്റിയിട്ടില്ല."
+
+[pick]
+choose_who = "ആളെ തിരഞ്ഞെടുക്കുക…"
+person = "{name} · {email} · സൈൻ അപ്പ് ചെയ്തത് {since}"
+
+[answer]
+choose = "തിരഞ്ഞെടുക്കുക…"
+approve = "അംഗീകരിക്കുക: അവർക്ക് Keepsake തുറക്കാം (മറ്റൊന്നും ഇല്ല)"
+deny = "നിരസിക്കുക: അവരുടെ അക്കൗണ്ട് ഓഫാക്കും"
+
+[waiting]
+note = "ആരും കാത്തിരിക്കുന്നില്ലേ? അപ്പോൾ പട്ടിക ശൂന്യമായിരിക്കും. അറിയാത്ത ഒരാളാണോ, ഉറപ്പില്ലേ? നിരസിക്കുക; അക്കൗണ്ട് ഓഫായി നിലനിൽക്കും."
+
+[outcome]
+nothing = "ഒന്നും തീരുമാനിച്ചില്ല."
+approved = "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം."
+approved_mailed = "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം. അപേക്ഷിച്ച ഭാഷയിൽ ഒരു ഇമെയിൽ അവർക്ക് അയയ്ക്കുന്നു."
+approved_unmailed = "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം. ഇമെയിൽ അയയ്ക്കാനായില്ല: നിങ്ങൾ തന്നെ അവരെ അറിയിക്കുക."
+denied = "നിരസിച്ചു: {who} — അക്കൗണ്ട് ഓഫാക്കി. അത് extended-family-pending-ൽ നിലനിൽക്കും."
+
+[invitelink]
+link = "ഒരാളെ Keepsake-ലേക്ക് ക്ഷണിക്കുക"
+once = "(ഒരിക്കൽ മാത്രം പ്രവർത്തിക്കുന്ന ലിങ്ക്)"
+
+[make]
+admins_only = "ക്ഷണിക്കുന്നത് അഡ്മിൻമാർ മാത്രമാണ്."
+name = "അവരുടെ പേര്, പരമാവധി 80 അക്ഷരങ്ങൾ."
+days = "ദിവസങ്ങൾ: 1 മുതൽ 30 വരെയുള്ള ഒരു പൂർണ്ണസംഖ്യ."
+language = "ക്ഷണത്തിന്റെ ഭാഷ തിരഞ്ഞെടുക്കുക."
+flow_missing = "ക്ഷണ ഫ്ലോ ഇല്ല (setup-ssh.sh family-apps); ഒന്നും ഉണ്ടാക്കിയിട്ടില്ല."
+failed = "എന്തോ പിശക് സംഭവിച്ചു; ഒന്നും ഉണ്ടാക്കിയിട്ടില്ല."
+
+[inviteform]
+name_example = "ഉദാ. Anne"
+note = "ലിങ്ക് ഒരിക്കൽ മാത്രം പ്രവർത്തിക്കും. അതുവഴി അവർ ഒരു പാസ്‌കീ ഉണ്ടാക്കി Keepsake തുറക്കാം, മറ്റൊന്നും ഇല്ല."
+
+[language]
+name = "മലയാളം"
+
+[sent]
+nothing_made = "ഒന്നും ഉണ്ടാക്കിയിട്ടില്ല."
+for_whom = "ആർക്ക്: {name} ({language}) — ഒരിക്കൽ മാത്രം, {until} വരെ പ്രവർത്തിക്കും."
+message = "സന്ദേശമായി അയയ്ക്കുക"
+whatsapp = "WhatsApp-ൽ അയയ്ക്കുക"
+mail = "ഇമെയിലായി അയയ്ക്കുക"
+
+[invitation]
+subject = "Keepsake-ലേക്കുള്ള നിങ്ങളുടെ ക്ഷണം"
+text = "Keepsake-ലേക്കുള്ള നിങ്ങളുടെ ക്ഷണം, ഞങ്ങളുടെ കുടുംബം ആഗ്രഹങ്ങളും സമ്മാനങ്ങളും പങ്കിടുന്ന ഇടം. ലിങ്ക് ഒരിക്കൽ മാത്രം, {until} ({zone}) വരെ പ്രവർത്തിക്കും: {link}"
+
+[approved]
+subject = "Keepsake: നിങ്ങൾക്ക് പ്രവേശനം ലഭിച്ചു"
+title = "നിങ്ങൾക്ക് പ്രവേശനം ലഭിച്ചു."
+text = "കുടുംബത്തിലെ ഒരാൾ നിങ്ങളെ ഉൾപ്പെടുത്തി. കുടുംബത്തിന്റെ ആഗ്രഹങ്ങൾ കാണാൻ, അപേക്ഷിച്ച അതേ Google അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക."
+here = "Keepsake ഇവിടെ തുറക്കുക: {url}"
+button = "Keepsake തുറക്കുക"
+footer = "__BRAND__ കുടുംബ സെർവറിൽ നിന്ന് അയച്ചത്."

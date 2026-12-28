@@ -49,7 +49,8 @@
 						}
 						handle @keepsake_front_door {
 							header Cache-Control no-store
-							# The query string is dropped on purpose: the welcome page takes none
+							# The query string is dropped on purpose: the welcome page's s= and l= come from the redirects that set
+							# them (Authentik's), never from whatever the front door's address carried
 							redir * /welcome 302
 						}
 						handle {

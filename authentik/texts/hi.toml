@@ -1,0 +1,93 @@
+# ~/homelab/authentik/texts/hi.toml: Keepsake's texts in Authentik, in Hindi ("आप", as Keepsake; "Keepsake" in Latin
+# letters). Same sections, keys and {placeholders} as en.toml, the source (what each is for is there). Beta until a
+# native speaker has read them on the pages. Authentik ships no Hindi: its own screens stay English.
+
+[signup]
+name_label = "आपका नाम"
+name_placeholder = "आपका नाम"
+username_label = "यूज़रनेम"
+username_placeholder = "यूज़रनेम"
+email_label = "ईमेल"
+email_placeholder = "ईमेल"
+
+[refuse]
+address_taken = "इस पते का यहाँ पहले से एक खाता है। कृपया उसी खाते से साइन इन करें।"
+unverified = "Google ने इस पते की पुष्टि नहीं की है। Google पर इसकी पुष्टि करें, फिर दोबारा कोशिश करें।"
+own_account = "कृपया इसके बजाय अपने __BRAND__ खाते से साइन इन करें।"
+
+[when]
+months = ["जनवरी", "फ़रवरी", "मार्च", "अप्रैल", "मई", "जून", "जुलाई", "अगस्त", "सितंबर", "अक्टूबर", "नवंबर", "दिसंबर"]
+date = "{day} {month} {year}, {time}"
+
+[mesh]
+approving = "स्वीकृति केवल NetBird से ही दी जा सकती है।"
+inviting = "आमंत्रण केवल NetBird से ही भेजा जा सकता है।"
+
+[checks]
+sign_in_again = "फिर से साइन इन करें, फिर एक बार और कोशिश करें।"
+impersonating = "किसी और की जगह लॉग इन रहते हुए नहीं।"
+passkey_again = "अपनी पासकी से फिर पुष्टि करें: लिंक से दोबारा शुरू करें।"
+
+[decide]
+admins_only = "केवल एडमिन ही साइन-अप स्वीकार करते हैं।"
+choose_answer = "स्वीकार या अस्वीकार करें।"
+choose_person = "प्रतीक्षा कर रहे किसी व्यक्ति को चुनें।"
+gone = "वे अब प्रतीक्षा में नहीं हैं।"
+failed = "कुछ गड़बड़ हो गई; कुछ भी नहीं बदला गया।"
+
+[pick]
+choose_who = "व्यक्ति चुनें…"
+person = "{name} · {email} · {since} को साइन अप किया"
+
+[answer]
+choose = "चुनें…"
+approve = "स्वीकार करें: वे Keepsake खोल सकेंगे (और कुछ नहीं)"
+deny = "अस्वीकार करें: उनका खाता बंद हो जाएगा"
+
+[waiting]
+note = "कोई प्रतीक्षा में नहीं? तब सूची खाली रहती है। कोई अनजान है, या पक्का नहीं? अस्वीकार करें; खाता बंद होकर बना रहता है।"
+
+[outcome]
+nothing = "कुछ तय नहीं हुआ।"
+approved = "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं।"
+approved_mailed = "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं। उन्हें उसी भाषा में ईमेल भेजा जा रहा है जिसमें उन्होंने अनुरोध किया था।"
+approved_unmailed = "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं। उन्हें ईमेल नहीं भेजा जा सका: आप उन्हें खुद बताइए।"
+denied = "अस्वीकार किया गया: {who} का खाता बंद है। यह extended-family-pending में बना रहता है।"
+
+[invitelink]
+link = "किसी को Keepsake में आमंत्रित करें"
+once = "(एक लिंक जो एक ही बार काम करता है)"
+
+[make]
+admins_only = "केवल एडमिन ही आमंत्रित करते हैं।"
+name = "उनका नाम, अधिकतम 80 अक्षर।"
+days = "दिन: 1 से 30 तक की कोई पूर्ण संख्या।"
+language = "आमंत्रण की भाषा चुनें।"
+flow_missing = "आमंत्रण फ़्लो मौजूद नहीं है (setup-ssh.sh family-apps); कुछ नहीं बनाया गया।"
+failed = "कुछ गड़बड़ हो गई; कुछ नहीं बनाया गया।"
+
+[inviteform]
+name_example = "जैसे Anne"
+note = "लिंक एक ही बार काम करता है। इससे वे एक पासकी बनाते हैं और Keepsake खोल सकते हैं, और कुछ नहीं।"
+
+[language]
+name = "हिन्दी"
+
+[sent]
+nothing_made = "कुछ नहीं बनाया गया।"
+for_whom = "{name} ({language}) के लिए: एक ही बार, {until} तक काम करता है।"
+message = "संदेश से भेजें"
+whatsapp = "WhatsApp पर भेजें"
+mail = "ईमेल से भेजें"
+
+[invitation]
+subject = "Keepsake के लिए आपका आमंत्रण"
+text = "Keepsake के लिए आपका आमंत्रण, जहाँ हमारा परिवार इच्छाएँ और उपहार साझा करता है। लिंक एक ही बार, {until} ({zone}) तक काम करता है: {link}"
+
+[approved]
+subject = "Keepsake: आप जुड़ गए हैं"
+title = "आप जुड़ गए हैं।"
+text = "परिवार के किसी सदस्य ने आपको शामिल कर लिया है। परिवार की इच्छाएँ देखने के लिए उसी Google खाते से साइन इन करें जिससे आपने अनुरोध किया था।"
+here = "Keepsake यहाँ खोलें: {url}"
+button = "Keepsake खोलें"
+footer = "__BRAND__ परिवार के सर्वर से भेजा गया।"
