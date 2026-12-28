@@ -361,6 +361,21 @@ def stubbed(kind):
     return [json.loads(x) for x in r.stdout.splitlines() if x.strip()]
 
 
+def mails_to(address, since, wait=60):
+    """The mails to ADDRESS after the first SINCE the stub got, waiting up to WAIT seconds for one (the worker sends)"""
+    import time
+    got = []
+    for _ in range(max(1, wait // 2)):
+        got = [m for m in stubbed("mail")[since:] if address in {x.strip("<>") for x in m["to"]}]
+        if got:
+            break
+        time.sleep(2)
+    return got
+
+
+APPROVED = "https://gifts.example.com:9443/welcome?s=approved&l="
+
+
 STUB_SOURCE = """
 from authentik.sources.oauth.models import OAuthSource
 src = OAuthSource.objects.get(slug="google")
@@ -415,11 +430,14 @@ from authentik.sources.oauth.models import UserOAuthSourceConnection
 u = User.objects.filter(username="erna@example.net").first()
 print("OUT:" + json.dumps({"groups": sorted(g.name for g in u.ak_groups.all()) if u else None,
     "password": bool(u and u.has_usable_password()), "email": u.email if u else None,
-    "linked": UserOAuthSourceConnection.objects.filter(source__slug="google", identifier="g-erna", user=u).exists()}))
+    "linked": UserOAuthSourceConnection.objects.filter(source__slug="google", identifier="g-erna", user=u).exists(),
+    "language": u.attributes.get("keepsake_language") if u else None}))
 """)
     check("Google, new: the account only in extended-family-pending, no password, linked to that Google id",
           (u or {}).get("groups") == ["extended-family-pending"] and (u or {}).get("password") is False
           and (u or {}).get("linked") is True, u)
+    check("... the language they asked in kept on it (English: the browser says nothing)",
+          (u or {}).get("language") == "en", u)
     mail = []
     for _ in range(30):
         mail = [m for m in stubbed("mail")[mails0:] if "Keepsake: waiting for approval" in m.get("subject", "")]
@@ -458,11 +476,29 @@ print(json.dumps(summary(s.req("GET", "/api/v3/flows/executor/extended-family-wa
     r = google(**me, accept_language="en, hi-IN;q=0.8, hi;q=0.6, *;q=0.3")
     check("... in Hindi for a Hindi browser", (r.get("end") or {}).get("to") == "https://gifts.example.com:9443/welcome?s=waiting&l=hi"
           and not r.get("signed_in"), r)
+    mails1 = len(stubbed("mail"))
     cli = subprocess.run(["python3", "lib/authentik.py", "approve", "erna@example.net"], cwd=REPO, text=True,
                          capture_output=True, timeout=300)
     r = google(**me)
     check("Google, approved: a session as them", cli.returncode == 0 and r.get("signed_in")
           and r.get("as") == "erna@example.net", (cli.stdout, r))
+    told = mails_to("erna@example.net", mails1)
+    check("... and setup-ssh.sh approve mails them, in English: You're in, with Keepsake's welcome",
+          "a mail tells them (en)" in cli.stdout and len(told) == 1 and told[0]["subject"] == "Keepsake: you're in"
+          and f"Open Keepsake here: {APPROVED}en" in told[0]["text"] and told[0]["lang"] == "en", (cli.stdout, told))
+    # Someone signing up from a Hindi browser: kept at sign-up, their mail in Hindi
+    ada = {"id": "g-ada", "email": "ada@example.net", "name": "Ada Example"}
+    r = google(**ada, accept_language="en, hi-IN;q=0.8, hi;q=0.6, *;q=0.3")
+    check("Google, new from a Hindi browser: Keepsake's waiting page in Hindi",
+          (r.get("end") or {}).get("to") == "https://gifts.example.com:9443/welcome?s=waiting&l=hi", r)
+    mails1 = len(stubbed("mail"))
+    cli = subprocess.run(["python3", "lib/authentik.py", "approve", "ada@example.net"], cwd=REPO, text=True,
+                         capture_output=True, timeout=300)
+    told = mails_to("ada@example.net", mails1)
+    check("... approved: the mail in Hindi, the link in Hindi too",
+          "a mail tells them (hi)" in cli.stdout and len(told) == 1
+          and told[0]["subject"] == "Keepsake: आप जुड़ गए हैं" and f"{APPROVED}hi" in told[0]["text"]
+          and told[0]["lang"] == "hi", (cli.stdout, told))
     # Inherited groups count: extended-family given a parent (family) → Google refuses
     ak("""
 import json
@@ -621,6 +657,7 @@ for i, n in enumerate(("gc-ap1", "gc-ap2", "gc-ap3")):
     u, _ = User.objects.get_or_create(username=n, defaults={"name": "Ap %d" % i, "email": n + "@example.net"})
     u.date_joined = now() - timedelta(minutes=10 - i)
     u.is_active = True
+    u.attributes["keepsake_language"] = "fr"   # as their sign-up keeps it
     u.save()
     u.ak_groups.set([pending])
     ids[n] = str(u.uuid)
@@ -634,6 +671,7 @@ print("OUT:" + json.dumps({"adm": {"password": pw, "codes": codes}, "ids": ids})
 
     r = approve("gc-adm", xff=NETBIRD, person="-", decision="approve")
     check("submitted without choosing anyone: refused", bool((r.get("result") or {}).get("errors")) and not r.get("done"), r)
+    mails1 = len(stubbed("mail"))
     r = approve("gc-adm", xff=NETBIRD, person=ids["gc-ap1"], decision="approve")
     check("an admin over NetBird: the passkey step first", (r.get("first") or {}).get("component") == "ak-stage-authenticator-validate", r)
     fields = {f["field_key"]: f for f in (r.get("form") or {}).get("fields", [])}
@@ -652,6 +690,10 @@ print("OUT:" + json.dumps({"adm": {"password": pw, "codes": codes}, "ids": ids})
     st = ak(WAITING) or {}
     check("... in extended-family, no longer waiting, one event", (st.get("users") or {}).get("gc-ap1") ==
           {"active": True, "groups": ["extended-family"]} and st.get("events") == 1, st)
+    told = mails_to("gc-ap1@example.net", mails1)
+    check("... and a mail tells them, in the language they asked in (French)", len(told) == 1
+          and told[0]["subject"] == "Keepsake\u00a0: c’est ouvert" and f"{APPROVED}fr" in told[0]["text"]
+          and told[0]["lang"] == "fr", told)
 
     r = approve("gc-adm", xff=NETBIRD, person=ids["gc-ap2"], decision="deny")
     outcome = {f["field_key"]: f for f in (r.get("done") or {}).get("fields", [])}.get("gifts_outcome", {})
@@ -660,6 +702,7 @@ print("OUT:" + json.dumps({"adm": {"password": pw, "codes": codes}, "ids": ids})
     check("... the account turned off, kept, still in extended-family-pending, one more event",
           (st.get("users") or {}).get("gc-ap2") == {"active": False, "groups": ["extended-family-pending"]}
           and st.get("events") == 2, st)
+    check("... and no mail tells them", mails_to("gc-ap2@example.net", mails1, wait=20) == [], stubbed("mail")[mails1:])
     before = st
 
     r = approve("gc-adm", xff=NETBIRD, person=ids["gc-ap2"], decision="approve")

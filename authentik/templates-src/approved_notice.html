@@ -1,0 +1,16 @@
+{% extends "__BRAND_SLUG__/base.html" %}
+{% comment %}
+To someone who asked to join Keepsake with Google, once let in (authentik/gifts.yaml, flow extended-family-approve;
+setup-ssh.sh approve). Every word comes from authentik/texts [approved] in the language they asked in, as mail:
+mail.lang, subject, title, text, button, here_before and here_after (the text "here" around its {url}), url (Keepsake's
+welcome, s=approved, in that language) and footer. Django escapes each.
+{% endcomment %}
+{% block lang %}{{ mail.lang }}{% endblock %}
+{% block title %}{{ mail.subject }}{% endblock %}
+{% block content %}
+<h1 style="margin:0 0 12px; font-size:22px;">{{ mail.title }}</h1>
+<p style="margin:0 0 20px;">{{ mail.text }}</p>
+<p style="margin:0 0 16px;"><a href="{{ mail.url }}" style="display:inline-block; padding:10px 18px; border-radius:8px; background:#024F8A; color:#ffffff; text-decoration:none; font-weight:600;">{{ mail.button }}</a></p>
+<p style="margin:0; font-size:13px; color:#71717a;">{{ mail.here_before }}<a href="{{ mail.url }}" style="color:#024F8A; word-break:break-all;">{{ mail.url }}</a>{{ mail.here_after }}</p>
+{% endblock %}
+{% block footer %}{{ mail.footer }}{% endblock %}

@@ -14,7 +14,7 @@ sign-in (run through ./authentik/setup-ssh.sh, as yourself, docker group). Idemp
   setup-ssh.sh invite NAME [DAYS]  an invitation for NAME to Keepsake (extended family; single use, DAYS days, default 14):
                              prints the link (RUNBOOK.md 7f "Extended family")
   setup-ssh.sh pending       who signed up with Google and waits for approval
-  setup-ssh.sh approve USER  USER from extended-family-pending into extended-family (Keepsake)
+  setup-ssh.sh approve USER  USER from extended-family-pending into extended-family (Keepsake), told by mail
   setup-ssh.sh members GROUP the active users of GROUP, one username a line (Seerr's permissions, downloads-wizard.sh)
   setup-ssh.sh app           the family app's browser sign-in (family-app.yaml, RUNBOOK.md "Family app")
   setup-ssh.sh terminal      = component terminal: Termix's OIDC app, admins only (RUNBOOK.md 7e)
@@ -104,6 +104,22 @@ def ak(task: str, **args) -> list[str]:
 def say(task: str, **args) -> None:
     for line in ak(task, **args):
         print(line)
+
+
+def approved_mail() -> dict | None:
+    """What authentik_tasks.approve needs to mail someone let in, as the flow extended-family-approve does
+    (authentik/gifts.yaml): authentik/texts [approved] in every language, Keepsake's welcome without its language, the
+    brand's template. None (approved, nobody told) when .env lacks DOMAIN or BRAND_SLUG or the texts don't render."""
+    try:
+        v = render.values(env())
+        if not (v["DOMAIN"] and v["BRAND_SLUG"]):
+            return None
+        return {"texts": {lang: t["approved"] for lang, t in render.texts(v).items()},
+                "url": f"https://gifts.{v['DOMAIN']}:{v['PUBLIC_PORT']}/welcome?s=approved&l=",
+                "template": f"{v['BRAND_SLUG']}/approved_notice.html"}
+    except SystemExit as exc:
+        print(f"· no approval mail: {exc}", file=sys.stderr)
+        return None
 
 
 def env_set(key: str, value: str) -> None:
@@ -356,7 +372,7 @@ def main(argv: list[str]) -> int:
             if len(rest) != 1:
                 print("usage: setup-ssh.sh approve USERNAME", file=sys.stderr)
                 return 2
-            say("approve", name=rest[0])
+            say("approve", name=rest[0], mail=approved_mail())
         elif cmd == "pending":
             say("pending")
         elif cmd == "members":

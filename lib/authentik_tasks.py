@@ -316,8 +316,20 @@ def invite(name, days, base):
     out(f"{base}/if/flow/extended-family-invite/?itoken={inv.invite_uuid}")
 
 
-def approve(name):
-    """A Google sign-up waiting for approval: out of extended-family-pending, into extended-family (Keepsake)."""
+def approved_mail(t, language, url):
+    """The approval mail's words (authentik/texts [approved], one language) and Keepsake's welcome in it"""
+    url = url + language
+    before, _, after = t["here"].partition("{url}")
+    return dict(t, lang=language, url=url, here=t["here"].format(url=url), here_before=before,
+                here_after=after)
+
+
+def approve(name, mail=None):
+    """A Google sign-up waiting for approval: out of extended-family-pending, into extended-family (Keepsake). With
+    mail (lib/authentik.py: authentik/texts [approved] in every language, Keepsake's welcome without its language, the
+    brand's template) they are told, as the flow extended-family-approve tells them (authentik/gifts.yaml): in the
+    language they asked in (attribute keepsake_language, kept at sign-up; else English). A failed mail is said and
+    never undoes the approval."""
     from authentik.core.models import Group
     u = user(name)
     pending = Group.objects.get(name="extended-family-pending")
@@ -326,7 +338,20 @@ def approve(name):
         return
     Group.objects.get(name="extended-family").users.add(u)
     pending.users.remove(u)
-    out("✓", u.username, "approved: in extended-family (Keepsake), no longer waiting")
+    told = "; nobody told (no mail settings or no address)"
+    if mail and u.email:
+        try:
+            from authentik.stages.email.tasks import send_mails
+            from authentik.stages.email.utils import TemplateEmailMessage
+            language = (u.attributes or {}).get("keepsake_language")
+            language = language if language in mail["texts"] else "en"
+            m = approved_mail(mail["texts"][language], language, mail["url"])
+            send_mails(None, TemplateEmailMessage(subject=m["subject"], to=[(u.name, u.email)],
+                                                  template_name=mail["template"], template_context={"mail": m}))
+            told = f"; a mail tells them ({language})"
+        except Exception as exc:
+            told = f"; the mail failed ({type(exc).__name__}): tell them yourself"
+    out("✓", u.username, "approved: in extended-family (Keepsake), no longer waiting" + told)
 
 
 def pending():

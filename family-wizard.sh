@@ -396,7 +396,8 @@ stage_google() {
   step "  and are in extended-family at once."
   step "${BOLD}Google${RESET}: their account waits in extended-family-pending (nothing opens) until you approve it:"
   step "  you get a mail$(on ntfy && echo " and an ntfy message") for each, with a button ${BOLD}Approve or deny${RESET} (over NetBird, your passkey;"
-  step "  the page lists who waits). Or: ./authentik/setup-ssh.sh pending, then approve USER."
+  step "  the page lists who waits). Or: ./authentik/setup-ssh.sh pending, then approve USER. Approved, they get a mail"
+  step "  in the language they asked in; someone denied is not told."
   if google_on && google_source; then say "Google sign-in is on."; skip_offer && return; fi
   confirm "Set up Sign in with Google now? (Enter skips: invitations work without it)" || { pause; return 0; }
   open_url "https://console.cloud.google.com/apis/credentials"

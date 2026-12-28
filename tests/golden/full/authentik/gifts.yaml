@@ -730,11 +730,14 @@ entries:
             except Exception:
                 pass
             return "en"
+        language = lang(getattr(request, "http_request", None))
         context["flow_plan"].context["redirect"] = ("https://gifts.example.com:9443/welcome?s=waiting&l="
-                                                    + lang(getattr(request, "http_request", None)))
+                                                    + language)
         try:
             u = request.context.get("pending_user")
             if u and u.pk:
+                u.attributes["keepsake_language"] = language   # the approval's mail is written in it
+                u.save(update_fields=["attributes"])
                 if u.has_usable_password():
                     try:   # Authentik 2026.11: passwords live in PasswordDevice; before, on the user
                         from authentik.stages.password.models import PasswordDevice
@@ -1028,7 +1031,7 @@ entries:
         from authentik.stages.authenticator_totp.models import TOTPDevice
         from authentik.stages.authenticator_validate.models import AuthenticatorValidateStage
         from authentik.stages.authenticator_webauthn.models import WebAuthnDevice
-        T = {"de": {"admins_only": "Nur Admins geben Anmeldungen frei.", "approving": "Freigeben geht nur über NetBird.", "choose_answer": "Freigeben oder ablehnen.", "choose_person": "Wähle jemanden, der wartet.", "failed": "Etwas ist schiefgelaufen; es wurde nichts geändert.", "gone": "Diese Person wartet nicht mehr.", "impersonating": "Nicht, während du als jemand anderes unterwegs bist.", "inviting": "Einladen geht nur über NetBird.", "passkey_again": "Bestätige noch einmal mit deinem Passkey: Fang über den Link neu an.", "sign_in_again": "Melde dich neu an und versuch es dann noch einmal."}, "en": {"admins_only": "Only admins approve sign-ups.", "approving": "Approving works over NetBird only.", "choose_answer": "Approve or deny.", "choose_person": "Pick someone who waits.", "failed": "Something went wrong; nothing was changed.", "gone": "They aren't waiting any more.", "impersonating": "Not while impersonating someone.", "inviting": "Inviting works over NetBird only.", "passkey_again": "Confirm with your passkey again: start over from the link.", "sign_in_again": "Sign in again, then try once more."}, "fr": {"admins_only": "Seuls les admins approuvent les inscriptions.", "approving": "L’approbation ne marche que par NetBird.", "choose_answer": "Approuvez ou refusez.", "choose_person": "Choisissez une personne qui attend.", "failed": "Un problème est survenu ; rien n’a été modifié.", "gone": "Cette personne n’attend plus.", "impersonating": "Pas tant que vous agissez à la place de quelqu’un.", "inviting": "L’invitation ne marche que par NetBird.", "passkey_again": "Confirmez de nouveau avec votre clé d’accès : recommencez depuis le lien.", "sign_in_again": "Reconnectez-vous, puis réessayez."}, "hi": {"admins_only": "केवल एडमिन ही साइन-अप स्वीकार करते हैं।", "approving": "स्वीकृति केवल NetBird से ही दी जा सकती है।", "choose_answer": "स्वीकार या अस्वीकार करें।", "choose_person": "प्रतीक्षा कर रहे किसी व्यक्ति को चुनें।", "failed": "कुछ गड़बड़ हो गई; कुछ भी नहीं बदला गया।", "gone": "वे अब प्रतीक्षा में नहीं हैं।", "impersonating": "किसी और की जगह लॉग इन रहते हुए नहीं।", "inviting": "आमंत्रण केवल NetBird से ही भेजा जा सकता है।", "passkey_again": "अपनी पासकी से फिर पुष्टि करें: लिंक से दोबारा शुरू करें।", "sign_in_again": "फिर से साइन इन करें, फिर एक बार और कोशिश करें।"}, "ml": {"admins_only": "സൈൻ-അപ്പുകൾ അംഗീകരിക്കുന്നത് അഡ്മിൻമാർ മാത്രമാണ്.", "approving": "അംഗീകരിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ.", "choose_answer": "അംഗീകരിക്കുക അല്ലെങ്കിൽ നിരസിക്കുക.", "choose_person": "കാത്തിരിക്കുന്ന ഒരാളെ തിരഞ്ഞെടുക്കുക.", "failed": "എന്തോ പിശക് സംഭവിച്ചു; ഒന്നും മാറ്റിയിട്ടില്ല.", "gone": "അവർ ഇപ്പോൾ കാത്തിരിക്കുന്നില്ല.", "impersonating": "മറ്റൊരാളായി പ്രവർത്തിക്കുമ്പോൾ പറ്റില്ല.", "inviting": "ക്ഷണിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ.", "passkey_again": "നിങ്ങളുടെ പാസ്‌കീ ഉപയോഗിച്ച് വീണ്ടും സ്ഥിരീകരിക്കുക: ലിങ്കിൽ നിന്ന് വീണ്ടും തുടങ്ങുക.", "sign_in_again": "വീണ്ടും സൈൻ ഇൻ ചെയ്ത് ഒരിക്കൽ കൂടി ശ്രമിക്കുക."}}
+        T = {"de": {"admins_only": "Nur Admins geben Anmeldungen frei.", "approving": "Freigeben geht nur über NetBird.", "button": "Keepsake öffnen", "choose_answer": "Freigeben oder ablehnen.", "choose_person": "Wähle jemanden, der wartet.", "failed": "Etwas ist schiefgelaufen; es wurde nichts geändert.", "footer": "Gesendet vom Example-Familienserver.", "gone": "Diese Person wartet nicht mehr.", "here": "Öffne Keepsake hier: {url}", "impersonating": "Nicht, während du als jemand anderes unterwegs bist.", "inviting": "Einladen geht nur über NetBird.", "passkey_again": "Bestätige noch einmal mit deinem Passkey: Fang über den Link neu an.", "sign_in_again": "Melde dich neu an und versuch es dann noch einmal.", "subject": "Keepsake: Du bist dabei", "text": "Jemand aus der Familie hat dich hereingelassen. Melde dich mit dem Google-Konto an, mit dem du gefragt hast, um die Wünsche der Familie zu sehen.", "title": "Du bist dabei."}, "en": {"admins_only": "Only admins approve sign-ups.", "approving": "Approving works over NetBird only.", "button": "Open Keepsake", "choose_answer": "Approve or deny.", "choose_person": "Pick someone who waits.", "failed": "Something went wrong; nothing was changed.", "footer": "Sent by the Example family server.", "gone": "They aren't waiting any more.", "here": "Open Keepsake here: {url}", "impersonating": "Not while impersonating someone.", "inviting": "Inviting works over NetBird only.", "passkey_again": "Confirm with your passkey again: start over from the link.", "sign_in_again": "Sign in again, then try once more.", "subject": "Keepsake: you're in", "text": "Someone in the family let you in. Sign in with the Google account you asked with to see the family's wishes.", "title": "You're in."}, "fr": {"admins_only": "Seuls les admins approuvent les inscriptions.", "approving": "L’approbation ne marche que par NetBird.", "button": "Ouvrir Keepsake", "choose_answer": "Approuvez ou refusez.", "choose_person": "Choisissez une personne qui attend.", "failed": "Un problème est survenu ; rien n’a été modifié.", "footer": "Envoyé par le serveur familial Example.", "gone": "Cette personne n’attend plus.", "here": "Ouvrez Keepsake ici : {url}", "impersonating": "Pas tant que vous agissez à la place de quelqu’un.", "inviting": "L’invitation ne marche que par NetBird.", "passkey_again": "Confirmez de nouveau avec votre clé d’accès : recommencez depuis le lien.", "sign_in_again": "Reconnectez-vous, puis réessayez.", "subject": "Keepsake : c’est ouvert", "text": "Quelqu’un de la famille vous a ouvert la porte. Connectez-vous avec le compte Google de votre demande pour voir les souhaits de la famille.", "title": "C’est ouvert."}, "hi": {"admins_only": "केवल एडमिन ही साइन-अप स्वीकार करते हैं।", "approving": "स्वीकृति केवल NetBird से ही दी जा सकती है।", "button": "Keepsake खोलें", "choose_answer": "स्वीकार या अस्वीकार करें।", "choose_person": "प्रतीक्षा कर रहे किसी व्यक्ति को चुनें।", "failed": "कुछ गड़बड़ हो गई; कुछ भी नहीं बदला गया।", "footer": "Example परिवार के सर्वर से भेजा गया।", "gone": "वे अब प्रतीक्षा में नहीं हैं।", "here": "Keepsake यहाँ खोलें: {url}", "impersonating": "किसी और की जगह लॉग इन रहते हुए नहीं।", "inviting": "आमंत्रण केवल NetBird से ही भेजा जा सकता है।", "passkey_again": "अपनी पासकी से फिर पुष्टि करें: लिंक से दोबारा शुरू करें।", "sign_in_again": "फिर से साइन इन करें, फिर एक बार और कोशिश करें।", "subject": "Keepsake: आप जुड़ गए हैं", "text": "परिवार के किसी सदस्य ने आपको शामिल कर लिया है। परिवार की इच्छाएँ देखने के लिए उसी Google खाते से साइन इन करें जिससे आपने अनुरोध किया था।", "title": "आप जुड़ गए हैं।"}, "ml": {"admins_only": "സൈൻ-അപ്പുകൾ അംഗീകരിക്കുന്നത് അഡ്മിൻമാർ മാത്രമാണ്.", "approving": "അംഗീകരിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ.", "button": "Keepsake തുറക്കുക", "choose_answer": "അംഗീകരിക്കുക അല്ലെങ്കിൽ നിരസിക്കുക.", "choose_person": "കാത്തിരിക്കുന്ന ഒരാളെ തിരഞ്ഞെടുക്കുക.", "failed": "എന്തോ പിശക് സംഭവിച്ചു; ഒന്നും മാറ്റിയിട്ടില്ല.", "footer": "Example കുടുംബ സെർവറിൽ നിന്ന് അയച്ചത്.", "gone": "അവർ ഇപ്പോൾ കാത്തിരിക്കുന്നില്ല.", "here": "Keepsake ഇവിടെ തുറക്കുക: {url}", "impersonating": "മറ്റൊരാളായി പ്രവർത്തിക്കുമ്പോൾ പറ്റില്ല.", "inviting": "ക്ഷണിക്കൽ NetBird വഴി മാത്രമേ നടക്കൂ.", "passkey_again": "നിങ്ങളുടെ പാസ്‌കീ ഉപയോഗിച്ച് വീണ്ടും സ്ഥിരീകരിക്കുക: ലിങ്കിൽ നിന്ന് വീണ്ടും തുടങ്ങുക.", "sign_in_again": "വീണ്ടും സൈൻ ഇൻ ചെയ്ത് ഒരിക്കൽ കൂടി ശ്രമിക്കുക.", "subject": "Keepsake: നിങ്ങൾക്ക് പ്രവേശനം ലഭിച്ചു", "text": "കുടുംബത്തിലെ ഒരാൾ നിങ്ങളെ ഉൾപ്പെടുത്തി. കുടുംബത്തിന്റെ ആഗ്രഹങ്ങൾ കാണാൻ, അപേക്ഷിച്ച അതേ Google അക്കൗണ്ട് ഉപയോഗിച്ച് സൈൻ ഇൻ ചെയ്യുക.", "title": "നിങ്ങൾക്ക് പ്രവേശനം ലഭിച്ചു."}}
         def lang(http):
             """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
             try:
@@ -1056,6 +1059,26 @@ entries:
             since = now() - timedelta(minutes=5)
             return any(kinds[c].objects.filter(user=user, last_used__gte=since).exists()
                        for c in (stage.device_classes if stage else ["webauthn"]) if c in kinds)
+
+        def approved_mail(t, language, url):
+            """The approval mail's words (authentik/texts [approved], one language) and Keepsake's welcome in it"""
+            url = url + language
+            before, _, after = t["here"].partition("{url}")
+            return dict(t, lang=language, url=url, here=t["here"].format(url=url), here_before=before,
+                        here_after=after)
+
+        def tell(p):
+            """Their mail, in the language they asked in (kept at sign-up, else English); never raises"""
+            try:
+                language = (p.attributes or {}).get("keepsake_language")
+                language = language if language in T else "en"
+                if p.email:
+                    m = approved_mail(T[language], language,
+                                      "https://gifts.example.com:9443/welcome?s=approved&l=")
+                    ak_send_email(p.email, m["subject"], template="example/approved_notice.html",
+                                  context={"mail": m})
+            except Exception as exc:
+                ak_logger.warning("extended-family-approve-decide: no mail", error=type(exc).__name__)
 
         def main():
             data = request.context.get("prompt_data") or {}
@@ -1093,6 +1116,8 @@ entries:
                     p.save(update_fields=["is_active"])
                 Event.new("extended_family_decision", app="homelab-gifts", decision=decision, person=p.username,
                           name=p.name, email=p.email).from_http(http, user=me)
+            if decision == "approve":   # after the commit: a mail cannot undo the approval
+                tell(p)
             return True
 
         try:
@@ -1235,7 +1260,7 @@ entries:
         from datetime import timedelta
         from django.utils.timezone import now
         from authentik.events.models import Event
-        T = {"de": {"approved": "Freigegeben: {who} kann Keepsake jetzt öffnen.", "denied": "Abgelehnt: Das Konto von {who} ist abgeschaltet. Es bleibt, in extended-family-pending.", "nothing": "Es wurde nichts entschieden."}, "en": {"approved": "Approved: {who} can open Keepsake now.", "denied": "Denied: {who}'s account is turned off. It stays, in extended-family-pending.", "nothing": "Nothing was decided."}, "fr": {"approved": "Approuvé : {who} peut maintenant ouvrir Keepsake.", "denied": "Refusé : {who}, compte désactivé. Il reste, dans extended-family-pending.", "nothing": "Rien n’a été décidé."}, "hi": {"approved": "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं।", "denied": "अस्वीकार किया गया: {who} का खाता बंद है। यह extended-family-pending में बना रहता है।", "nothing": "कुछ तय नहीं हुआ।"}, "ml": {"approved": "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം.", "denied": "നിരസിച്ചു: {who} — അക്കൗണ്ട് ഓഫാക്കി. അത് extended-family-pending-ൽ നിലനിൽക്കും.", "nothing": "ഒന്നും തീരുമാനിച്ചില്ല."}}
+        T = {"de": {"approved": "Freigegeben: {who} kann Keepsake jetzt öffnen. Eine E-Mail sagt es ihnen, in der Sprache ihrer Anfrage.", "denied": "Abgelehnt: Das Konto von {who} ist abgeschaltet. Es bleibt, in extended-family-pending.", "nothing": "Es wurde nichts entschieden."}, "en": {"approved": "Approved: {who} can open Keepsake now. A mail tells them, in the language they asked in.", "denied": "Denied: {who}'s account is turned off. It stays, in extended-family-pending.", "nothing": "Nothing was decided."}, "fr": {"approved": "Approuvé : {who} peut maintenant ouvrir Keepsake. Un e-mail le lui dit, dans la langue de sa demande.", "denied": "Refusé : {who}, compte désactivé. Il reste, dans extended-family-pending.", "nothing": "Rien n’a été décidé."}, "hi": {"approved": "स्वीकार किया गया: {who} अब Keepsake खोल सकते हैं। उन्हें उसी भाषा में ईमेल जाता है जिसमें उन्होंने अनुरोध किया था।", "denied": "अस्वीकार किया गया: {who} का खाता बंद है। यह extended-family-pending में बना रहता है।", "nothing": "कुछ तय नहीं हुआ।"}, "ml": {"approved": "അംഗീകരിച്ചു: {who} — ഇനി Keepsake തുറക്കാം. അപേക്ഷിച്ച ഭാഷയിൽ ഒരു ഇമെയിൽ അവരെ അറിയിക്കും.", "denied": "നിരസിച്ചു: {who} — അക്കൗണ്ട് ഓഫാക്കി. അത് extended-family-pending-ൽ നിലനിൽക്കും.", "nothing": "ഒന്നും തീരുമാനിച്ചില്ല."}}
         def lang(http):
             """The reader's language: ?locale= on the flow's page, else the browser's (this file's head, "Words")"""
             try:

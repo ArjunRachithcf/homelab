@@ -5,10 +5,13 @@
          /token gives a token, /userinfo the person set beforehand with /set?id=…&email=…&name=…&verified=1|0
   :80    ntfy (network alias `ntfy`): every POST, with its Authorization header's kind and the token's length only,
          its Title, Click and Actions
-  :2525  SMTP: every mail (from, to, the subject)
+  :2525  SMTP: every mail (from, to, the subject decoded, its plain-text part and the HTML part's lang)
 """
+import email
+import email.policy
 import json
 import os
+import re
 import socketserver
 import threading
 import urllib.parse
@@ -114,12 +117,19 @@ class Smtp(socketserver.StreamRequestHandler):
                 say("250 ok")
             elif cmd == "DATA":
                 say("354 go on")
+                data = []
                 while True:
                     d = self.rfile.readline().decode(errors="replace").rstrip("\r\n")
                     if d == ".":
                         break
-                    if d.lower().startswith("subject:") and not mail["subject"]:
-                        mail["subject"] = d.split(":", 1)[1].strip()
+                    data.append(d[1:] if d.startswith("..") else d)
+                msg = email.message_from_string("\n".join(data) + "\n", policy=email.policy.default)
+                mail["subject"] = str(msg.get("subject", ""))
+                text = msg.get_body(("plain",))
+                html = msg.get_body(("html",))
+                mail["text"] = text.get_content() if text else ""
+                lang = re.search(r'<html lang="([^"]*)"', html.get_content()) if html else None
+                mail["lang"] = lang.group(1) if lang else ""
                 record("mail", mail)
                 mail = {"from": "", "to": [], "subject": ""}
                 say("250 queued")

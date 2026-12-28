@@ -61,7 +61,7 @@ note = "Nobody waiting? The list is empty then. Someone you don't know, or not s
 
 [outcome]
 nothing = "Nothing was decided."
-approved = "Approved: {who} can open Keepsake now."
+approved = "Approved: {who} can open Keepsake now. A mail tells them, in the language they asked in."
 denied = "Denied: {who}'s account is turned off. It stays, in extended-family-pending."
 
 [invitelink]
@@ -98,3 +98,14 @@ mail = "Send by mail"
 [invitation]
 subject = "Your invitation to Keepsake"
 text = "Your invitation to Keepsake, where our family shares wishes and gifts. The link works once, until {until} ({zone}): {link}"
+
+# The mail to someone who asked with Google, once let in (flow extended-family-approve, setup-ssh.sh approve), in the
+# language they asked in (kept on their account at sign-up, else English). {url} is Keepsake's welcome (s=approved) in
+# that language. Someone denied is not told.
+[approved]
+subject = "Keepsake: you're in"
+title = "You're in."
+text = "Someone in the family let you in. Sign in with the Google account you asked with to see the family's wishes."
+here = "Open Keepsake here: {url}"
+button = "Open Keepsake"
+footer = "Sent by the __BRAND__ family server."

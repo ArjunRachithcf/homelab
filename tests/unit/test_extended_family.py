@@ -1,6 +1,7 @@
 """The extended family (authentik/gifts.yaml): Gifts and nothing else. No other app binds extended-family, every other
 app binds some group (an app without bindings opens to anyone signed in), the home page shows them only the Gifts tile,
 the Google source never links to an existing account by address, and the invitation flow enrols with a passkey only."""
+import contextlib
 import re
 import subprocess
 import sys
@@ -14,8 +15,26 @@ import configure  # noqa: E402
 
 def entries(path: Path) -> list[str]:
     """A blueprint's entries, each as its text (they start at `  - model:`)"""
-    text = path.read_text()
+    return entries_of(path.read_text())
+
+
+def entries_of(text: str) -> list[str]:
     return ["model: " + e for e in re.split(r"\n  - model: ", text)[1:]]
+
+
+@contextlib.contextmanager
+def installed(modules: dict):
+    """Stand-ins for Authentik's modules (an expression or task imports them) while the block runs"""
+    saved = {k: sys.modules.get(k) for k in modules}
+    sys.modules.update(modules)
+    try:
+        yield
+    finally:
+        for k, v in saved.items():
+            if v is None:
+                sys.modules.pop(k, None)
+            else:
+                sys.modules[k] = v
 
 
 def model(e: str) -> str:
@@ -664,6 +683,281 @@ class KeepsakeWords(unittest.TestCase):
             self.assertEqual(sorted(re.findall(r"\{(\w+)\}", text)), ["link", "until", "zone"], code)
             # it leaves the household: the zone right after the time, whose clock it is
             self.assertIn("{until} ({zone})", text, code)
+
+
+class ApprovalMail(unittest.TestCase):
+    """Someone let in is told, in the language they asked in: the sign-up keeps it on the account, the approval page
+    and setup-ssh.sh approve mail approved_notice.html with authentik/texts [approved] in it, after the decision is
+    committed and never undoing it; someone denied is not told. The expressions are run as Authentik runs them (the
+    body of a function given the evaluator's names) against stand-ins for Authentik's models."""
+
+    WELCOME = "https://gifts.example.com:9443/welcome?s=approved&l="
+
+    @classmethod
+    def setUpClass(cls):
+        import render
+        cls.render = render
+        cls.v = render.values(render.read_env(ROOT / "tests/fixtures/full.env"))
+        cls.texts = render.texts(cls.v)
+        cls.src = render.render((ROOT / "authentik/gifts.yaml").read_text(), cls.v, "gifts.yaml")
+        cls.by_id = {field(e, "id"): e for e in entries_of(cls.src) if field(e, "id")}
+
+    @staticmethod
+    def run_expression(code, **names):
+        import textwrap
+        scope = {}
+        exec("def policy(" + ", ".join(names) + "):\n" + textwrap.indent(code, "    "), scope)  # noqa: S102
+        return scope["policy"](**names)
+
+    def test_the_sign_up_keeps_their_language(self):
+        import types
+        code = KeepsakeWords.code(self.by_id["pending-notify"])
+
+        class Who:
+            pk, name, username, email = 7, "Anne", "anne@example.net", "anne@example.net"
+
+            def __init__(self):
+                self.attributes, self.saved = {}, []
+
+            def has_usable_password(self):
+                return False
+
+            def save(self, update_fields=None):
+                self.saved.append(update_fields)
+
+        class Users:
+            @staticmethod
+            def filter(**kw):
+                return types.SimpleNamespace(exclude=lambda **k: [])
+        fake = {"authentik": types.ModuleType("authentik"), "authentik.core": types.ModuleType("authentik.core"),
+                "authentik.core.models": types.SimpleNamespace(User=types.SimpleNamespace(objects=Users))}
+        for locale, header, want in (("fr", "", "fr"), (None, "en, ml;q=0.8, *;q=0.3", "ml"), (None, "", "en")):
+            u = Who()
+            http = types.SimpleNamespace(headers={"Accept-Language": header} if header else {},
+                                         session={"authentik/flows/get": {"locale": locale}} if locale else {})
+            plan = types.SimpleNamespace(context={})
+            with installed(fake):
+                ok = self.run_expression(code, request=types.SimpleNamespace(http_request=http, context={"pending_user": u}),
+                                         context={"flow_plan": plan}, ak_send_email=lambda *a, **k: True,
+                                         ak_logger=types.SimpleNamespace(warning=lambda *a, **k: None))
+            self.assertIs(ok, True)
+            self.assertEqual(u.attributes, {"keepsake_language": want})
+            self.assertIn(["attributes"], u.saved)
+            self.assertTrue(plan.context["redirect"].endswith("s=waiting&l=" + want))
+
+    def decide(self, decision, language=None, email="anne@example.net", send=None):
+        """approve-decide for an admin over NetBird with a fresh passkey, answering DECISION for someone waiting who
+        asked in LANGUAGE; what it returned, the mails it sent, and where the person ended up"""
+        import contextlib
+        import datetime
+        import ipaddress
+        import types
+        import uuid
+        code = KeepsakeWords.code(self.by_id["approve-decide"])
+        p = types.SimpleNamespace(pk=9, uuid=uuid.uuid4(), username=email or "anne", name="Anne", email=email,
+                                  is_active=True, attributes={"keepsake_language": language} if language else {},
+                                  save=lambda update_fields=None: None)
+        me = types.SimpleNamespace(pk=1, is_authenticated=True)
+        groups = {"extended-family-pending": {9}, "extended-family": set()}
+
+        class Members:
+            def __init__(self, name):
+                self.name = name
+
+            def add(self, u):
+                groups[self.name].add(u.pk)
+
+            def remove(self, u):
+                groups[self.name].discard(u.pk)
+
+            def filter(self, pk):
+                return types.SimpleNamespace(exists=lambda: pk in groups[self.name])
+
+        class Groups:
+            @staticmethod
+            def get(name):
+                return types.SimpleNamespace(users=Members(name))
+
+        class Users:
+            @staticmethod
+            def filter(**kw):
+                return types.SimpleNamespace(first=lambda: me if kw.get("pk") == 1 else None)
+
+            @staticmethod
+            def select_for_update():
+                return types.SimpleNamespace(filter=lambda uuid: types.SimpleNamespace(
+                    first=lambda: p if uuid == p.uuid else None))
+
+        none = types.SimpleNamespace(objects=types.SimpleNamespace(filter=lambda **k: types.SimpleNamespace(
+            first=lambda: None, exists=lambda: False)))
+        fresh = types.SimpleNamespace(objects=types.SimpleNamespace(filter=lambda **k: types.SimpleNamespace(
+            exists=lambda: True)))
+        django_db = types.ModuleType("django.db")
+        django_db.transaction = types.SimpleNamespace(atomic=contextlib.nullcontext)
+        fake = {"django": types.ModuleType("django"), "django.db": django_db,
+                "django.utils": types.ModuleType("django.utils"),
+                "django.utils.timezone": types.SimpleNamespace(now=lambda: datetime.datetime.now(datetime.timezone.utc)),
+                "authentik": types.ModuleType("authentik"), "authentik.core": types.ModuleType("x"),
+                "authentik.core.models": types.SimpleNamespace(Group=types.SimpleNamespace(objects=Groups),
+                                                               User=types.SimpleNamespace(objects=Users)),
+                "authentik.events": types.ModuleType("x"),
+                "authentik.events.models": types.SimpleNamespace(Event=types.SimpleNamespace(
+                    new=lambda *a, **k: types.SimpleNamespace(from_http=lambda *a, **k: None))),
+                "authentik.stages": types.ModuleType("x")}
+        for mod, cls, obj in (("authenticator_static", "StaticDevice", none), ("authenticator_totp", "TOTPDevice", none),
+                              ("authenticator_validate", "AuthenticatorValidateStage", none),
+                              ("authenticator_webauthn", "WebAuthnDevice", fresh)):
+            fake[f"authentik.stages.{mod}"] = types.ModuleType("x")
+            fake[f"authentik.stages.{mod}.models"] = types.SimpleNamespace(**{cls: obj})
+        sent, messages = [], []
+
+        def ak_send_email(address, subject, template=None, context=None):
+            if send:
+                send()
+            sent.append({"to": address, "subject": subject, "template": template, "mail": context["mail"]})
+            return True
+        request = types.SimpleNamespace(context={"prompt_data": {"gifts_decision": decision, "gifts_person": str(p.uuid)}},
+                                        http_request=types.SimpleNamespace(user=me, session={}, headers={}),
+                                        user=me, debug=False)
+        with installed(fake):
+            ok = self.run_expression(code, request=request, ak_client_ip=ipaddress.ip_address("100.64.1.2"),
+                                     ip_network=ipaddress.ip_network, ak_message=messages.append,
+                                     ak_send_email=ak_send_email,
+                                     ak_logger=types.SimpleNamespace(warning=lambda *a, **k: messages.append(a)))
+        where = sorted(g for g, pks in groups.items() if 9 in pks)
+        return ok, sent, where, messages
+
+    def test_approved_they_are_told_in_their_language(self):
+        for language in ("en", "fr", "de", "hi", "ml"):
+            ok, sent, where, _ = self.decide("approve", language)
+            self.assertIs(ok, True, language)
+            self.assertEqual(where, ["extended-family"])
+            t = self.texts[language]["approved"]
+            self.assertEqual(len(sent), 1, language)
+            (m,) = sent
+            self.assertEqual((m["to"], m["subject"], m["template"]),
+                             ("anne@example.net", t["subject"], "example/approved_notice.html"))
+            url = self.WELCOME + language
+            self.assertEqual(m["mail"]["url"], url)
+            self.assertEqual(m["mail"]["lang"], language)
+            self.assertEqual(m["mail"]["here"], t["here"].format(url=url))
+            self.assertEqual(m["mail"]["here_before"] + url + m["mail"]["here_after"], m["mail"]["here"])
+            for key in ("title", "text", "button", "footer"):
+                self.assertEqual(m["mail"][key], t[key])
+        # asked before this mail existed (no language kept), or in one that isn't ours: English
+        for language in (None, "es"):
+            _, sent, _, _ = self.decide("approve", language)
+            self.assertEqual(sent[0]["mail"]["lang"], "en")
+            self.assertEqual(sent[0]["subject"], "Keepsake: you're in")
+
+    def test_denied_they_are_not_told(self):
+        ok, sent, where, _ = self.decide("deny", "fr")
+        self.assertIs(ok, True)
+        self.assertEqual(sent, [])
+        self.assertEqual(where, ["extended-family-pending"])
+
+    def test_a_failed_mail_never_undoes_the_approval(self):
+        ok, sent, where, messages = self.decide("approve", "fr", send=lambda: 1 / 0)
+        self.assertIs(ok, True)
+        self.assertEqual(where, ["extended-family"])
+        self.assertEqual(sent, [])
+        self.assertTrue(any("no mail" in str(x) for x in messages), messages)
+        ok, sent, where, _ = self.decide("approve", "fr", email="")   # no address: approved, nobody to tell
+        self.assertEqual((ok, sent, where), (True, [], ["extended-family"]))
+
+    def test_setup_ssh_approve_tells_them_the_same_way(self):
+        """lib/authentik_tasks.approve builds the mail with the same function as the flow, from what lib/authentik.py
+        hands it (every language's [approved], the welcome, the brand's template), and sends it with Authentik's own
+        mail task; a failure is said and the approval stands"""
+        import textwrap
+        import types
+        tasks_src = (ROOT / "lib/authentik_tasks.py").read_text()
+        flow_fn = re.search(r"(?ms)^        def approved_mail\(.*?^                        here_after=after\)\n",
+                            self.src).group(0)
+        task_fn = re.search(r"(?ms)^def approved_mail\(.*?^                here_after=after\)\n", tasks_src).group(0)
+        self.assertEqual(textwrap.dedent(flow_fn), task_fn)
+        sys.path.insert(0, str(ROOT / "lib"))
+        import authentik_tasks
+        mail = {"texts": {lang: t["approved"] for lang, t in self.texts.items()}, "url": self.WELCOME,
+                "template": "example/approved_notice.html"}
+        lines, sent = [], []
+        groups = {"extended-family-pending": {9}, "extended-family": set()}
+
+        class Members:
+            def __init__(self, name):
+                self.name = name
+
+            def add(self, u):
+                groups[self.name].add(u.pk)
+
+            def remove(self, u):
+                groups[self.name].discard(u.pk)
+
+            def filter(self, pk):
+                return types.SimpleNamespace(exists=lambda: pk in groups[self.name])
+
+        class Message:
+            def __init__(self, **kw):
+                self.kw = kw
+
+        def send_mails(stage, *messages):
+            if fail:
+                raise ConnectionError("down")
+            sent.extend(m.kw for m in messages)
+
+        who = types.SimpleNamespace(pk=9, username="anne@example.net", name="Anne", email="anne@example.net",
+                                    attributes={"keepsake_language": "hi"})
+        fake = {"authentik": types.ModuleType("authentik"), "authentik.core": types.ModuleType("x"),
+                "authentik.core.models": types.SimpleNamespace(Group=types.SimpleNamespace(objects=types.SimpleNamespace(
+                    get=lambda name: types.SimpleNamespace(users=Members(name)))),
+                    User=types.SimpleNamespace(objects=types.SimpleNamespace(filter=lambda **k: types.SimpleNamespace(
+                        first=lambda: who, order_by=lambda *a: types.SimpleNamespace(first=lambda: who))))),
+                "authentik.stages": types.ModuleType("x"), "authentik.stages.email": types.ModuleType("x"),
+                "authentik.stages.email.tasks": types.SimpleNamespace(send_mails=send_mails),
+                "authentik.stages.email.utils": types.SimpleNamespace(TemplateEmailMessage=Message)}
+        saved_out = authentik_tasks.out
+        authentik_tasks.out = lambda *parts: lines.append(" ".join(str(x) for x in parts))
+        try:
+            with installed(fake):
+                fail = False
+                authentik_tasks.approve("anne@example.net", mail=mail)
+                self.assertEqual(groups, {"extended-family-pending": set(), "extended-family": {9}})
+                (m,) = sent
+                t = self.texts["hi"]["approved"]
+                self.assertEqual((m["subject"], m["to"], m["template_name"]),
+                                 (t["subject"], [("Anne", "anne@example.net")], "example/approved_notice.html"))
+                self.assertEqual(m["template_context"]["mail"]["url"], self.WELCOME + "hi")
+                self.assertIn("a mail tells them (hi)", lines[-1])
+                groups.update({"extended-family-pending": {9}, "extended-family": set()})
+                fail = True
+                authentik_tasks.approve("anne@example.net", mail=mail)
+                self.assertEqual(groups["extended-family"], {9})
+                self.assertIn("the mail failed (ConnectionError)", lines[-1])
+                groups.update({"extended-family-pending": {9}, "extended-family": set()})
+                authentik_tasks.approve("anne@example.net")   # no mail settings: approved, nobody told
+                self.assertEqual(groups["extended-family"], {9})
+                self.assertIn("nobody told", lines[-1])
+        finally:
+            authentik_tasks.out = saved_out
+
+    def test_the_templates_use_every_word(self):
+        """approved_notice.{html,txt}: the brand's layout in the mail's language, nothing but the words given"""
+        html = (ROOT / "authentik/templates-src/approved_notice.html").read_text()
+        txt = (ROOT / "authentik/templates-src/approved_notice.txt").read_text()
+        self.assertTrue(html.startswith('{% extends "__BRAND_SLUG__/base.html" %}'))
+        self.assertIn("{% block lang %}{{ mail.lang }}{% endblock %}", html)
+        self.assertIn('<html lang="{% block lang %}en{% endblock %}">',
+                      (ROOT / "authentik/templates-src/base.html").read_text())
+        used = set(re.findall(r"\{\{ mail\.(\w+) \}\}", html))
+        self.assertEqual(used, {"lang", "subject", "title", "text", "button", "url", "here_before", "here_after",
+                                "footer"})
+        self.assertEqual(set(re.findall(r"\{\{ mail\.(\w+) \}\}", txt)), {"title", "text", "here", "footer"})
+        self.assertIn("{% autoescape off %}", txt)   # plain text: nothing to escape
+        self.assertNotIn("|safe", html)
+        self.assertNotIn("autoescape off", html)
+        # no English left in the HTML outside the words: every visible text comes from mail
+        visible = re.sub(r"(?s)\{% comment %\}.*?\{% endcomment %\}|\{[{%].*?[}%]\}|<[^>]+>", "", html)
+        self.assertEqual(visible.strip(), "")
 
 
 class KeepsakeKeys(unittest.TestCase):

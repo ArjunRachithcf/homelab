@@ -2,8 +2,9 @@
 Shared layout for the Example mails (authentik/family.yaml points the email stages and the
 notification transport here). Inline styles only: mail clients drop <style> blocks.
 The logo is cid:logo, attached by Authentik from logo.png (mounted on the worker, docker-compose.yml).
+The page's language is block lang (English unless a mail says otherwise, as approved_notice.html does).
 {% endcomment %}<!DOCTYPE html>
-<html lang="en">
+<html lang="{% block lang %}en{% endblock %}">
   <head>
     <meta http-equiv="Content-Type" content="text/html; charset=utf-8">
     <meta name="viewport" content="width=device-width">

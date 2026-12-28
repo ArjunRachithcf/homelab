@@ -50,7 +50,7 @@ note = "Personne n’attend\u00a0? La liste est alors vide. Quelqu’un que vous
 
 [outcome]
 nothing = "Rien n’a été décidé."
-approved = "Approuvé\u00a0: {who} peut maintenant ouvrir Keepsake."
+approved = "Approuvé\u00a0: {who} peut maintenant ouvrir Keepsake. Un e-mail le lui dit, dans la langue de sa demande."
 denied = "Refusé\u00a0: {who}, compte désactivé. Il reste, dans extended-family-pending."
 
 [invitelink]
@@ -82,3 +82,11 @@ mail = "Envoyer par e-mail"
 [invitation]
 subject = "Votre invitation à Keepsake"
 text = "Votre invitation à Keepsake, où notre famille partage ses souhaits et ses cadeaux. Le lien ne marche qu’une fois, jusqu’au {until} ({zone})\u00a0: {link}"
+
+[approved]
+subject = "Keepsake\u00a0: c’est ouvert"
+title = "C’est ouvert."
+text = "Quelqu’un de la famille vous a ouvert la porte. Connectez-vous avec le compte Google de votre demande pour voir les souhaits de la famille."
+here = "Ouvrez Keepsake ici\u00a0: {url}"
+button = "Ouvrir Keepsake"
+footer = "Envoyé par le serveur familial __BRAND__."
